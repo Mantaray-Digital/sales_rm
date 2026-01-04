@@ -2,13 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DashboardStatsDto } from './dto/dashboard-stats.dto';
 import { DealStatus, Temperature, Priority } from '@prisma/client';
-
-interface JwtPayload {
-  sub: string;
-  email: string;
-  organizationId: string;
-  role: string;
-}
+import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 
 @Injectable()
 export class DashboardService {
