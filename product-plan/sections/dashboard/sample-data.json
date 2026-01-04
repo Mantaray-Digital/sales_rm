@@ -1,0 +1,385 @@
+{
+  "_meta": {
+    "models": {
+      "pipelineMetrics": "Aggregate statistics about your sales pipeline including total value, deal counts by stage, and weighted forecasts.",
+      "performanceMetrics": "Key performance indicators tracking win rate, close rate, and progress toward revenue targets.",
+      "deals": "Sales opportunities moving through the pipeline with value, stage, probability, and tracking information.",
+      "dealStages": "Configurable pipeline stages with associated probabilities (e.g., Prospect 10%, Qualified 25%, Proposal 50%, Negotiation 75%).",
+      "tasks": "To-dos and follow-ups with due dates, assignees, priorities, and links to related contacts, accounts, or deals.",
+      "activities": "Logged interactions with contacts and accounts including calls, meetings, emails, and notes with timestamps and outcomes.",
+      "atRiskAlerts": "Alerts for stalled deals, at-risk clients, and overdue touchpoints that need immediate attention."
+    },
+    "relationships": [
+      "Each Deal belongs to a specific Deal Stage",
+      "Tasks link to Deals, Contacts, or Accounts",
+      "Activities track interactions with Deals, Contacts, or Accounts",
+      "Pipeline Metrics aggregate data from all Deals",
+      "Performance Metrics calculate from closed Deal outcomes",
+      "At-Risk Alerts identify Deals and Accounts needing attention"
+    ]
+  },
+  "pipelineMetrics": {
+    "totalValue": 247500,
+    "weightedValue": 128750,
+    "dealCount": 23,
+    "dealsByStage": [
+      { "stage": "Prospect", "count": 8, "value": 85000 },
+      { "stage": "Qualified", "count": 6, "value": 72000 },
+      { "stage": "Proposal", "count": 5, "value": 58500 },
+      { "stage": "Negotiation", "count": 4, "value": 32000 }
+    ],
+    "closingThisMonth": {
+      "count": 8,
+      "value": 90500
+    }
+  },
+  "performanceMetrics": {
+    "winRate": 68,
+    "closeRate": 42,
+    "revenueTarget": 150000,
+    "revenueAchieved": 98500,
+    "revenueProgress": 66,
+    "dealsWon": 12,
+    "dealsLost": 6,
+    "avgDealSize": 8208,
+    "avgSalesCycle": 28
+  },
+  "dealStages": [
+    { "id": "stage-1", "name": "Prospect", "probability": 10, "order": 1 },
+    { "id": "stage-2", "name": "Qualified", "probability": 25, "order": 2 },
+    { "id": "stage-3", "name": "Proposal", "probability": 50, "order": 3 },
+    { "id": "stage-4", "name": "Negotiation", "probability": 75, "order": 4 }
+  ],
+  "deals": [
+    {
+      "id": "deal-001",
+      "title": "Enterprise Software Platform",
+      "value": 45000,
+      "stage": "Negotiation",
+      "probability": 75,
+      "temperature": "hot",
+      "priority": "high",
+      "closeDate": "2024-02-28",
+      "contact": "Sarah Chen",
+      "account": "Acme Corp",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-15",
+      "daysInStage": 8
+    },
+    {
+      "id": "deal-002",
+      "title": "SaaS Annual Subscription",
+      "value": 28000,
+      "stage": "Proposal",
+      "probability": 50,
+      "temperature": "warm",
+      "priority": "medium",
+      "closeDate": "2024-03-15",
+      "contact": "James Wilson",
+      "account": "TechStart Inc",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-14",
+      "daysInStage": 12
+    },
+    {
+      "id": "deal-003",
+      "title": "Digital Transformation Project",
+      "value": 62000,
+      "stage": "Qualified",
+      "probability": 25,
+      "temperature": "warm",
+      "priority": "high",
+      "closeDate": "2024-04-30",
+      "contact": "Maria Rodriguez",
+      "account": "Global Solutions Ltd",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-10",
+      "daysInStage": 18
+    },
+    {
+      "id": "deal-004",
+      "title": "Marketing Automation Setup",
+      "value": 18500,
+      "stage": "Prospect",
+      "probability": 10,
+      "temperature": "cold",
+      "priority": "low",
+      "closeDate": "2024-05-15",
+      "contact": "David Park",
+      "account": "Bright Ideas Co",
+      "owner": "Alex Morgan",
+      "lastActivity": "2023-12-20",
+      "daysInStage": 35
+    },
+    {
+      "id": "deal-005",
+      "title": "Cloud Infrastructure Migration",
+      "value": 52000,
+      "stage": "Negotiation",
+      "probability": 75,
+      "temperature": "hot",
+      "priority": "high",
+      "closeDate": "2024-02-20",
+      "contact": "Lisa Anderson",
+      "account": "NextGen Systems",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-16",
+      "daysInStage": 5
+    },
+    {
+      "id": "deal-006",
+      "title": "Custom CRM Implementation",
+      "value": 38000,
+      "stage": "Proposal",
+      "probability": 50,
+      "temperature": "warm",
+      "priority": "medium",
+      "closeDate": "2024-03-30",
+      "contact": "Robert Kim",
+      "account": "Innovate Plus",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-13",
+      "daysInStage": 15
+    },
+    {
+      "id": "deal-007",
+      "title": "Analytics Dashboard Suite",
+      "value": 24000,
+      "stage": "Qualified",
+      "probability": 25,
+      "temperature": "warm",
+      "priority": "medium",
+      "closeDate": "2024-04-15",
+      "contact": "Emily Thompson",
+      "account": "DataDrive Analytics",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-12",
+      "daysInStage": 22
+    },
+    {
+      "id": "deal-008",
+      "title": "Mobile App Development",
+      "value": 75000,
+      "stage": "Prospect",
+      "probability": 10,
+      "temperature": "cold",
+      "priority": "low",
+      "closeDate": "2024-06-30",
+      "contact": "Michael Foster",
+      "account": "AppCraft Studios",
+      "owner": "Alex Morgan",
+      "lastActivity": "2024-01-05",
+      "daysInStage": 28
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-001",
+      "title": "Follow up with Acme Corp on contract terms",
+      "description": "Discuss final pricing and payment schedule",
+      "dueDate": "2024-01-17",
+      "priority": "high",
+      "status": "pending",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-001",
+        "name": "Enterprise Software Platform"
+      },
+      "assignee": "Alex Morgan",
+      "isOverdue": false
+    },
+    {
+      "id": "task-002",
+      "title": "Send proposal to TechStart Inc",
+      "description": "Include implementation timeline and pricing breakdown",
+      "dueDate": "2024-01-17",
+      "priority": "high",
+      "status": "pending",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-002",
+        "name": "SaaS Annual Subscription"
+      },
+      "assignee": "Alex Morgan",
+      "isOverdue": false
+    },
+    {
+      "id": "task-003",
+      "title": "Schedule demo with Global Solutions",
+      "description": "Product walkthrough focused on digital transformation features",
+      "dueDate": "2024-01-17",
+      "priority": "medium",
+      "status": "pending",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-003",
+        "name": "Digital Transformation Project"
+      },
+      "assignee": "Alex Morgan",
+      "isOverdue": false
+    },
+    {
+      "id": "task-004",
+      "title": "Re-engage with Bright Ideas Co",
+      "description": "Follow up on stalled opportunity",
+      "dueDate": "2024-01-10",
+      "priority": "medium",
+      "status": "pending",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-004",
+        "name": "Marketing Automation Setup"
+      },
+      "assignee": "Alex Morgan",
+      "isOverdue": true
+    },
+    {
+      "id": "task-005",
+      "title": "Prepare executive summary for NextGen",
+      "description": "ROI analysis and migration roadmap",
+      "dueDate": "2024-01-12",
+      "priority": "high",
+      "status": "pending",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-005",
+        "name": "Cloud Infrastructure Migration"
+      },
+      "assignee": "Alex Morgan",
+      "isOverdue": true
+    },
+    {
+      "id": "task-006",
+      "title": "Update pricing for Innovate Plus",
+      "description": "Adjust based on custom requirements discussion",
+      "dueDate": "2024-01-18",
+      "priority": "medium",
+      "status": "pending",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-006",
+        "name": "Custom CRM Implementation"
+      },
+      "assignee": "Alex Morgan",
+      "isOverdue": false
+    }
+  ],
+  "activities": [
+    {
+      "id": "activity-001",
+      "type": "call",
+      "title": "Discovery call with Acme Corp",
+      "description": "Discussed technical requirements and integration needs",
+      "timestamp": "2024-01-16T14:30:00Z",
+      "duration": 45,
+      "outcome": "positive",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-001",
+        "name": "Enterprise Software Platform"
+      },
+      "contact": "Sarah Chen",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-002",
+      "type": "email",
+      "title": "Sent proposal to TechStart Inc",
+      "description": "Comprehensive proposal with pricing and timeline",
+      "timestamp": "2024-01-15T10:15:00Z",
+      "outcome": "neutral",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-002",
+        "name": "SaaS Annual Subscription"
+      },
+      "contact": "James Wilson",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-003",
+      "type": "meeting",
+      "title": "Product demo for NextGen Systems",
+      "description": "Demonstrated cloud migration capabilities and security features",
+      "timestamp": "2024-01-15T15:00:00Z",
+      "duration": 60,
+      "outcome": "positive",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-005",
+        "name": "Cloud Infrastructure Migration"
+      },
+      "contact": "Lisa Anderson",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-004",
+      "type": "note",
+      "title": "Decision maker identified at Global Solutions",
+      "description": "Maria Rodriguez is the VP of Digital Transformation, final sign-off authority",
+      "timestamp": "2024-01-14T11:30:00Z",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-003",
+        "name": "Digital Transformation Project"
+      },
+      "contact": "Maria Rodriguez",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-005",
+      "type": "call",
+      "title": "Follow-up with Innovate Plus",
+      "description": "Clarified custom requirements and scope",
+      "timestamp": "2024-01-13T16:45:00Z",
+      "duration": 30,
+      "outcome": "positive",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-006",
+        "name": "Custom CRM Implementation"
+      },
+      "contact": "Robert Kim",
+      "user": "Alex Morgan"
+    }
+  ],
+  "atRiskAlerts": [
+    {
+      "id": "alert-001",
+      "type": "stalled-deal",
+      "severity": "high",
+      "title": "Deal stalled for 26 days",
+      "description": "Marketing Automation Setup has had no activity since Dec 20",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-004",
+        "name": "Marketing Automation Setup"
+      },
+      "daysStalled": 26,
+      "suggestedAction": "Schedule re-engagement call"
+    },
+    {
+      "id": "alert-002",
+      "type": "stalled-deal",
+      "severity": "medium",
+      "title": "Deal stalled for 18 days",
+      "description": "Digital Transformation Project needs follow-up",
+      "linkedTo": {
+        "type": "deal",
+        "id": "deal-003",
+        "name": "Digital Transformation Project"
+      },
+      "daysStalled": 18,
+      "suggestedAction": "Send check-in email"
+    },
+    {
+      "id": "alert-003",
+      "type": "overdue-task",
+      "severity": "high",
+      "title": "2 tasks overdue",
+      "description": "Tasks for Bright Ideas Co and NextGen are past due",
+      "taskCount": 2,
+      "suggestedAction": "Complete or reschedule tasks"
+    }
+  ]
+}

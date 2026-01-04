@@ -1,0 +1,13 @@
+/* Design Tokens for SalesRM */
+
+:root {
+  /* Colors */
+  --color-primary: orange;
+  --color-secondary: amber;
+  --color-neutral: zinc;
+
+  /* Typography */
+  --font-heading: 'Space Grotesk', sans-serif;
+  --font-body: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}

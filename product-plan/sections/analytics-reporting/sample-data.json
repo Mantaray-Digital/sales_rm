@@ -1,0 +1,260 @@
+{
+  "_meta": {
+    "models": {
+      "pipelineMetrics": "Aggregated statistics showing total pipeline value, weighted forecasts, and deal counts across all stages.",
+      "stageMetrics": "Breakdown of deals and values at each pipeline stage with probabilities for funnel visualization.",
+      "performanceMetrics": "Key performance indicators including win rates, conversion rates, average deal size, and sales cycle length.",
+      "revenueData": "Historical revenue tracking comparing projected forecasts against actual closed revenue over time.",
+      "teamPerformance": "Individual sales rep performance metrics including quota attainment, deals won, and revenue generated.",
+      "dealStages": "Pipeline stages with associated win probabilities used for weighted value calculations."
+    },
+    "relationships": [
+      "Pipeline Metrics aggregate data from all Deals across all stages",
+      "Stage Metrics break down Pipeline Metrics by Deal Stage",
+      "Performance Metrics calculate win rates and conversions from Deal outcomes",
+      "Revenue Data tracks Deals closed over time compared to forecasts",
+      "Team Performance aggregates individual User (sales rep) statistics",
+      "Deal Stages define the probabilities used in weighted value calculations"
+    ]
+  },
+  "pipelineMetrics": {
+    "totalValue": 336500,
+    "weightedValue": 171825,
+    "dealCount": 12,
+    "activeDeals": 10,
+    "wonDeals": 1,
+    "lostDeals": 1,
+    "averageDealSize": 28042,
+    "totalRevenue": 12000,
+    "projectedRevenue": 171825
+  },
+  "stageMetrics": [
+    {
+      "stageId": "stage-001",
+      "stageName": "Prospect",
+      "probability": 10,
+      "dealCount": 2,
+      "totalValue": 37000,
+      "weightedValue": 3700,
+      "conversionRate": 15
+    },
+    {
+      "stageId": "stage-002",
+      "stageName": "Qualified",
+      "probability": 25,
+      "dealCount": 3,
+      "totalValue": 105500,
+      "weightedValue": 26375,
+      "conversionRate": 35
+    },
+    {
+      "stageId": "stage-003",
+      "stageName": "Proposal",
+      "probability": 50,
+      "dealCount": 3,
+      "totalValue": 114000,
+      "weightedValue": 57000,
+      "conversionRate": 55
+    },
+    {
+      "stageId": "stage-004",
+      "stageName": "Negotiation",
+      "probability": 75,
+      "dealCount": 2,
+      "totalValue": 97000,
+      "weightedValue": 72750,
+      "conversionRate": 75
+    },
+    {
+      "stageId": "stage-005",
+      "stageName": "Closed Won",
+      "probability": 100,
+      "dealCount": 1,
+      "totalValue": 12000,
+      "weightedValue": 12000,
+      "conversionRate": 100
+    },
+    {
+      "stageId": "stage-006",
+      "stageName": "Closed Lost",
+      "probability": 0,
+      "dealCount": 1,
+      "totalValue": 18500,
+      "weightedValue": 0,
+      "conversionRate": 0
+    }
+  ],
+  "performanceMetrics": {
+    "winRate": 50,
+    "lossRate": 50,
+    "averageDealSize": 28042,
+    "averageSalesCycle": 45,
+    "conversionRate": 42,
+    "activeOpportunities": 10,
+    "closedThisMonth": 1,
+    "pipelineVelocity": 15600,
+    "quotaAttainment": 68,
+    "trend": {
+      "winRate": 5,
+      "averageDealSize": -8,
+      "salesCycle": -12,
+      "conversionRate": 3
+    }
+  },
+  "revenueData": [
+    {
+      "month": "2023-08",
+      "projected": 125000,
+      "actual": 118000
+    },
+    {
+      "month": "2023-09",
+      "projected": 145000,
+      "actual": 152000
+    },
+    {
+      "month": "2023-10",
+      "projected": 165000,
+      "actual": 148000
+    },
+    {
+      "month": "2023-11",
+      "projected": 185000,
+      "actual": 192000
+    },
+    {
+      "month": "2023-12",
+      "projected": 215000,
+      "actual": 201000
+    },
+    {
+      "month": "2024-01",
+      "projected": 225000,
+      "actual": 235000
+    },
+    {
+      "month": "2024-02",
+      "projected": 245000,
+      "actual": 0
+    },
+    {
+      "month": "2024-03",
+      "projected": 265000,
+      "actual": 0
+    },
+    {
+      "month": "2024-04",
+      "projected": 285000,
+      "actual": 0
+    },
+    {
+      "month": "2024-05",
+      "projected": 305000,
+      "actual": 0
+    },
+    {
+      "month": "2024-06",
+      "projected": 325000,
+      "actual": 0
+    },
+    {
+      "month": "2024-07",
+      "projected": 345000,
+      "actual": 0
+    }
+  ],
+  "teamPerformance": [
+    {
+      "id": "user-001",
+      "name": "Alex Morgan",
+      "quota": 250000,
+      "revenue": 235000,
+      "attainment": 94,
+      "dealsWon": 8,
+      "dealsPending": 10,
+      "averageDealSize": 29375,
+      "winRate": 53,
+      "rank": 1
+    },
+    {
+      "id": "user-002",
+      "name": "Jordan Lee",
+      "quota": 250000,
+      "revenue": 198000,
+      "attainment": 79,
+      "dealsWon": 6,
+      "dealsPending": 8,
+      "averageDealSize": 33000,
+      "winRate": 46,
+      "rank": 2
+    },
+    {
+      "id": "user-003",
+      "name": "Taylor Chen",
+      "quota": 250000,
+      "revenue": 175000,
+      "attainment": 70,
+      "dealsWon": 7,
+      "dealsPending": 6,
+      "averageDealSize": 25000,
+      "winRate": 58,
+      "rank": 3
+    },
+    {
+      "id": "user-004",
+      "name": "Sam Rivera",
+      "quota": 200000,
+      "revenue": 142000,
+      "attainment": 71,
+      "dealsWon": 5,
+      "dealsPending": 7,
+      "averageDealSize": 28400,
+      "winRate": 42,
+      "rank": 4
+    },
+    {
+      "id": "user-005",
+      "name": "Casey Kim",
+      "quota": 200000,
+      "revenue": 128000,
+      "attainment": 64,
+      "dealsWon": 4,
+      "dealsPending": 5,
+      "averageDealSize": 32000,
+      "winRate": 40,
+      "rank": 5
+    }
+  ],
+  "dealStages": [
+    {
+      "id": "stage-001",
+      "name": "Prospect",
+      "probability": 10
+    },
+    {
+      "id": "stage-002",
+      "name": "Qualified",
+      "probability": 25
+    },
+    {
+      "id": "stage-003",
+      "name": "Proposal",
+      "probability": 50
+    },
+    {
+      "id": "stage-004",
+      "name": "Negotiation",
+      "probability": 75
+    },
+    {
+      "id": "stage-005",
+      "name": "Closed Won",
+      "probability": 100
+    },
+    {
+      "id": "stage-006",
+      "name": "Closed Lost",
+      "probability": 0
+    }
+  ]
+}

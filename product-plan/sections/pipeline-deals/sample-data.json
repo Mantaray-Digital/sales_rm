@@ -1,0 +1,473 @@
+{
+  "_meta": {
+    "models": {
+      "deals": "Sales opportunities moving through the pipeline with value, stage, probability, and tracking information.",
+      "dealStages": "Configurable pipeline stages with associated probabilities (e.g., Prospect 10%, Qualified 25%, Proposal 50%, Negotiation 75%).",
+      "contacts": "Individual people associated with deals, representing the decision makers and stakeholders.",
+      "accounts": "Companies or organizations that deals belong to, representing potential or existing customer businesses.",
+      "activities": "Logged interactions with deals including calls, meetings, emails, and notes with timestamps and outcomes.",
+      "tasks": "To-dos and follow-ups associated with deals with due dates, assignees, and priorities.",
+      "tags": "Labels for organizing and categorizing deals with flexible filtering.",
+      "pipelineMetrics": "Summary statistics showing total pipeline value, weighted value, deal count, and win rate."
+    },
+    "relationships": [
+      "Each Deal belongs to a Contact (required)",
+      "Each Deal belongs to an Account (required)",
+      "Each Deal has a Deal Stage with associated probability",
+      "Each Deal has a User as owner",
+      "Deals can have multiple Tags",
+      "Deals can have multiple Activities linked to them",
+      "Deals can have multiple Tasks associated with them",
+      "Deal Stages belong to the Organization and define the pipeline flow",
+      "Pipeline Metrics are calculated from all active deals in the pipeline"
+    ]
+  },
+  "dealStages": [
+    {
+      "id": "stage-001",
+      "name": "Prospect",
+      "probability": 10,
+      "order": 1
+    },
+    {
+      "id": "stage-002",
+      "name": "Qualified",
+      "probability": 25,
+      "order": 2
+    },
+    {
+      "id": "stage-003",
+      "name": "Proposal",
+      "probability": 50,
+      "order": 3
+    },
+    {
+      "id": "stage-004",
+      "name": "Negotiation",
+      "probability": 75,
+      "order": 4
+    },
+    {
+      "id": "stage-005",
+      "name": "Closed Won",
+      "probability": 100,
+      "order": 5
+    },
+    {
+      "id": "stage-006",
+      "name": "Closed Lost",
+      "probability": 0,
+      "order": 6
+    }
+  ],
+  "deals": [
+    {
+      "id": "deal-001",
+      "title": "Enterprise Software Platform",
+      "value": 45000,
+      "stageId": "stage-004",
+      "probability": 75,
+      "weightedValue": 33750,
+      "contactId": "contact-001",
+      "contactName": "Sarah Chen",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "owner": "Alex Morgan",
+      "tags": ["Enterprise", "High Value"],
+      "expectedCloseDate": "2024-02-28",
+      "nextActivity": "Contract review call on Feb 8",
+      "lastContactedAt": "2024-01-16T14:30:00Z",
+      "createdAt": "2023-11-15T10:00:00Z"
+    },
+    {
+      "id": "deal-002",
+      "title": "SaaS Annual Subscription",
+      "value": 28000,
+      "stageId": "stage-003",
+      "probability": 50,
+      "weightedValue": 14000,
+      "contactId": "contact-002",
+      "contactName": "James Wilson",
+      "accountId": "account-002",
+      "accountName": "TechStart Inc",
+      "owner": "Alex Morgan",
+      "tags": ["Startup", "SaaS"],
+      "expectedCloseDate": "2024-02-15",
+      "nextActivity": "Proposal presentation on Feb 5",
+      "lastContactedAt": "2024-01-15T10:15:00Z",
+      "createdAt": "2023-12-01T09:00:00Z"
+    },
+    {
+      "id": "deal-003",
+      "title": "Digital Transformation Project",
+      "value": 62000,
+      "stageId": "stage-002",
+      "probability": 25,
+      "weightedValue": 15500,
+      "contactId": "contact-003",
+      "contactName": "Maria Rodriguez",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "owner": "Alex Morgan",
+      "tags": ["Enterprise", "Consulting"],
+      "expectedCloseDate": "2024-03-30",
+      "nextActivity": "Discovery workshop on Jan 25",
+      "lastContactedAt": "2024-01-14T11:30:00Z",
+      "createdAt": "2024-01-05T11:30:00Z"
+    },
+    {
+      "id": "deal-004",
+      "title": "Marketing Automation Setup",
+      "value": 18500,
+      "stageId": "stage-006",
+      "probability": 0,
+      "weightedValue": 0,
+      "contactId": "contact-004",
+      "contactName": "David Park",
+      "accountId": "account-004",
+      "accountName": "Bright Ideas Co",
+      "owner": "Alex Morgan",
+      "tags": ["SMB", "Marketing"],
+      "expectedCloseDate": "2024-01-15",
+      "nextActivity": null,
+      "lastContactedAt": "2023-12-20T16:00:00Z",
+      "createdAt": "2023-10-12T14:00:00Z",
+      "lostReason": "Budget constraints"
+    },
+    {
+      "id": "deal-005",
+      "title": "Cloud Infrastructure Migration",
+      "value": 52000,
+      "stageId": "stage-004",
+      "probability": 75,
+      "weightedValue": 39000,
+      "contactId": "contact-005",
+      "contactName": "Lisa Anderson",
+      "accountId": "account-005",
+      "accountName": "NextGen Systems",
+      "owner": "Alex Morgan",
+      "tags": ["Enterprise", "Technology", "High Value"],
+      "expectedCloseDate": "2024-02-20",
+      "nextActivity": "Security review meeting on Feb 3",
+      "lastContactedAt": "2024-01-16T15:00:00Z",
+      "createdAt": "2023-12-10T08:00:00Z"
+    },
+    {
+      "id": "deal-006",
+      "title": "Custom CRM Implementation",
+      "value": 38000,
+      "stageId": "stage-003",
+      "probability": 50,
+      "weightedValue": 19000,
+      "contactId": "contact-006",
+      "contactName": "Robert Kim",
+      "accountId": "account-006",
+      "accountName": "Innovate Plus",
+      "owner": "Alex Morgan",
+      "tags": ["Mid-Market", "Software"],
+      "expectedCloseDate": "2024-03-10",
+      "nextActivity": "Technical demo on Jan 28",
+      "lastContactedAt": "2024-01-13T16:45:00Z",
+      "createdAt": "2023-12-20T13:00:00Z"
+    },
+    {
+      "id": "deal-007",
+      "title": "Data Analytics Platform",
+      "value": 22000,
+      "stageId": "stage-001",
+      "probability": 10,
+      "weightedValue": 2200,
+      "contactId": "contact-007",
+      "contactName": "Emily Thompson",
+      "accountId": "account-007",
+      "accountName": "DataDrive Analytics",
+      "owner": "Alex Morgan",
+      "tags": ["Startup", "Technical"],
+      "expectedCloseDate": "2024-04-15",
+      "nextActivity": "Initial discovery call on Jan 22",
+      "lastContactedAt": "2024-01-12T14:00:00Z",
+      "createdAt": "2024-01-08T10:00:00Z"
+    },
+    {
+      "id": "deal-008",
+      "title": "Design System Overhaul",
+      "value": 15000,
+      "stageId": "stage-001",
+      "probability": 10,
+      "weightedValue": 1500,
+      "contactId": "contact-008",
+      "contactName": "Michael Foster",
+      "accountId": "account-008",
+      "accountName": "AppCraft Studios",
+      "owner": "Alex Morgan",
+      "tags": ["Creative Agency"],
+      "expectedCloseDate": "2024-04-30",
+      "nextActivity": "Portfolio review on Jan 30",
+      "lastContactedAt": "2024-01-05T12:00:00Z",
+      "createdAt": "2024-01-03T11:00:00Z"
+    },
+    {
+      "id": "deal-009",
+      "title": "API Integration Services",
+      "value": 8500,
+      "stageId": "stage-002",
+      "probability": 25,
+      "weightedValue": 2125,
+      "contactId": "contact-009",
+      "contactName": "Jennifer Martinez",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "owner": "Alex Morgan",
+      "tags": ["Enterprise", "Technical"],
+      "expectedCloseDate": "2024-03-15",
+      "nextActivity": "Technical requirements call on Jan 27",
+      "lastContactedAt": "2024-01-10T11:00:00Z",
+      "createdAt": "2024-01-06T09:00:00Z"
+    },
+    {
+      "id": "deal-010",
+      "title": "Training & Onboarding Package",
+      "value": 12000,
+      "stageId": "stage-005",
+      "probability": 100,
+      "weightedValue": 12000,
+      "contactId": "contact-003",
+      "contactName": "Maria Rodriguez",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "owner": "Alex Morgan",
+      "tags": ["Enterprise"],
+      "expectedCloseDate": "2024-01-20",
+      "nextActivity": null,
+      "lastContactedAt": "2024-01-18T10:00:00Z",
+      "createdAt": "2023-11-28T14:00:00Z",
+      "wonReason": "Strong ROI case"
+    },
+    {
+      "id": "deal-011",
+      "title": "Security Audit & Compliance",
+      "value": 35000,
+      "stageId": "stage-002",
+      "probability": 25,
+      "weightedValue": 8750,
+      "contactId": "contact-010",
+      "contactName": "Thomas Wright",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "owner": "Alex Morgan",
+      "tags": ["Enterprise", "Technical"],
+      "expectedCloseDate": "2024-04-10",
+      "nextActivity": "Compliance review on Feb 12",
+      "lastContactedAt": "2024-01-08T15:00:00Z",
+      "createdAt": "2023-12-15T10:00:00Z"
+    },
+    {
+      "id": "deal-012",
+      "title": "Mobile App Development",
+      "value": 48000,
+      "stageId": "stage-003",
+      "probability": 50,
+      "weightedValue": 24000,
+      "contactId": "contact-006",
+      "contactName": "Robert Kim",
+      "accountId": "account-006",
+      "accountName": "Innovate Plus",
+      "owner": "Alex Morgan",
+      "tags": ["Mid-Market", "Software"],
+      "expectedCloseDate": "2024-03-25",
+      "nextActivity": "Wireframe review on Feb 1",
+      "lastContactedAt": "2024-01-14T13:30:00Z",
+      "createdAt": "2023-12-05T11:00:00Z"
+    }
+  ],
+  "contacts": [
+    {
+      "id": "contact-001",
+      "name": "Sarah Chen",
+      "email": "sarah.chen@acmecorp.com",
+      "company": "Acme Corp"
+    },
+    {
+      "id": "contact-002",
+      "name": "James Wilson",
+      "email": "jwilson@techstart.io",
+      "company": "TechStart Inc"
+    },
+    {
+      "id": "contact-003",
+      "name": "Maria Rodriguez",
+      "email": "mrodriguez@globalsolutions.com",
+      "company": "Global Solutions Ltd"
+    },
+    {
+      "id": "contact-004",
+      "name": "David Park",
+      "email": "dpark@brightideas.co",
+      "company": "Bright Ideas Co"
+    },
+    {
+      "id": "contact-005",
+      "name": "Lisa Anderson",
+      "email": "landerson@nextgen.com",
+      "company": "NextGen Systems"
+    },
+    {
+      "id": "contact-006",
+      "name": "Robert Kim",
+      "email": "rkim@innovateplus.com",
+      "company": "Innovate Plus"
+    },
+    {
+      "id": "contact-007",
+      "name": "Emily Thompson",
+      "email": "ethompson@datadrive.io",
+      "company": "DataDrive Analytics"
+    },
+    {
+      "id": "contact-008",
+      "name": "Michael Foster",
+      "email": "mfoster@appcraft.studio",
+      "company": "AppCraft Studios"
+    },
+    {
+      "id": "contact-009",
+      "name": "Jennifer Martinez",
+      "email": "jmartinez@acmecorp.com",
+      "company": "Acme Corp"
+    },
+    {
+      "id": "contact-010",
+      "name": "Thomas Wright",
+      "email": "twright@globalsolutions.com",
+      "company": "Global Solutions Ltd"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "account-001",
+      "name": "Acme Corp",
+      "industry": "Technology"
+    },
+    {
+      "id": "account-002",
+      "name": "TechStart Inc",
+      "industry": "Software"
+    },
+    {
+      "id": "account-003",
+      "name": "Global Solutions Ltd",
+      "industry": "Consulting"
+    },
+    {
+      "id": "account-004",
+      "name": "Bright Ideas Co",
+      "industry": "Marketing"
+    },
+    {
+      "id": "account-005",
+      "name": "NextGen Systems",
+      "industry": "Technology"
+    },
+    {
+      "id": "account-006",
+      "name": "Innovate Plus",
+      "industry": "Software"
+    },
+    {
+      "id": "account-007",
+      "name": "DataDrive Analytics",
+      "industry": "Data & Analytics"
+    },
+    {
+      "id": "account-008",
+      "name": "AppCraft Studios",
+      "industry": "Design"
+    }
+  ],
+  "activities": [
+    {
+      "id": "activity-101",
+      "type": "call",
+      "title": "Discovery call with Sarah Chen",
+      "description": "Discussed technical requirements and integration needs for enterprise platform",
+      "timestamp": "2024-01-16T14:30:00Z",
+      "duration": 45,
+      "outcome": "positive",
+      "dealId": "deal-001"
+    },
+    {
+      "id": "activity-102",
+      "type": "email",
+      "title": "Sent proposal to James Wilson",
+      "description": "Comprehensive SaaS proposal with pricing tiers and implementation timeline",
+      "timestamp": "2024-01-15T10:15:00Z",
+      "outcome": "neutral",
+      "dealId": "deal-002"
+    },
+    {
+      "id": "activity-103",
+      "type": "meeting",
+      "title": "Product demo for Lisa Anderson",
+      "description": "Demonstrated cloud migration capabilities and security features",
+      "timestamp": "2024-01-16T15:00:00Z",
+      "duration": 60,
+      "outcome": "positive",
+      "dealId": "deal-005"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-201",
+      "title": "Prepare contract for Acme Corp",
+      "description": "Draft final contract with agreed terms for enterprise platform deal",
+      "dueDate": "2024-02-05",
+      "priority": "high",
+      "status": "pending",
+      "dealId": "deal-001",
+      "assignee": "Alex Morgan"
+    },
+    {
+      "id": "task-202",
+      "title": "Schedule technical demo",
+      "description": "Set up demo environment for Innovate Plus custom CRM presentation",
+      "dueDate": "2024-01-26",
+      "priority": "medium",
+      "status": "pending",
+      "dealId": "deal-006",
+      "assignee": "Alex Morgan"
+    },
+    {
+      "id": "task-203",
+      "title": "Follow up on security questions",
+      "description": "Send detailed answers to NextGen Systems security and compliance questions",
+      "dueDate": "2024-01-30",
+      "priority": "high",
+      "status": "pending",
+      "dealId": "deal-005",
+      "assignee": "Alex Morgan"
+    }
+  ],
+  "tags": [
+    { "id": "tag-001", "name": "Enterprise", "color": "orange" },
+    { "id": "tag-002", "name": "Startup", "color": "lime" },
+    { "id": "tag-003", "name": "SMB", "color": "blue" },
+    { "id": "tag-004", "name": "Mid-Market", "color": "purple" },
+    { "id": "tag-006", "name": "Technical", "color": "cyan" },
+    { "id": "tag-007", "name": "High Value", "color": "amber" },
+    { "id": "tag-008", "name": "SaaS", "color": "lime" },
+    { "id": "tag-009", "name": "Consulting", "color": "orange" },
+    { "id": "tag-010", "name": "Marketing", "color": "pink" },
+    { "id": "tag-011", "name": "Technology", "color": "blue" },
+    { "id": "tag-012", "name": "Software", "color": "purple" },
+    { "id": "tag-013", "name": "Creative Agency", "color": "pink" }
+  ],
+  "pipelineMetrics": {
+    "totalValue": 336500,
+    "weightedValue": 171825,
+    "dealCount": 12,
+    "activeDeals": 10,
+    "wonDeals": 1,
+    "lostDeals": 1,
+    "winRate": 50
+  }
+}

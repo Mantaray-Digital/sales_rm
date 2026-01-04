@@ -1,0 +1,592 @@
+{
+  "_meta": {
+    "models": {
+      "activities": "Logged interactions with contacts and accounts including calls, meetings, emails, and notes with timestamps and outcomes.",
+      "tasks": "To-dos and follow-ups with due dates, assignees, priorities, and links to related contacts, accounts, or deals.",
+      "contacts": "Individual people associated with activities and tasks.",
+      "accounts": "Companies or organizations linked to activities and tasks.",
+      "deals": "Sales opportunities that activities and tasks can be associated with."
+    },
+    "relationships": [
+      "Each Activity belongs to a User (creator)",
+      "Each Activity can link to a Contact, Account, and/or Deal",
+      "Each Task belongs to a User (assignee)",
+      "Each Task can link to a Contact, Account, and/or Deal",
+      "Activities track interactions and outcomes with timestamped notes",
+      "Tasks track follow-ups and to-dos with due dates and completion status"
+    ]
+  },
+  "activities": [
+    {
+      "id": "activity-001",
+      "type": "call",
+      "title": "Discovery call with Sarah Chen",
+      "description": "Discussed technical requirements and integration needs for enterprise platform. Sarah expressed strong interest in our API capabilities and asked detailed questions about security features.",
+      "timestamp": "2024-01-16T14:30:00Z",
+      "duration": 45,
+      "outcome": "positive",
+      "contactId": "contact-001",
+      "contactName": "Sarah Chen",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "dealId": "deal-001",
+      "dealTitle": "Enterprise Software Platform",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-002",
+      "type": "email",
+      "title": "Sent proposal to James Wilson",
+      "description": "Comprehensive SaaS proposal with pricing tiers and implementation timeline. Included custom integration options and onboarding plan.",
+      "timestamp": "2024-01-15T10:15:00Z",
+      "duration": null,
+      "outcome": "neutral",
+      "contactId": "contact-002",
+      "contactName": "James Wilson",
+      "accountId": "account-002",
+      "accountName": "TechStart Inc",
+      "dealId": "deal-002",
+      "dealTitle": "SaaS Annual Subscription",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-003",
+      "type": "meeting",
+      "title": "Product demo for Lisa Anderson",
+      "description": "Demonstrated cloud migration capabilities and security features. Lisa was particularly impressed with the automated backup system and asked to schedule a technical deep-dive with her engineering team.",
+      "timestamp": "2024-01-16T15:00:00Z",
+      "duration": 60,
+      "outcome": "positive",
+      "contactId": "contact-005",
+      "contactName": "Lisa Anderson",
+      "accountId": "account-005",
+      "accountName": "NextGen Systems",
+      "dealId": "deal-005",
+      "dealTitle": "Cloud Infrastructure Migration",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-004",
+      "type": "note",
+      "title": "Decision maker identified at Global Solutions",
+      "description": "Maria Rodriguez is the VP of Digital Transformation with final sign-off authority. Thomas Wright (IT Director) is technical evaluator. Need to coordinate demo that addresses both business and technical requirements.",
+      "timestamp": "2024-01-14T11:30:00Z",
+      "duration": null,
+      "outcome": null,
+      "contactId": "contact-003",
+      "contactName": "Maria Rodriguez",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "dealId": "deal-003",
+      "dealTitle": "Digital Transformation Project",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-005",
+      "type": "call",
+      "title": "Follow-up with Robert Kim",
+      "description": "Clarified custom CRM requirements and integration points. Discussed timeline and resource allocation for implementation phase.",
+      "timestamp": "2024-01-13T16:45:00Z",
+      "duration": 30,
+      "outcome": "positive",
+      "contactId": "contact-006",
+      "contactName": "Robert Kim",
+      "accountId": "account-006",
+      "accountName": "Innovate Plus",
+      "dealId": "deal-006",
+      "dealTitle": "Custom CRM Implementation",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-006",
+      "type": "email",
+      "title": "Sent pricing breakdown to Emily Thompson",
+      "description": "Detailed pricing for Data Analytics Platform with tiered options based on data volume and user count.",
+      "timestamp": "2024-01-12T09:30:00Z",
+      "duration": null,
+      "outcome": "neutral",
+      "contactId": "contact-007",
+      "contactName": "Emily Thompson",
+      "accountId": "account-007",
+      "accountName": "DataDrive Analytics",
+      "dealId": "deal-007",
+      "dealTitle": "Data Analytics Platform",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-007",
+      "type": "meeting",
+      "title": "Kickoff meeting with Jennifer Martinez",
+      "description": "Project kickoff for API Integration Services. Reviewed technical requirements, timelines, and deliverables.",
+      "timestamp": "2024-01-10T14:00:00Z",
+      "duration": 90,
+      "outcome": "positive",
+      "contactId": "contact-009",
+      "contactName": "Jennifer Martinez",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "dealId": "deal-009",
+      "dealTitle": "API Integration Services",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-008",
+      "type": "call",
+      "title": "Introductory call with Michael Foster",
+      "description": "Initial discussion about Design System Overhaul project. Michael shared their current pain points with inconsistent UI components.",
+      "timestamp": "2024-01-05T11:00:00Z",
+      "duration": 25,
+      "outcome": "positive",
+      "contactId": "contact-008",
+      "contactName": "Michael Foster",
+      "accountId": "account-008",
+      "accountName": "AppCraft Studios",
+      "dealId": "deal-008",
+      "dealTitle": "Design System Overhaul",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-009",
+      "type": "note",
+      "title": "Bright Ideas Co marked as lost",
+      "description": "Deal lost due to budget constraints. David Park mentioned they may revisit in Q3 when budget opens up. Added reminder to follow up in June.",
+      "timestamp": "2023-12-20T16:00:00Z",
+      "duration": null,
+      "outcome": "negative",
+      "contactId": "contact-004",
+      "contactName": "David Park",
+      "accountId": "account-004",
+      "accountName": "Bright Ideas Co",
+      "dealId": "deal-004",
+      "dealTitle": "Marketing Automation Setup",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-010",
+      "type": "email",
+      "title": "Contract sent to Maria Rodriguez",
+      "description": "Final contract for Training & Onboarding Package sent for signature. All terms agreed upon in previous discussions.",
+      "timestamp": "2024-01-18T10:00:00Z",
+      "duration": null,
+      "outcome": "positive",
+      "contactId": "contact-003",
+      "contactName": "Maria Rodriguez",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "dealId": "deal-010",
+      "dealTitle": "Training & Onboarding Package",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-011",
+      "type": "call",
+      "title": "Check-in with Thomas Wright",
+      "description": "Discussed security audit requirements and compliance frameworks. Thomas requested additional documentation on SOC 2 compliance.",
+      "timestamp": "2024-01-08T15:00:00Z",
+      "duration": 35,
+      "outcome": "neutral",
+      "contactId": "contact-010",
+      "contactName": "Thomas Wright",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "dealId": "deal-011",
+      "dealTitle": "Security Audit & Compliance",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-012",
+      "type": "meeting",
+      "title": "Wireframe review with Robert Kim",
+      "description": "Reviewed initial wireframes for Mobile App Development project. Robert provided feedback on user flow and requested adjustments to navigation.",
+      "timestamp": "2024-01-14T13:30:00Z",
+      "duration": 75,
+      "outcome": "positive",
+      "contactId": "contact-006",
+      "contactName": "Robert Kim",
+      "accountId": "account-006",
+      "accountName": "Innovate Plus",
+      "dealId": "deal-012",
+      "dealTitle": "Mobile App Development",
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-013",
+      "type": "note",
+      "title": "LinkedIn connection with Emily Thompson",
+      "description": "Connected on LinkedIn after introductory meeting. Emily mentioned their company is growing rapidly and may need additional services beyond analytics platform.",
+      "timestamp": "2024-01-06T16:00:00Z",
+      "duration": null,
+      "outcome": null,
+      "contactId": "contact-007",
+      "contactName": "Emily Thompson",
+      "accountId": "account-007",
+      "accountName": "DataDrive Analytics",
+      "dealId": null,
+      "dealTitle": null,
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-014",
+      "type": "email",
+      "title": "Quarterly check-in with Sarah Chen",
+      "description": "Routine quarterly check-in to ensure satisfaction with current services and discuss potential expansion opportunities.",
+      "timestamp": "2024-01-17T09:00:00Z",
+      "duration": null,
+      "outcome": "positive",
+      "contactId": "contact-001",
+      "contactName": "Sarah Chen",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "dealId": null,
+      "dealTitle": null,
+      "user": "Alex Morgan"
+    },
+    {
+      "id": "activity-015",
+      "type": "call",
+      "title": "Urgent call with James Wilson",
+      "description": "James called with questions about implementation timeline. Reassured him about our capacity and provided detailed project plan.",
+      "timestamp": "2024-01-16T11:00:00Z",
+      "duration": 20,
+      "outcome": "neutral",
+      "contactId": "contact-002",
+      "contactName": "James Wilson",
+      "accountId": "account-002",
+      "accountName": "TechStart Inc",
+      "dealId": "deal-002",
+      "dealTitle": "SaaS Annual Subscription",
+      "user": "Alex Morgan"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-001",
+      "title": "Prepare contract for Acme Corp",
+      "description": "Draft final contract with agreed terms for enterprise platform deal",
+      "dueDate": "2024-02-05",
+      "priority": "high",
+      "status": "pending",
+      "contactId": "contact-001",
+      "contactName": "Sarah Chen",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "dealId": "deal-001",
+      "dealTitle": "Enterprise Software Platform",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-16T14:30:00Z"
+    },
+    {
+      "id": "task-002",
+      "title": "Schedule technical demo",
+      "description": "Set up demo environment for Innovate Plus custom CRM presentation",
+      "dueDate": "2024-01-26",
+      "priority": "medium",
+      "status": "pending",
+      "contactId": "contact-006",
+      "contactName": "Robert Kim",
+      "accountId": "account-006",
+      "accountName": "Innovate Plus",
+      "dealId": "deal-006",
+      "dealTitle": "Custom CRM Implementation",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-13T16:45:00Z"
+    },
+    {
+      "id": "task-003",
+      "title": "Follow up on security questions",
+      "description": "Send detailed answers to NextGen Systems security and compliance questions",
+      "dueDate": "2024-01-30",
+      "priority": "high",
+      "status": "pending",
+      "contactId": "contact-005",
+      "contactName": "Lisa Anderson",
+      "accountId": "account-005",
+      "accountName": "NextGen Systems",
+      "dealId": "deal-005",
+      "dealTitle": "Cloud Infrastructure Migration",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-16T15:00:00Z"
+    },
+    {
+      "id": "task-004",
+      "title": "Send proposal revision to TechStart",
+      "description": "Update proposal with custom integration options discussed in last call",
+      "dueDate": "2024-01-20",
+      "priority": "high",
+      "status": "overdue",
+      "contactId": "contact-002",
+      "contactName": "James Wilson",
+      "accountId": "account-002",
+      "accountName": "TechStart Inc",
+      "dealId": "deal-002",
+      "dealTitle": "SaaS Annual Subscription",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-15T10:15:00Z"
+    },
+    {
+      "id": "task-005",
+      "title": "Prepare discovery workshop agenda",
+      "description": "Create agenda for Digital Transformation Project discovery workshop on Jan 25",
+      "dueDate": "2024-01-23",
+      "priority": "medium",
+      "status": "pending",
+      "contactId": "contact-003",
+      "contactName": "Maria Rodriguez",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "dealId": "deal-003",
+      "dealTitle": "Digital Transformation Project",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-14T11:30:00Z"
+    },
+    {
+      "id": "task-006",
+      "title": "Send portfolio examples to AppCraft",
+      "description": "Share relevant design system examples from previous projects",
+      "dueDate": "2024-01-28",
+      "priority": "low",
+      "status": "pending",
+      "contactId": "contact-008",
+      "contactName": "Michael Foster",
+      "accountId": "account-008",
+      "accountName": "AppCraft Studios",
+      "dealId": "deal-008",
+      "dealTitle": "Design System Overhaul",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-05T11:00:00Z"
+    },
+    {
+      "id": "task-007",
+      "title": "Schedule technical requirements call",
+      "description": "Set up call with Jennifer Martinez to review API integration requirements",
+      "dueDate": "2024-01-25",
+      "priority": "medium",
+      "status": "pending",
+      "contactId": "contact-009",
+      "contactName": "Jennifer Martinez",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "dealId": "deal-009",
+      "dealTitle": "API Integration Services",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-10T14:00:00Z"
+    },
+    {
+      "id": "task-008",
+      "title": "Send SOC 2 documentation",
+      "description": "Provide Thomas Wright with SOC 2 compliance documentation for security audit",
+      "dueDate": "2024-02-10",
+      "priority": "high",
+      "status": "pending",
+      "contactId": "contact-010",
+      "contactName": "Thomas Wright",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "dealId": "deal-011",
+      "dealTitle": "Security Audit & Compliance",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-08T15:00:00Z"
+    },
+    {
+      "id": "task-009",
+      "title": "Update wireframes based on feedback",
+      "description": "Revise mobile app wireframes with navigation adjustments from Robert's feedback",
+      "dueDate": "2024-01-29",
+      "priority": "medium",
+      "status": "pending",
+      "contactId": "contact-006",
+      "contactName": "Robert Kim",
+      "accountId": "account-006",
+      "accountName": "Innovate Plus",
+      "dealId": "deal-012",
+      "dealTitle": "Mobile App Development",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-14T13:30:00Z"
+    },
+    {
+      "id": "task-010",
+      "title": "Follow up on contract signature",
+      "description": "Check with Maria Rodriguez on Training & Onboarding Package contract status",
+      "dueDate": "2024-01-22",
+      "priority": "high",
+      "status": "completed",
+      "contactId": "contact-003",
+      "contactName": "Maria Rodriguez",
+      "accountId": "account-003",
+      "accountName": "Global Solutions Ltd",
+      "dealId": "deal-010",
+      "dealTitle": "Training & Onboarding Package",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-18T10:00:00Z",
+      "completedAt": "2024-01-20T14:30:00Z"
+    },
+    {
+      "id": "task-011",
+      "title": "Send pricing options to DataDrive",
+      "description": "Follow up on pricing breakdown with additional tier options",
+      "dueDate": "2024-01-18",
+      "priority": "medium",
+      "status": "overdue",
+      "contactId": "contact-007",
+      "contactName": "Emily Thompson",
+      "accountId": "account-007",
+      "accountName": "DataDrive Analytics",
+      "dealId": "deal-007",
+      "dealTitle": "Data Analytics Platform",
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-12T09:30:00Z"
+    },
+    {
+      "id": "task-012",
+      "title": "Quarterly business review with Acme",
+      "description": "Prepare QBR deck and schedule meeting with Sarah Chen for Q1 review",
+      "dueDate": "2024-02-15",
+      "priority": "medium",
+      "status": "pending",
+      "contactId": "contact-001",
+      "contactName": "Sarah Chen",
+      "accountId": "account-001",
+      "accountName": "Acme Corp",
+      "dealId": null,
+      "dealTitle": null,
+      "assignee": "Alex Morgan",
+      "createdAt": "2024-01-17T09:00:00Z"
+    }
+  ],
+  "contacts": [
+    {
+      "id": "contact-001",
+      "name": "Sarah Chen",
+      "company": "Acme Corp"
+    },
+    {
+      "id": "contact-002",
+      "name": "James Wilson",
+      "company": "TechStart Inc"
+    },
+    {
+      "id": "contact-003",
+      "name": "Maria Rodriguez",
+      "company": "Global Solutions Ltd"
+    },
+    {
+      "id": "contact-004",
+      "name": "David Park",
+      "company": "Bright Ideas Co"
+    },
+    {
+      "id": "contact-005",
+      "name": "Lisa Anderson",
+      "company": "NextGen Systems"
+    },
+    {
+      "id": "contact-006",
+      "name": "Robert Kim",
+      "company": "Innovate Plus"
+    },
+    {
+      "id": "contact-007",
+      "name": "Emily Thompson",
+      "company": "DataDrive Analytics"
+    },
+    {
+      "id": "contact-008",
+      "name": "Michael Foster",
+      "company": "AppCraft Studios"
+    },
+    {
+      "id": "contact-009",
+      "name": "Jennifer Martinez",
+      "company": "Acme Corp"
+    },
+    {
+      "id": "contact-010",
+      "name": "Thomas Wright",
+      "company": "Global Solutions Ltd"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "account-001",
+      "name": "Acme Corp"
+    },
+    {
+      "id": "account-002",
+      "name": "TechStart Inc"
+    },
+    {
+      "id": "account-003",
+      "name": "Global Solutions Ltd"
+    },
+    {
+      "id": "account-004",
+      "name": "Bright Ideas Co"
+    },
+    {
+      "id": "account-005",
+      "name": "NextGen Systems"
+    },
+    {
+      "id": "account-006",
+      "name": "Innovate Plus"
+    },
+    {
+      "id": "account-007",
+      "name": "DataDrive Analytics"
+    },
+    {
+      "id": "account-008",
+      "name": "AppCraft Studios"
+    }
+  ],
+  "deals": [
+    {
+      "id": "deal-001",
+      "title": "Enterprise Software Platform"
+    },
+    {
+      "id": "deal-002",
+      "title": "SaaS Annual Subscription"
+    },
+    {
+      "id": "deal-003",
+      "title": "Digital Transformation Project"
+    },
+    {
+      "id": "deal-004",
+      "title": "Marketing Automation Setup"
+    },
+    {
+      "id": "deal-005",
+      "title": "Cloud Infrastructure Migration"
+    },
+    {
+      "id": "deal-006",
+      "title": "Custom CRM Implementation"
+    },
+    {
+      "id": "deal-007",
+      "title": "Data Analytics Platform"
+    },
+    {
+      "id": "deal-008",
+      "title": "Design System Overhaul"
+    },
+    {
+      "id": "deal-009",
+      "title": "API Integration Services"
+    },
+    {
+      "id": "deal-010",
+      "title": "Training & Onboarding Package"
+    },
+    {
+      "id": "deal-011",
+      "title": "Security Audit & Compliance"
+    },
+    {
+      "id": "deal-012",
+      "title": "Mobile App Development"
+    }
+  ]
+}
