@@ -1,16 +1,28 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { NextResponse } from 'next/server';
 
-export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+export default auth((req) => {
+  const isAuthenticated = !!req.auth;
+  const { pathname } = req.nextUrl;
 
-  // Public routes that don't require authentication
-  const publicRoutes = ['/auth/signin', '/auth/signup', '/auth/error', '/'];
-  const isPublicRoute = publicRoutes.some((route) => pathname === route);
+  // Public routes
+  const isAuthPage = pathname.startsWith('/signin') || pathname.startsWith('/signup');
+  const isPublicPage = pathname === '/' || pathname.startsWith('/auth/');
 
-  // Allow all routes for now until we have auth implemented
-  // TODO: Add proper session checking once auth is fully set up
+  // Redirect unauthenticated users trying to access protected routes
+  if (!isAuthenticated && !isPublicPage) {
+    const signinUrl = new URL('/signin', req.url);
+    signinUrl.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(signinUrl);
+  }
+
+  // Redirect authenticated users away from auth pages
+  if (isAuthenticated && isAuthPage) {
+    return NextResponse.redirect(new URL('/dashboard', req.url));
+  }
+
   return NextResponse.next();
-}
+});
 
 export const config = {
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],

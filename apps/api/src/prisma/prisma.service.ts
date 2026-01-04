@@ -11,6 +11,57 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
   async onModuleInit() {
     await this.$connect();
+
+    // Soft delete middleware - auto-exclude soft-deleted records
+    this.$use(async (params, next) => {
+      // Skip for raw queries
+      if (params.action === 'executeRaw' || params.action === 'queryRaw') {
+        return next(params);
+      }
+
+      // For findUnique and findFirst, add deletedAt: null check
+      if (params.action === 'findUnique' || params.action === 'findFirst') {
+        params.args = params.args || {};
+        params.args.where = params.args.where || {};
+
+        if (params.args.where.deletedAt === undefined) {
+          params.args.where.deletedAt = null;
+        }
+      }
+
+      // For findMany, add deletedAt: null to where clause
+      if (params.action === 'findMany') {
+        params.args = params.args || {};
+        params.args.where = params.args.where || {};
+
+        if (params.args.where.deletedAt === undefined) {
+          params.args.where.deletedAt = null;
+        }
+      }
+
+      // For count, add deletedAt: null
+      if (params.action === 'count') {
+        params.args = params.args || {};
+        params.args.where = params.args.where || {};
+
+        if (params.args.where.deletedAt === undefined) {
+          params.args.where.deletedAt = null;
+        }
+      }
+
+      // For update and updateMany, don't actually delete, just set deletedAt
+      if (params.action === 'delete') {
+        params.action = 'update';
+        params.args.data = { deletedAt: new Date() };
+      }
+
+      if (params.action === 'deleteMany') {
+        params.action = 'updateMany';
+        params.args.data = { deletedAt: new Date() };
+      }
+
+      return next(params);
+    });
   }
 
   async onModuleDestroy() {
