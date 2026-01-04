@@ -5,7 +5,7 @@ Building a complete CRM application (SalesRM) following a one-shot implementatio
 
 **Project Location:** `/Users/aafify/Mantaray/projects/salesrm-app/`
 
-## Current Status: Milestone 1 Complete ✅
+## Current Status: Milestone 1 Complete ✅ + Dashboard Module In Progress 🚧
 
 ### What's Been Built
 
@@ -40,7 +40,11 @@ Building a complete CRM application (SalesRM) following a one-shot implementatio
   - Validation pipe (whitelist, transform)
   - CORS enabled for http://localhost:3000
   - API prefix: `api/v1`
-- **Running on:** http://localhost:3001/api/v1
+- **Dashboard Module:** In progress (has TypeScript errors to fix)
+- **Soft Delete Middleware:** Implemented in Prisma service
+  - Auto-excludes soft-deleted records from queries
+  - Converts delete operations to updates (sets deletedAt)
+- **Running on:** http://localhost:3002/api/v1
 
 #### Git Repository
 - Initialized with comprehensive .gitignore
@@ -85,15 +89,15 @@ JWT_SECRET="dev-jwt-secret-change-in-production-use-strong-random-string"
 JWT_REFRESH_SECRET="dev-jwt-refresh-secret-change-in-production-use-strong-random-string"
 JWT_EXPIRATION="15m"
 JWT_REFRESH_EXPIRATION="7d"
-PORT="3001"
+PORT="3002"
 API_PREFIX="api/v1"
 CORS_ORIGIN="http://localhost:3000"
 ```
 
 **Frontend Config (apps/web/.env.local):**
 ```env
+NEXT_PUBLIC_API_URL="http://localhost:3002/api/v1"
 DATABASE_URL="postgresql://salesrm:salesrm_dev_password@localhost:54321/salesrm_dev?schema=public"
-NEXT_PUBLIC_API_URL="http://localhost:3001/api/v1"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="dev-nextauth-secret-change-in-production-use-strong-random-string"
 ```
@@ -102,7 +106,7 @@ NEXTAUTH_SECRET="dev-nextauth-secret-change-in-production-use-strong-random-stri
 - **PostgreSQL:** 54321 (mapped from 5432, due to conflicts)
 - **Redis:** 63791 (mapped from 6379, due to conflicts)
 - **Next.js:** 3000
-- **NestJS API:** 3001
+- **NestJS API:** 3002 (changed from 3001)
 
 ## Architecture Decisions
 
@@ -290,6 +294,7 @@ git push -u origin main
 
 ---
 
-**Last Updated:** January 4, 2026, 11:20 PM
-**Status:** Development servers running, ready for Milestone 2
+**Last Updated:** January 4, 2026, 11:59 PM
+**Status:** Dashboard module in progress (TypeScript errors), ready to fix and continue
 **Commit Hash:** 71a7bed (feat: initialize SalesRM CRM application foundation)
+**Known Issues:** 23 TypeScript errors in Dashboard module need fixing
