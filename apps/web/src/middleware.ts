@@ -10,7 +10,7 @@ export default auth((req) => {
   const isPublicPage = pathname === '/' || pathname.startsWith('/auth/');
 
   // Redirect unauthenticated users trying to access protected routes
-  if (!isAuthenticated && !isPublicPage) {
+  if (!isAuthenticated && !isPublicPage && !isAuthPage) {
     const signinUrl = new URL('/signin', req.url);
     signinUrl.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(signinUrl);

@@ -12,10 +12,33 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   async onModuleInit() {
     await this.$connect();
 
+    // Models that support soft delete
+    const modelsWithSoftDelete = [
+      'User',
+      'Team',
+      'Contact',
+      'Account',
+      'Deal',
+      'Activity',
+      'Task',
+      'Touchpoint',
+      'Feedback',
+      'EmailThread',
+      'Attachment',
+      'Webhook',
+      'AuditLog',
+      'CustomFieldDefinition',
+    ];
+
     // Soft delete middleware - auto-exclude soft-deleted records
     this.$use(async (params, next) => {
-      // Skip for raw queries
-      if (params.action === 'executeRaw' || params.action === 'queryRaw') {
+      // Skip for raw queries or models without soft delete
+      if (
+        params.action === 'executeRaw' ||
+        params.action === 'queryRaw' ||
+        !params.model ||
+        !modelsWithSoftDelete.includes(params.model)
+      ) {
         return next(params);
       }
 

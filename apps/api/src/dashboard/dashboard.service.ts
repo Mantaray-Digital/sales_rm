@@ -307,7 +307,6 @@ export class DashboardService {
   ) {
     const baseWhere: any = {
       organizationId,
-      deletedAt: null,
     };
 
     if (role === 'REP') {
@@ -318,7 +317,6 @@ export class DashboardService {
         where: {
           organizationId,
           managerId: userId,
-          deletedAt: null,
         },
         include: {
           members: {
