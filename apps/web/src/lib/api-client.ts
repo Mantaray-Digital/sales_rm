@@ -80,6 +80,29 @@ class ApiClient {
 
     return res.json();
   }
+
+  async upload<T>(path: string, formData: FormData): Promise<T> {
+    const session = await auth();
+    const headers: HeadersInit = {};
+
+    if (session?.accessToken) {
+      headers.Authorization = `Bearer ${session.accessToken}`;
+    }
+    // Don't set Content-Type - let browser set it with boundary for multipart/form-data
+
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!res.ok) {
+      const error = await res.text();
+      throw new Error(`API Error: ${res.status} - ${error}`);
+    }
+
+    return res.json();
+  }
 }
 
 export const api = new ApiClient();

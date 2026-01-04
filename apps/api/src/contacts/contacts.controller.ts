@@ -8,8 +8,12 @@ import {
   Delete,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ContactsService } from './contacts.service';
+import { ContactsImportService, ImportResult } from './contacts-import.service';
 import { CreateContactDto } from './dto/create-contact.dto';
 import { UpdateContactDto } from './dto/update-contact.dto';
 import { QueryContactDto } from './dto/query-contact.dto';
@@ -23,7 +27,10 @@ import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 @Controller('contacts')
 @UseGuards(JwtAuthGuard)
 export class ContactsController {
-  constructor(private readonly contactsService: ContactsService) {}
+  constructor(
+    private readonly contactsService: ContactsService,
+    private readonly importService: ContactsImportService,
+  ) {}
 
   @Get()
   findAll(@CurrentUser() user: JwtPayload, @Query() query: QueryContactDto) {
@@ -73,5 +80,14 @@ export class ContactsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.contactsService.bulkUpdateOwner(dto.ids, dto.ownerId, user);
+  }
+
+  @Post('import')
+  @UseInterceptors(FileInterceptor('file'))
+  async import(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ImportResult> {
+    return this.importService.importContacts(file, user);
   }
 }
