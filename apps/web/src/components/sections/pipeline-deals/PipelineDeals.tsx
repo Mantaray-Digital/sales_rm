@@ -1,0 +1,656 @@
+import { useState } from 'react'
+import type { PipelineDealsProps, Deal } from '@/../product/sections/pipeline-deals/types'
+import {
+  Search,
+  Filter,
+  Plus,
+  ChevronRight,
+  Calendar,
+  User,
+  Building2,
+  TrendingUp,
+  CheckCircle2,
+  Clock,
+  Mail,
+  Phone,
+  MessageSquare,
+  X,
+  Trash2,
+  Tag as TagIcon
+} from 'lucide-react'
+
+// Typography: Space Grotesk (heading & body), JetBrains Mono (mono)
+// Colors: orange (primary), amber (secondary), zinc (neutral)
+
+export function PipelineDeals({
+  dealStages,
+  deals,
+  contacts,
+  accounts,
+  activities,
+  tasks,
+  tags,
+  pipelineMetrics,
+  detailDrawerId = null,
+  selectedIds = [],
+  onViewDeal,
+  onCloseDrawer,
+  onCreateDeal,
+  onEditDeal,
+  onDeleteDeal,
+  onMoveDeal,
+  onBulkDelete,
+  onBulkTag,
+  onBulkAssignOwner,
+  onCompleteTask,
+  onLogActivity
+}: PipelineDealsProps) {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
+  const [draggedDeal, setDraggedDeal] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'edit'>('overview')
+
+  // Get deals by stage
+  const getDealsByStage = (stageId: string) => {
+    return deals.filter(deal => deal.stageId === stageId)
+  }
+
+  // Calculate stage metrics
+  const getStageMetrics = (stageId: string) => {
+    const stageDeals = getDealsByStage(stageId)
+    return {
+      count: stageDeals.length,
+      totalValue: stageDeals.reduce((sum, deal) => sum + deal.value, 0)
+    }
+  }
+
+  // Get detail drawer deal
+  const detailDeal = detailDrawerId ? deals.find(d => d.id === detailDrawerId) : null
+  const detailActivities = detailDrawerId ? activities.filter(a => a.dealId === detailDrawerId) : []
+  const detailTasks = detailDrawerId ? tasks.filter(t => t.dealId === detailDrawerId) : []
+
+  // Format currency
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(value)
+  }
+
+  // Format date
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    })
+  }
+
+  // Handle drag
+  const handleDragStart = (dealId: string) => {
+    setDraggedDeal(dealId)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+  }
+
+  const handleDrop = (stageId: string) => {
+    if (draggedDeal && onMoveDeal) {
+      onMoveDeal(draggedDeal, stageId)
+      setDraggedDeal(null)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      {/* Header */}
+      <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="p-6">
+          {/* Title and Actions */}
+          <div className="flex items-start justify-between mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+                Pipeline & Deals
+              </h1>
+              <p className="text-zinc-600 dark:text-zinc-400">
+                Manage your sales opportunities through the pipeline
+              </p>
+            </div>
+            <button
+              onClick={onCreateDeal}
+              className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add Deal
+            </button>
+          </div>
+
+          {/* Pipeline Metrics */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl p-5 text-white">
+              <div className="text-sm font-medium opacity-90 mb-1">Total Pipeline Value</div>
+              <div className="text-3xl font-bold">{formatCurrency(pipelineMetrics.totalValue)}</div>
+            </div>
+            <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
+              <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+                Weighted Value
+              </div>
+              <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                {formatCurrency(pipelineMetrics.weightedValue)}
+              </div>
+            </div>
+            <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
+              <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+                Active Deals
+              </div>
+              <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                {pipelineMetrics.activeDeals}
+              </div>
+            </div>
+            <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
+              <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+                Win Rate
+              </div>
+              <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                {pipelineMetrics.winRate}%
+              </div>
+            </div>
+          </div>
+
+          {/* Search and Filters */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+              <input
+                type="text"
+                placeholder="Search deals..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
+            >
+              <Filter className="w-4 h-4" />
+              Filters
+            </button>
+          </div>
+
+          {/* Bulk Actions Bar */}
+          {selectedIds.length > 0 && (
+            <div className="mt-4 flex items-center justify-between p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 rounded-lg">
+              <span className="text-sm font-medium text-orange-900 dark:text-orange-100">
+                {selectedIds.length} deal{selectedIds.length > 1 ? 's' : ''} selected
+              </span>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => onBulkDelete?.(selectedIds)}
+                  className="px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded transition-colors"
+                >
+                  Delete
+                </button>
+                <button className="px-3 py-1.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-950/50 rounded transition-colors">
+                  Add Tag
+                </button>
+                <button className="px-3 py-1.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-950/50 rounded transition-colors">
+                  Assign Owner
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Kanban Board */}
+      <div className="p-6 overflow-x-auto">
+        <div className="flex gap-4 min-w-max pb-4">
+          {dealStages.map((stage) => {
+            const stageDeals = getDealsByStage(stage.id)
+            const metrics = getStageMetrics(stage.id)
+
+            return (
+              <div
+                key={stage.id}
+                onDragOver={handleDragOver}
+                onDrop={() => handleDrop(stage.id)}
+                className="w-80 flex-shrink-0"
+              >
+                {/* Stage Header */}
+                <div className="mb-4 px-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 uppercase tracking-wide">
+                      {stage.name}
+                    </h3>
+                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                      {stage.probability}%
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+                    <span>{metrics.count} deals</span>
+                    <span>•</span>
+                    <span>{formatCurrency(metrics.totalValue)}</span>
+                  </div>
+                </div>
+
+                {/* Deals Column */}
+                <div className="space-y-3 min-h-[200px]">
+                  {stageDeals.map((deal) => (
+                    <div
+                      key={deal.id}
+                      draggable
+                      onDragStart={() => handleDragStart(deal.id)}
+                      onClick={() => onViewDeal?.(deal.id)}
+                      className="bg-white dark:bg-zinc-900 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800 hover:shadow-lg hover:border-orange-300 dark:hover:border-orange-700 transition-all cursor-move group"
+                    >
+                      {/* Deal Title and Value */}
+                      <div className="mb-3">
+                        <div className="flex items-start justify-between mb-2">
+                          <h4 className="font-semibold text-zinc-900 dark:text-zinc-50 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors line-clamp-2 flex-1">
+                            {deal.title}
+                          </h4>
+                          <ChevronRight className="w-4 h-4 text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2" />
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+                            {formatCurrency(deal.value)}
+                          </span>
+                          <span className="text-sm text-zinc-500">
+                            • {formatCurrency(deal.weightedValue)} weighted
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Contact and Account */}
+                      <div className="space-y-1.5 mb-3 text-sm">
+                        <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                          <User className="w-3.5 h-3.5" />
+                          <span>{deal.contactName}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                          <Building2 className="w-3.5 h-3.5" />
+                          <span>{deal.accountName}</span>
+                        </div>
+                      </div>
+
+                      {/* Tags */}
+                      {deal.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mb-3">
+                          {deal.tags.slice(0, 2).map((tagName) => {
+                            const tag = tags.find(t => t.name === tagName)
+                            return (
+                              <span
+                                key={tagName}
+                                className={`px-2 py-0.5 text-xs font-medium rounded bg-${tag?.color}-100 dark:bg-${tag?.color}-950/30 text-${tag?.color}-700 dark:text-${tag?.color}-300`}
+                              >
+                                {tagName}
+                              </span>
+                            )
+                          })}
+                          {deal.tags.length > 2 && (
+                            <span className="px-2 py-0.5 text-xs font-medium rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                              +{deal.tags.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Next Activity or Last Contacted */}
+                      <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                        {deal.nextActivity ? (
+                          <div className="flex items-start gap-2 text-xs text-orange-600 dark:text-orange-400">
+                            <Clock className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                            <span className="line-clamp-2">{deal.nextActivity}</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 text-xs text-zinc-500">
+                            <Calendar className="w-3.5 h-3.5" />
+                            <span>Last contacted {formatDate(deal.lastContactedAt)}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Probability Badge */}
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-xs text-zinc-500">
+                          Owner: {deal.owner}
+                        </span>
+                        <span className="px-2 py-1 text-xs font-bold rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50">
+                          {deal.probability}%
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Side Drawer */}
+      {detailDeal && (
+        <div className="fixed inset-0 z-50 flex items-start justify-end">
+          {/* Backdrop */}
+          <div
+            onClick={onCloseDrawer}
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          />
+
+          {/* Drawer */}
+          <div className="relative w-full max-w-2xl h-full bg-white dark:bg-zinc-900 shadow-2xl overflow-y-auto animate-in slide-in-from-right duration-300">
+            {/* Drawer Header */}
+            <div className="sticky top-0 z-10 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 p-6">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                  <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+                    {detailDeal.title}
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1 text-sm font-medium rounded-full bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300">
+                      {dealStages.find(s => s.id === detailDeal.stageId)?.name}
+                    </span>
+                    <span className="text-sm text-zinc-500">
+                      {detailDeal.probability}% probability
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={onCloseDrawer}
+                  className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+                </button>
+              </div>
+
+              {/* Tabs */}
+              <div className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
+                <button
+                  onClick={() => setActiveTab('overview')}
+                  className={`px-4 py-2 text-sm font-medium transition-colors ${
+                    activeTab === 'overview'
+                      ? 'text-orange-600 dark:text-orange-400 border-b-2 border-orange-500'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                  }`}
+                >
+                  Overview
+                </button>
+                <button
+                  onClick={() => setActiveTab('activity')}
+                  className={`px-4 py-2 text-sm font-medium transition-colors ${
+                    activeTab === 'activity'
+                      ? 'text-orange-600 dark:text-orange-400 border-b-2 border-orange-500'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                  }`}
+                >
+                  Activity History
+                </button>
+                <button
+                  onClick={() => setActiveTab('edit')}
+                  className={`px-4 py-2 text-sm font-medium transition-colors ${
+                    activeTab === 'edit'
+                      ? 'text-orange-600 dark:text-orange-400 border-b-2 border-orange-500'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                  }`}
+                >
+                  Edit
+                </button>
+              </div>
+            </div>
+
+            {/* Drawer Content */}
+            <div className="p-6">
+              {/* Overview Tab */}
+              {activeTab === 'overview' && (
+                <div className="space-y-6">
+                  {/* Deal Value */}
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                      Deal Value
+                    </label>
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-4xl font-bold text-zinc-900 dark:text-zinc-50">
+                        {formatCurrency(detailDeal.value)}
+                      </span>
+                      <span className="text-lg text-zinc-500">
+                        {formatCurrency(detailDeal.weightedValue)} weighted
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Contact and Account */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                        Contact
+                      </label>
+                      <div className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50">
+                        <User className="w-4 h-4" />
+                        <span>{detailDeal.contactName}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                        Account
+                      </label>
+                      <div className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50">
+                        <Building2 className="w-4 h-4" />
+                        <span>{detailDeal.accountName}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dates */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                        Expected Close
+                      </label>
+                      <div className="text-zinc-900 dark:text-zinc-50">
+                        {formatDate(detailDeal.expectedCloseDate)}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                        Last Contacted
+                      </label>
+                      <div className="text-zinc-900 dark:text-zinc-50">
+                        {formatDate(detailDeal.lastContactedAt)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Owner */}
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                      Owner
+                    </label>
+                    <div className="text-zinc-900 dark:text-zinc-50">{detailDeal.owner}</div>
+                  </div>
+
+                  {/* Tags */}
+                  {detailDeal.tags.length > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+                        Tags
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {detailDeal.tags.map((tagName) => {
+                          const tag = tags.find(t => t.name === tagName)
+                          return (
+                            <span
+                              key={tagName}
+                              className={`px-3 py-1 text-sm font-medium rounded-full bg-${tag?.color}-100 dark:bg-${tag?.color}-950/30 text-${tag?.color}-700 dark:text-${tag?.color}-300`}
+                            >
+                              {tagName}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Next Activity */}
+                  {detailDeal.nextActivity && (
+                    <div className="p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 rounded-lg">
+                      <label className="block text-sm font-medium text-orange-900 dark:text-orange-100 mb-1">
+                        Next Activity
+                      </label>
+                      <p className="text-orange-800 dark:text-orange-200">{detailDeal.nextActivity}</p>
+                    </div>
+                  )}
+
+                  {/* Tasks */}
+                  {detailTasks.length > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-3">
+                        Upcoming Tasks
+                      </label>
+                      <div className="space-y-2">
+                        {detailTasks.map((task) => (
+                          <div
+                            key={task.id}
+                            className="flex items-start gap-3 p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg"
+                          >
+                            <button
+                              onClick={() => onCompleteTask?.(task.id)}
+                              className="mt-0.5"
+                            >
+                              <CheckCircle2 className="w-5 h-5 text-zinc-400 hover:text-orange-500 transition-colors" />
+                            </button>
+                            <div className="flex-1">
+                              <div className="font-medium text-zinc-900 dark:text-zinc-50 mb-1">
+                                {task.title}
+                              </div>
+                              <div className="text-sm text-zinc-600 dark:text-zinc-400">
+                                Due {formatDate(task.dueDate)} • {task.priority} priority
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Activity History Tab */}
+              {activeTab === 'activity' && (
+                <div className="space-y-4">
+                  {detailActivities.length > 0 ? (
+                    detailActivities.map((activity) => {
+                      const Icon =
+                        activity.type === 'call'
+                          ? Phone
+                          : activity.type === 'email'
+                          ? Mail
+                          : activity.type === 'meeting'
+                          ? User
+                          : MessageSquare
+
+                      return (
+                        <div key={activity.id} className="flex gap-4">
+                          <div className="flex-shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-950/30 flex items-center justify-center">
+                              <Icon className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                            </div>
+                          </div>
+                          <div className="flex-1 pb-4 border-b border-zinc-200 dark:border-zinc-800 last:border-0">
+                            <div className="font-medium text-zinc-900 dark:text-zinc-50 mb-1">
+                              {activity.title}
+                            </div>
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
+                              {activity.description}
+                            </p>
+                            <div className="flex items-center gap-3 text-xs text-zinc-500">
+                              <span>{formatDate(activity.timestamp)}</span>
+                              {activity.duration && <span>• {activity.duration} min</span>}
+                              {activity.outcome && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full ${
+                                    activity.outcome === 'positive'
+                                      ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300'
+                                      : activity.outcome === 'negative'
+                                      ? 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300'
+                                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                                  }`}
+                                >
+                                  {activity.outcome}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })
+                  ) : (
+                    <div className="text-center py-12 text-zinc-500">
+                      No activity history yet
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Edit Tab */}
+              {activeTab === 'edit' && (
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                      Deal Title
+                    </label>
+                    <input
+                      type="text"
+                      defaultValue={detailDeal.title}
+                      className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                      Deal Value
+                    </label>
+                    <input
+                      type="number"
+                      defaultValue={detailDeal.value}
+                      className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                      Expected Close Date
+                    </label>
+                    <input
+                      type="date"
+                      defaultValue={detailDeal.expectedCloseDate}
+                      className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div className="flex gap-3 pt-4">
+                    <button
+                      onClick={() => onEditDeal?.(detailDeal.id, {})}
+                      className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                    >
+                      Save Changes
+                    </button>
+                    <button
+                      onClick={() => onDeleteDeal?.(detailDeal.id)}
+                      className="px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 rounded-lg font-medium transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
