@@ -8,12 +8,14 @@ declare module 'next-auth' {
       organizationId: string;
       teamId: string | null;
     } & DefaultSession['user'];
+    accessToken: string;
   }
 
   interface User {
     role: string;
     organizationId: string;
     teamId: string | null;
+    accessToken: string;
   }
 }
 
@@ -23,5 +25,6 @@ declare module 'next-auth/jwt' {
     role: string;
     organizationId: string;
     teamId: string | null;
+    accessToken: string;
   }
 }

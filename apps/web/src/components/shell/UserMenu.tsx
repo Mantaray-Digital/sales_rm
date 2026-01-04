@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react'
 import { LogOut, ChevronUp } from 'lucide-react'
 import type { User } from './AppShell'

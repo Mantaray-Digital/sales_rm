@@ -54,6 +54,7 @@ export default {
             organizationId: data.user.organizationId,
             teamId: data.user.teamId,
             image: data.user.avatarUrl,
+            accessToken: data.accessToken,
           };
         } catch (error) {
           console.error('Authentication error:', error);
@@ -73,6 +74,7 @@ export default {
         token.role = user.role;
         token.organizationId = user.organizationId;
         token.teamId = user.teamId;
+        token.accessToken = user.accessToken;
       }
       return token;
     },
@@ -82,6 +84,7 @@ export default {
         session.user.role = token.role as string;
         session.user.organizationId = token.organizationId as string;
         session.user.teamId = token.teamId as string | null;
+        session.accessToken = token.accessToken as string;
       }
       return session;
     },

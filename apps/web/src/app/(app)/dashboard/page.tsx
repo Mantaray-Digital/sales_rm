@@ -1,6 +1,5 @@
-import { Dashboard } from '@/components/sections/dashboard/Dashboard';
+import { DashboardClient } from './DashboardClient';
 import { api } from '@/lib/api-client';
-import { redirect } from 'next/navigation';
 
 export default async function DashboardPage() {
   try {
@@ -86,7 +85,7 @@ export default async function DashboardPage() {
     }
 
     return (
-      <Dashboard
+      <DashboardClient
         pipelineMetrics={stats.pipelineMetrics}
         performanceMetrics={stats.performanceMetrics}
         dealStages={stats.dealStages}
@@ -95,54 +94,6 @@ export default async function DashboardPage() {
         activities={stats.activities}
         atRiskAlerts={stats.atRiskAlerts}
         timePeriod="month"
-        onTimePeriodChange={(period) => {
-          console.log('Time period changed:', period);
-          // TODO: Implement time period filtering with URL params
-        }}
-        onViewDeal={(dealId) => {
-          console.log('View deal:', dealId);
-          // TODO: Navigate to deal detail page
-        }}
-        onViewTask={(taskId) => {
-          console.log('View task:', taskId);
-          // TODO: Navigate to task detail page
-        }}
-        onViewActivity={(activityId) => {
-          console.log('View activity:', activityId);
-          // TODO: Navigate to activity detail page
-        }}
-        onViewAlert={(alertId) => {
-          console.log('View alert:', alertId);
-          // TODO: Navigate to alert detail
-        }}
-        onCompleteTask={async (taskId) => {
-          console.log('Complete task:', taskId);
-          // TODO: Implement server action to complete task
-        }}
-        onCreateDeal={() => {
-          console.log('Create deal');
-          // TODO: Navigate to create deal page
-        }}
-        onCreateContact={() => {
-          console.log('Create contact');
-          // TODO: Navigate to create contact page
-        }}
-        onCreateTask={() => {
-          console.log('Create task');
-          // TODO: Navigate to create task page
-        }}
-        onLogActivity={() => {
-          console.log('Log activity');
-          // TODO: Navigate to log activity page
-        }}
-        onViewPipeline={() => {
-          console.log('View pipeline');
-          // TODO: Navigate to pipeline page
-        }}
-        onViewAnalytics={() => {
-          console.log('View analytics');
-          // TODO: Navigate to analytics page
-        }}
       />
     );
   } catch (error) {
@@ -171,12 +122,6 @@ export default async function DashboardPage() {
           <p className="text-zinc-600 dark:text-zinc-400 mb-6">
             {error instanceof Error ? error.message : 'An error occurred'}
           </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors"
-          >
-            Reload Page
-          </button>
         </div>
       </div>
     );
