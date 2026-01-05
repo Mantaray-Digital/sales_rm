@@ -28,6 +28,7 @@ interface ContactsAccountsClientProps {
   activities: any[];
   deals: any[];
   activeTab?: 'contacts' | 'accounts';
+  viewMode?: 'table' | 'grid';
 }
 
 export function ContactsAccountsClient(props: ContactsAccountsClientProps) {

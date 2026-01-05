@@ -4,7 +4,7 @@ import { api } from '@/lib/api-client';
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; search?: string; status?: string }>;
+  searchParams: Promise<{ tab?: string; search?: string; status?: string; view?: string }>;
 }) {
   try {
     // Await searchParams in Next.js 15
@@ -79,6 +79,7 @@ export default async function ContactsPage({
         activities={[]} // Will be loaded when viewing detail
         deals={[]} // Will be loaded when viewing detail
         activeTab={(params.tab as 'contacts' | 'accounts') || 'contacts'}
+        viewMode={(params.view as 'table' | 'grid') || 'table'}
       />
     );
   } catch (error) {
