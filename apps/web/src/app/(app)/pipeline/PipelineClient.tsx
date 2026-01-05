@@ -406,6 +406,8 @@ export function PipelineClient(props: PipelineClientProps) {
         wonReasons={props.wonReasons}
         lostReasons={props.lostReasons}
         onCloseDeal={handleCloseDealSubmit}
+        onCreateWonReason={handleCreateWonReason}
+        onCreateLostReason={handleCreateLostReason}
       />
 
       {/* Reasons Management Modal (Admin Only) */}

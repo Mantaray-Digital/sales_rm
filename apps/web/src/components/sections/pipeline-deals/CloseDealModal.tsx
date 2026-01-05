@@ -10,6 +10,7 @@ import {
   Calendar,
   DollarSign,
   Check,
+  Plus,
 } from 'lucide-react';
 
 interface Deal {
@@ -39,6 +40,8 @@ interface CloseDealModalProps {
     notes?: string;
     closeDate?: string;
   }) => Promise<{ success: boolean; error?: string }>;
+  onCreateWonReason?: (data: { name: string }) => Promise<{ success: boolean; error?: string; data?: Reason }>;
+  onCreateLostReason?: (data: { name: string }) => Promise<{ success: boolean; error?: string; data?: Reason }>;
 }
 
 export function CloseDealModal({
@@ -48,10 +51,19 @@ export function CloseDealModal({
   wonReasons,
   lostReasons,
   onCloseDeal,
+  onCreateWonReason,
+  onCreateLostReason,
 }: CloseDealModalProps) {
   const [status, setStatus] = useState<'WON' | 'LOST' | null>(null);
   const [value, setValue] = useState<number>(0);
   const [reasonId, setReasonId] = useState('');
+
+  // Inline reason creation state
+  const [showCreateReason, setShowCreateReason] = useState(false);
+  const [newReasonName, setNewReasonName] = useState('');
+  const [isCreatingReason, setIsCreatingReason] = useState(false);
+  const [localWonReasons, setLocalWonReasons] = useState<Reason[]>([]);
+  const [localLostReasons, setLocalLostReasons] = useState<Reason[]>([]);
   const [notes, setNotes] = useState('');
   const [closeDate, setCloseDate] = useState(
     new Date().toISOString().split('T')[0]
@@ -68,10 +80,41 @@ export function CloseDealModal({
       setNotes('');
       setCloseDate(new Date().toISOString().split('T')[0]);
       setError(null);
+      setShowCreateReason(false);
+      setNewReasonName('');
+      setLocalWonReasons(wonReasons);
+      setLocalLostReasons(lostReasons);
     }
-  }, [isOpen, deal]);
+  }, [isOpen, deal, wonReasons, lostReasons]);
 
-  const reasons = status === 'WON' ? wonReasons : status === 'LOST' ? lostReasons : [];
+  const reasons = status === 'WON' ? localWonReasons : status === 'LOST' ? localLostReasons : [];
+
+  const handleCreateReason = async () => {
+    if (!newReasonName.trim()) return;
+
+    setIsCreatingReason(true);
+    try {
+      const createFn = status === 'WON' ? onCreateWonReason : onCreateLostReason;
+      if (!createFn) return;
+
+      const result = await createFn({ name: newReasonName.trim() });
+      if (result.success && result.data) {
+        // Add to local state and select it
+        if (status === 'WON') {
+          setLocalWonReasons((prev) => [...prev, result.data!]);
+        } else {
+          setLocalLostReasons((prev) => [...prev, result.data!]);
+        }
+        setReasonId(result.data.id);
+        setShowCreateReason(false);
+        setNewReasonName('');
+      } else {
+        setError(result.error || 'Failed to create reason');
+      }
+    } finally {
+      setIsCreatingReason(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!status) {
@@ -228,24 +271,76 @@ export function CloseDealModal({
           )}
 
           {/* Reason Selection */}
-          {status && reasons.length > 0 && (
+          {status && (
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
                 {status === 'WON' ? 'Why did we win?' : 'Why did we lose?'}
               </label>
-              <select
-                value={reasonId}
-                onChange={(e) => setReasonId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
-              >
-                <option value="">Select a reason (optional)</option>
-                {reasons.map((reason) => (
-                  <option key={reason.id} value={reason.id}>
-                    {reason.name}
-                    {reason.category ? ` (${reason.category})` : ''}
-                  </option>
-                ))}
-              </select>
+
+              {showCreateReason ? (
+                /* Inline Create Reason Form */
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newReasonName}
+                      onChange={(e) => setNewReasonName(e.target.value)}
+                      placeholder={`Enter ${status === 'WON' ? 'won' : 'lost'} reason...`}
+                      className="flex-1 px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCreateReason}
+                      disabled={isCreatingReason || !newReasonName.trim()}
+                      className="px-3 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-zinc-400 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-1"
+                    >
+                      {isCreatingReason ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Check className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateReason(false);
+                      setNewReasonName('');
+                    }}
+                    className="text-sm text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                /* Reason Select Dropdown */
+                <div className="space-y-2">
+                  <select
+                    value={reasonId}
+                    onChange={(e) => setReasonId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <option value="">Select a reason (optional)</option>
+                    {reasons.map((reason) => (
+                      <option key={reason.id} value={reason.id}>
+                        {reason.name}
+                        {reason.category ? ` (${reason.category})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {(status === 'WON' ? onCreateWonReason : onCreateLostReason) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateReason(true)}
+                      className="flex items-center gap-1 text-sm text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add new reason
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

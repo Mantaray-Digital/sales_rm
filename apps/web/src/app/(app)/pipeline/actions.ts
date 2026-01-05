@@ -145,9 +145,9 @@ export async function setDefaultStage(id: string) {
 // Reasons management actions
 export async function createWonReason(data: { name: string; category?: string }) {
   try {
-    await api.post('/reasons/won', data);
+    const result = await api.post<{ id: string; name: string; category?: string }>('/reasons/won', data);
     revalidatePath('/pipeline');
-    return { success: true };
+    return { success: true, data: result };
   } catch (error: any) {
     console.error('Create won reason error:', error);
     return { success: false, error: error.message || 'Failed to create won reason' };
@@ -181,9 +181,9 @@ export async function deleteWonReason(id: string) {
 
 export async function createLostReason(data: { name: string; category?: string }) {
   try {
-    await api.post('/reasons/lost', data);
+    const result = await api.post<{ id: string; name: string; category?: string }>('/reasons/lost', data);
     revalidatePath('/pipeline');
-    return { success: true };
+    return { success: true, data: result };
   } catch (error: any) {
     console.error('Create lost reason error:', error);
     return { success: false, error: error.message || 'Failed to create lost reason' };
