@@ -1,0 +1,18 @@
+name,email,phone,title,status
+John Doe,john@example.com,555-0101,Sales Manager,LEAD
+Jane Smith,jane@example.com,555-0102,Marketing Director,PROSPECT
+Bob Johnson,bob@example.com,555-0103,CEO,CLIENT
+Invalid Contact,invalid-email,555-0104,CTO,LEAD
+,missing-name@example.com,555-0105,Developer,LEAD
+name,email,phone,title,status
+John Doe,john@example.com,555-0101,Sales Manager,LEAD
+Jane Smith,jane@example.com,555-0102,Marketing Director,PROSPECT
+Bob Johnson,bob@example.com,555-0103,CEO,CLIENT
+Invalid Contact,invalid-email,555-0104,CTO,LEAD
+,missing-name@example.com,555-0105,Developer,LEAD
+name,email,phone,title,status
+John Doe,john@example.com,555-0101,Sales Manager,LEAD
+Jane Smith,jane@example.com,555-0102,Marketing Director,PROSPECT
+Bob Johnson,bob@example.com,555-0103,CEO,CLIENT
+Invalid Contact,invalid-email,555-0104,CTO,LEAD
+,missing-name@example.com,555-0105,Developer,LEAD

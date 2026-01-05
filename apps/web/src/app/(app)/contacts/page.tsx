@@ -20,8 +20,14 @@ export default async function ContactsPage({
       ]);
 
     // Transform backend data to match component props
-    const contacts = contactsResponse.data || [];
-    const accounts = accountsResponse.data || [];
+    const contacts = (contactsResponse.data || []).map((contact: any) => ({
+      ...contact,
+      owner: contact.owner?.name || 'Unassigned',
+    }));
+    const accounts = (accountsResponse.data || []).map((account: any) => ({
+      ...account,
+      owner: account.owner?.name || 'Unassigned',
+    }));
     const tags = tagsResponse.data || [];
     const leadSources = leadSourcesResponse.data || [];
 

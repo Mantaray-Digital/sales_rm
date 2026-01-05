@@ -9,7 +9,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
 interface AppShellWrapperProps {
   user: User;
@@ -18,36 +18,41 @@ interface AppShellWrapperProps {
 
 export function AppShellWrapper({ user, children }: AppShellWrapperProps) {
   const router = useRouter();
+  const pathname = usePathname();
 
   const navigationItems: NavigationItem[] = [
     {
       label: 'Dashboard',
       href: '/dashboard',
       icon: <LayoutDashboard className="w-5 h-5" />,
-      isActive: false,
+      isActive: pathname === '/dashboard',
     },
     {
       label: 'Contacts',
       href: '/contacts',
       icon: <Users className="w-5 h-5" />,
       badge: 0,
+      isActive: pathname.startsWith('/contacts'),
     },
     {
       label: 'Pipeline',
       href: '/pipeline',
       icon: <TrendingUp className="w-5 h-5" />,
       badge: 0,
+      isActive: pathname.startsWith('/pipeline'),
     },
     {
       label: 'Activities',
       href: '/activities',
       icon: <Activity className="w-5 h-5" />,
       badge: 0,
+      isActive: pathname.startsWith('/activities'),
     },
     {
       label: 'Analytics',
       href: '/analytics',
       icon: <BarChart3 className="w-5 h-5" />,
+      isActive: pathname.startsWith('/analytics'),
     },
   ];
 
@@ -60,10 +65,15 @@ export function AppShellWrapper({ user, children }: AppShellWrapperProps) {
     console.log('Search triggered');
   };
 
+  const handleNavigate = (href: string) => {
+    router.push(href);
+  };
+
   return (
     <AppShell
       navigationItems={navigationItems}
       user={user}
+      onNavigate={handleNavigate}
       onLogout={handleLogout}
       onSearch={handleSearch}
     >

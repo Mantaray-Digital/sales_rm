@@ -64,8 +64,8 @@ export default {
     }),
   ],
   pages: {
-    signIn: '/auth/signin',
-    error: '/auth/error',
+    signIn: '/signin',
+    error: '/error',
   },
   callbacks: {
     async jwt({ token, user }) {

@@ -2,7 +2,7 @@
 
 import { ContactsAccounts } from '@/components/sections/contacts-accounts/ContactsAccounts';
 import { ImportCSVModal } from '@/components/sections/contacts-accounts/ImportCSVModal';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   createContact,
@@ -32,12 +32,15 @@ interface ContactsAccountsClientProps {
 
 export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isCreateContactModalOpen, setIsCreateContactModalOpen] = useState(false);
+  const [isCreateAccountModalOpen, setIsCreateAccountModalOpen] = useState(false);
 
   const handleCreateContact = async () => {
-    console.log('Create contact modal - not implemented yet');
-    // TODO: Open modal for creating contact
+    setIsCreateContactModalOpen(true);
+    // Modal will be added in next step
   };
 
   const handleEditContact = async (id: string, updates: any) => {
@@ -69,8 +72,32 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleCreateAccount = async () => {
-    console.log('Create account modal - not implemented yet');
-    // TODO: Open modal for creating account
+    setIsCreateAccountModalOpen(true);
+    // Modal will be added in next step
+  };
+
+  const handleSearch = (query: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (query) {
+      params.set('search', query);
+    } else {
+      params.delete('search');
+    }
+    router.push(`/contacts?${params.toString()}`);
+  };
+
+  const handleFilterChange = (filters: any) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) {
+        params.set(key, String(value));
+      } else {
+        params.delete(key);
+      }
+    });
+
+    router.push(`/contacts?${params.toString()}`);
   };
 
   const handleEditAccount = async (id: string, updates: any) => {
@@ -196,6 +223,8 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         onBulkTag={handleBulkTag}
         onBulkAssignOwner={handleBulkAssignOwner}
         onImportCSV={handleImportCSV}
+        onSearch={handleSearch}
+        onFilterChange={handleFilterChange}
         onUploadPhoto={(contactId: string, file: File) => {
           console.log('Upload photo:', contactId, file);
           // TODO: Implement photo upload
