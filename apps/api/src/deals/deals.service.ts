@@ -389,7 +389,7 @@ export class DealsService {
         ...(tagIds && tagIds.length > 0
           ? {
               tags: {
-                connect: tagIds.map((id) => ({ id })),
+                create: tagIds.map((tagId) => ({ tagId })),
               },
             }
           : {}),
