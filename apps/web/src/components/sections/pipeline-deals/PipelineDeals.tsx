@@ -565,12 +565,26 @@ export function PipelineDeals({
                     {detailDeal.title}
                   </h2>
                   <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 text-sm font-medium rounded-full bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300">
-                      {dealStages.find(s => s.id === detailDeal.stageId)?.name}
-                    </span>
-                    <span className="text-sm text-zinc-500">
-                      {detailDeal.probability}% probability
-                    </span>
+                    {detailDeal.status === 'WON' ? (
+                      <span className="px-3 py-1 text-sm font-medium rounded-full bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300 flex items-center gap-1">
+                        <Trophy className="w-3.5 h-3.5" />
+                        Won
+                      </span>
+                    ) : detailDeal.status === 'LOST' ? (
+                      <span className="px-3 py-1 text-sm font-medium rounded-full bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300 flex items-center gap-1">
+                        <XCircle className="w-3.5 h-3.5" />
+                        Lost
+                      </span>
+                    ) : (
+                      <>
+                        <span className="px-3 py-1 text-sm font-medium rounded-full bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300">
+                          {dealStages.find(s => s.id === detailDeal.stageId)?.name}
+                        </span>
+                        <span className="text-sm text-zinc-500">
+                          {detailDeal.probability}% probability
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <button
@@ -718,16 +732,62 @@ export function PipelineDeals({
                     </div>
                   )}
 
-                  {/* Close Deal Action */}
-                  <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
-                    <button
-                      onClick={() => onCloseDeal?.(detailDeal.id)}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      Close Deal
-                    </button>
-                  </div>
+                  {/* Close Deal Action - only for open deals */}
+                  {detailDeal.status === 'OPEN' && (
+                    <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                      <button
+                        onClick={() => onCloseDeal?.(detailDeal.id)}
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        Close Deal
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Closed Deal Info - only for won/lost deals */}
+                  {(detailDeal.status === 'WON' || detailDeal.status === 'LOST') && (
+                    <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                      <div className={`p-4 rounded-lg ${
+                        detailDeal.status === 'WON'
+                          ? 'bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800'
+                          : 'bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800'
+                      }`}>
+                        <div className="flex items-center gap-2 mb-3">
+                          {detailDeal.status === 'WON' ? (
+                            <Trophy className="w-5 h-5 text-green-600 dark:text-green-400" />
+                          ) : (
+                            <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+                          )}
+                          <span className={`font-semibold ${
+                            detailDeal.status === 'WON'
+                              ? 'text-green-900 dark:text-green-100'
+                              : 'text-red-900 dark:text-red-100'
+                          }`}>
+                            Deal {detailDeal.status === 'WON' ? 'Won' : 'Lost'}
+                          </span>
+                        </div>
+                        <div className="space-y-2 text-sm">
+                          {detailDeal.actualCloseDate && (
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-zinc-500" />
+                              <span className="text-zinc-600 dark:text-zinc-400">
+                                Closed on {formatDate(detailDeal.actualCloseDate)}
+                              </span>
+                            </div>
+                          )}
+                          {(detailDeal.wonReason || detailDeal.lostReason) && (
+                            <div className="flex items-start gap-2">
+                              <TagIcon className="w-4 h-4 text-zinc-500 mt-0.5" />
+                              <span className="text-zinc-600 dark:text-zinc-400">
+                                Reason: {detailDeal.wonReason || detailDeal.lostReason}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Tasks */}
                   {detailTasks.length > 0 && (
