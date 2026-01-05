@@ -169,6 +169,18 @@ export class DealsService {
               avatarUrl: true,
             },
           },
+          wonReason: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          lostReason: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
         skip: (page - 1) * limit,
         take: limit,
