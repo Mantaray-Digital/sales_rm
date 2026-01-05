@@ -100,6 +100,12 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     router.push(`/contacts?${params.toString()}`);
   };
 
+  const handleViewModeChange = (mode: 'table' | 'grid') => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('view', mode);
+    router.push(`/contacts?${params.toString()}`);
+  };
+
   const handleEditAccount = async (id: string, updates: any) => {
     setIsLoading(true);
     try {
@@ -211,6 +217,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       <ContactsAccounts
         {...props}
         onTabChange={handleTabChange}
+        onViewModeChange={handleViewModeChange}
         onViewContact={handleViewContact}
         onViewAccount={handleViewAccount}
         onEditContact={handleEditContact}

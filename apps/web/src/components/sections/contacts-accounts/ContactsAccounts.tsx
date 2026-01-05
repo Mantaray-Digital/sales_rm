@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { ContactsAccountsProps, EntityTab, ViewMode } from '@/../product/sections/contacts-accounts/types'
 import {
   Search,
@@ -46,6 +46,8 @@ export function ContactsAccounts({
   onBulkTag,
   onBulkAssignOwner,
   onImportCSV,
+  onSearch,
+  onFilterChange,
 }: ContactsAccountsProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedFilterTags, setSelectedFilterTags] = useState<string[]>([])
@@ -53,6 +55,14 @@ export function ContactsAccounts({
   const [showFilters, setShowFilters] = useState(false)
   const [localSelectedIds, setLocalSelectedIds] = useState<string[]>(selectedIds)
   const [drawerTab, setDrawerTab] = useState<'overview' | 'activity' | 'edit'>('overview')
+
+  // Call onSearch when search query changes (with debounce)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onSearch?.(searchQuery);
+    }, 300); // 300ms debounce
+    return () => clearTimeout(timer);
+  }, [searchQuery, onSearch]);
 
   const isContactsTab = activeTab === 'contacts'
   const displayData = isContactsTab ? contacts : accounts
