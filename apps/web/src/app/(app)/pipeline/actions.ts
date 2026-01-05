@@ -218,8 +218,9 @@ export async function deleteLostReason(id: string) {
 // Activities actions
 export async function getActivitiesForDeal(dealId: string) {
   try {
-    const response = await api.get(`/activities/deal/${dealId}`) as { data: any };
-    return { success: true, data: response.data };
+    const response = await api.get<any[]>(`/activities/deal/${dealId}`);
+    // API returns array directly, not wrapped in { data: ... }
+    return { success: true, data: response };
   } catch (error: any) {
     console.error('Get activities error:', error);
     return { success: false, error: error.message || 'Failed to get activities' };
