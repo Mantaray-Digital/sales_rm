@@ -355,6 +355,7 @@ export function PipelineClient(props: PipelineClientProps) {
         stages={props.dealStages}
         contacts={props.contacts}
         accounts={props.accounts}
+        tags={props.tags}
       />
 
       {/* Stage Management Modal (Admin Only) */}

@@ -354,7 +354,7 @@ export class DealsService {
    */
   async create(createDealDto: CreateDealDto, user: JwtPayload) {
     const { organizationId, sub: userId } = user;
-    const { stageId, expectedCloseDate, ...dealData } = createDealDto;
+    const { stageId, expectedCloseDate, tagIds, ...dealData } = createDealDto;
 
     // Get stage to calculate weighted value
     const stage = await this.prisma.dealStage.findFirst({
@@ -386,6 +386,13 @@ export class DealsService {
         weightedValue: new Decimal(weightedValue),
         createdBy: userId,
         updatedBy: userId,
+        ...(tagIds && tagIds.length > 0
+          ? {
+              tags: {
+                connect: tagIds.map((id) => ({ id })),
+              },
+            }
+          : {}),
       },
       include: {
         stage: {

@@ -5,6 +5,7 @@ import {
   IsUUID,
   IsNumber,
   IsDateString,
+  IsArray,
   Min,
   Max,
   MinLength,
@@ -57,4 +58,9 @@ export class CreateDealDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  tagIds?: string[];
 }

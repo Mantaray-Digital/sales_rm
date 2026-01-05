@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, DollarSign, Loader2 } from 'lucide-react';
+import { X, DollarSign, Loader2, Tag as TagIcon, Check } from 'lucide-react';
 
 const PRIORITIES = [
   { value: 'LOW', label: 'Low' },
@@ -22,6 +22,7 @@ interface CreateDealModalProps {
   stages: Array<{ id: string; name: string; probability: number }>;
   contacts: Array<{ id: string; name: string; email: string }>;
   accounts: Array<{ id: string; name: string }>;
+  tags?: Array<{ id: string; name: string; color: string }>;
 }
 
 export function CreateDealModal({
@@ -31,9 +32,11 @@ export function CreateDealModal({
   stages,
   contacts,
   accounts,
+  tags = [],
 }: CreateDealModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -46,6 +49,14 @@ export function CreateDealModal({
     temperature: 'WARM',
     description: '',
   });
+
+  const toggleTag = (tagId: string) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(tagId)
+        ? prev.filter((id) => id !== tagId)
+        : [...prev, tagId]
+    );
+  };
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -101,6 +112,7 @@ export function CreateDealModal({
         priority: formData.priority,
         temperature: formData.temperature,
         description: formData.description || undefined,
+        tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
       };
 
       const result = await onCreate(submitData);
@@ -129,6 +141,7 @@ export function CreateDealModal({
       temperature: 'WARM',
       description: '',
     });
+    setSelectedTagIds([]);
     setFieldErrors({});
     setError(null);
     onClose();
@@ -386,6 +399,41 @@ export function CreateDealModal({
                   ))}
                 </select>
               </div>
+
+              {/* Tags */}
+              {tags.length > 0 && (
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                    <TagIcon className="w-4 h-4 inline mr-1" />
+                    Tags
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tag) => {
+                      const isSelected = selectedTagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() => toggleTag(tag.id)}
+                          className={`px-3 py-1.5 text-sm font-medium rounded-full transition-all flex items-center gap-1 ${
+                            isSelected
+                              ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 ring-2 ring-orange-500'
+                              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3.5 h-3.5" />}
+                          {tag.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedTagIds.length > 0 && (
+                    <p className="mt-2 text-xs text-zinc-500">
+                      {selectedTagIds.length} tag{selectedTagIds.length > 1 ? 's' : ''} selected
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Description */}
               <div className="md:col-span-2">
