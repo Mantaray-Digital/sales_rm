@@ -60,6 +60,7 @@ export type ActivityType =
   | 'DEAL_WON'
   | 'DEAL_LOST'
   | 'DEAL_CREATED'
+  | 'DEAL_REOPENED'
   | 'STATUS_CHANGE'
 
 export interface Activity {
@@ -163,6 +164,8 @@ export interface PipelineDealsProps {
   onCompleteTask?: (taskId: string) => void
   /** Called when user logs a new activity */
   onLogActivity?: (dealId: string) => void
+  /** Called when user wants to reopen a closed deal */
+  onReopenDeal?: (dealId: string, stageId?: string) => void
   /** Whether user is admin (can manage stages) */
   isAdmin?: boolean
   /** Called when admin wants to manage pipeline stages */

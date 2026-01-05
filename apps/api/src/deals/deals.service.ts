@@ -825,4 +825,119 @@ export class DealsService {
 
     return { message: 'Deal deleted successfully' };
   }
+
+  /**
+   * Reopen a closed deal
+   */
+  async reopen(
+    id: string,
+    stageId: string | undefined,
+    user: JwtPayload,
+  ) {
+    const { organizationId, role, sub: userId } = user;
+    const where = await this.buildWhereClause(organizationId, role, userId);
+
+    // Check if deal exists and user has access
+    const existingDeal = await this.prisma.deal.findFirst({
+      where: {
+        ...where,
+        id,
+      },
+    });
+
+    if (!existingDeal) {
+      throw new NotFoundException('Deal not found');
+    }
+
+    if (existingDeal.status === 'OPEN') {
+      throw new BadRequestException('Deal is already open');
+    }
+
+    const previousStatus = existingDeal.status;
+
+    // Get target stage - use provided stageId or get the first stage
+    let targetStage;
+    if (stageId) {
+      targetStage = await this.prisma.dealStage.findFirst({
+        where: {
+          id: stageId,
+          organizationId,
+        },
+      });
+      if (!targetStage) {
+        throw new NotFoundException('Stage not found');
+      }
+    } else {
+      // Get the first stage (lowest order)
+      targetStage = await this.prisma.dealStage.findFirst({
+        where: { organizationId },
+        orderBy: { order: 'asc' },
+      });
+      if (!targetStage) {
+        throw new NotFoundException('No stages found');
+      }
+    }
+
+    // Calculate new weighted value based on stage probability
+    const probability = targetStage.probability;
+    const weightedValue = this.calculateWeightedValue(
+      Number(existingDeal.value),
+      probability,
+    );
+
+    const deal = await this.prisma.deal.update({
+      where: { id },
+      data: {
+        status: 'OPEN',
+        stageId: targetStage.id,
+        probability,
+        weightedValue: new Decimal(weightedValue),
+        actualCloseDate: null,
+        wonReasonId: null,
+        lostReasonId: null,
+        updatedBy: userId,
+      },
+      include: {
+        stage: {
+          select: {
+            id: true,
+            name: true,
+            probability: true,
+            color: true,
+          },
+        },
+        contact: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        account: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    // Log the reopen activity
+    await this.activitiesService.logDealReopened(
+      organizationId,
+      userId,
+      deal.id,
+      deal.name,
+      previousStatus,
+      targetStage.name,
+    );
+
+    return deal;
+  }
 }

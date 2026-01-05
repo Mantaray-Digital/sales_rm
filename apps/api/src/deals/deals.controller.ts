@@ -15,6 +15,7 @@ import { UpdateDealDto } from './dto/update-deal.dto';
 import { QueryDealDto } from './dto/query-deal.dto';
 import { MoveDealDto } from './dto/move-deal.dto';
 import { CloseDealDto } from './dto/close-deal.dto';
+import { ReopenDealDto } from './dto/reopen-deal.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
@@ -79,6 +80,15 @@ export class DealsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.dealsService.close(id, closeDealDto, user);
+  }
+
+  @Post(':id/reopen')
+  reopen(
+    @Param('id') id: string,
+    @Body() reopenDealDto: ReopenDealDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.dealsService.reopen(id, reopenDealDto.stageId, user);
   }
 
   @Delete(':id')

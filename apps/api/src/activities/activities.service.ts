@@ -161,6 +161,28 @@ export class ActivitiesService {
   }
 
   /**
+   * Log deal reopened
+   */
+  async logDealReopened(
+    organizationId: string,
+    userId: string,
+    dealId: string,
+    dealName: string,
+    previousStatus: string,
+    newStageName: string,
+  ) {
+    return this.log({
+      organizationId,
+      userId,
+      type: 'DEAL_REOPENED',
+      subject: 'Deal Reopened',
+      description: `Reopened deal "${dealName}" from ${previousStatus.toLowerCase()} status, placed in ${newStageName}`,
+      dealId,
+      outcome: 'NEUTRAL',
+    });
+  }
+
+  /**
    * Get activities for a deal
    */
   async getActivitiesForDeal(dealId: string, organizationId: string) {

@@ -54,6 +54,7 @@ export function PipelineDeals({
   onBulkAssignOwner,
   onCompleteTask,
   onLogActivity,
+  onReopenDeal,
   isAdmin = false,
   onManageStages,
   onManageReasons
@@ -1019,6 +1020,20 @@ export function PipelineDeals({
                           className="px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 rounded-lg font-medium transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Reopen Deal Section */}
+                      <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 mt-6">
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-3">
+                          Want to reactivate this deal? It will be placed back in your pipeline.
+                        </p>
+                        <button
+                          onClick={() => onReopenDeal?.(detailDeal.id)}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors"
+                        >
+                          <ArrowRight className="w-4 h-4" />
+                          Reopen Deal
                         </button>
                       </div>
                     </>

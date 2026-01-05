@@ -13,6 +13,7 @@ import {
   deleteDeal,
   moveDeal,
   closeDeal,
+  reopenDeal,
   bulkDeleteDeals,
   createStage,
   updateStage,
@@ -188,6 +189,21 @@ export function PipelineClient(props: PipelineClientProps) {
     setClosingDealId(id);
   };
 
+  const handleReopenDeal = async (id: string, stageId?: string) => {
+    setIsLoading(true);
+    try {
+      const result = await reopenDeal(id, stageId);
+      if (result.success) {
+        setSelectedDealId(null); // Close drawer on success
+      } else {
+        console.error('Failed to reopen deal:', result.error);
+        alert('Failed to reopen deal: ' + result.error);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleCloseDealSubmit = async (data: {
     status: 'WON' | 'LOST';
     value?: number;
@@ -342,6 +358,7 @@ export function PipelineClient(props: PipelineClientProps) {
         onBulkAssignOwner={handleBulkAssignOwner}
         onCompleteTask={handleCompleteTask}
         onLogActivity={handleLogActivity}
+        onReopenDeal={handleReopenDeal}
         isAdmin={props.isAdmin}
         onManageStages={handleManageStages}
         onManageReasons={handleManageReasons}

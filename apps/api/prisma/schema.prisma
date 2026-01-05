@@ -68,6 +68,7 @@ enum ActivityType {
   DEAL_WON
   DEAL_LOST
   DEAL_CREATED
+  DEAL_REOPENED
   STATUS_CHANGE
 }
 

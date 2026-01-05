@@ -215,6 +215,17 @@ export async function deleteLostReason(id: string) {
   }
 }
 
+export async function reopenDeal(id: string, stageId?: string) {
+  try {
+    await api.post(`/deals/${id}/reopen`, { stageId });
+    revalidatePath('/pipeline');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Reopen deal error:', error);
+    return { success: false, error: error.message || 'Failed to reopen deal' };
+  }
+}
+
 // Activities actions
 export async function getActivitiesForDeal(dealId: string) {
   try {
