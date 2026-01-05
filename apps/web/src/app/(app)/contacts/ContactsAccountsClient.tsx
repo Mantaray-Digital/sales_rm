@@ -2,6 +2,12 @@
 
 import { ContactsAccounts } from '@/components/sections/contacts-accounts/ContactsAccounts';
 import { ImportCSVModal } from '@/components/sections/contacts-accounts/ImportCSVModal';
+import { CreateContactModal } from '@/components/sections/contacts-accounts/CreateContactModal';
+import { EditContactModal } from '@/components/sections/contacts-accounts/EditContactModal';
+import { ContactDetailsDrawer } from '@/components/sections/contacts-accounts/ContactDetailsDrawer';
+import { CreateAccountModal } from '@/components/sections/contacts-accounts/CreateAccountModal';
+import { EditAccountModal } from '@/components/sections/contacts-accounts/EditAccountModal';
+import { AccountDetailsDrawer } from '@/components/sections/contacts-accounts/AccountDetailsDrawer';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
@@ -35,25 +41,36 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Modal states
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isCreateContactModalOpen, setIsCreateContactModalOpen] = useState(false);
   const [isCreateAccountModalOpen, setIsCreateAccountModalOpen] = useState(false);
 
+  // Edit modal states
+  const [isEditContactModalOpen, setIsEditContactModalOpen] = useState(false);
+  const [isEditAccountModalOpen, setIsEditAccountModalOpen] = useState(false);
+  const [selectedContactForEdit, setSelectedContactForEdit] = useState<any>(null);
+  const [selectedAccountForEdit, setSelectedAccountForEdit] = useState<any>(null);
+
+  // Detail drawer states
+  const [isContactDrawerOpen, setIsContactDrawerOpen] = useState(false);
+  const [isAccountDrawerOpen, setIsAccountDrawerOpen] = useState(false);
+  const [selectedContactForView, setSelectedContactForView] = useState<any>(null);
+  const [selectedAccountForView, setSelectedAccountForView] = useState<any>(null);
+
   const handleCreateContact = async () => {
     setIsCreateContactModalOpen(true);
-    // Modal will be added in next step
   };
 
-  const handleEditContact = async (id: string, updates: any) => {
-    setIsLoading(true);
-    try {
-      const result = await updateContact(id, updates);
-      if (!result.success) {
-        console.error('Failed to update contact:', result.error);
-      }
-    } finally {
-      setIsLoading(false);
-    }
+  const handleOpenEditContact = (contact: any) => {
+    setSelectedContactForEdit(contact);
+    setIsEditContactModalOpen(true);
+  };
+
+  const handleSaveContact = async (id: string, updates: any) => {
+    const result = await updateContact(id, updates);
+    return result;
   };
 
   const handleDeleteContact = async (id: string) => {
@@ -74,7 +91,6 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
 
   const handleCreateAccount = async () => {
     setIsCreateAccountModalOpen(true);
-    // Modal will be added in next step
   };
 
   const handleSearch = (query: string) => {
@@ -107,16 +123,14 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     router.push(`/contacts?${params.toString()}`);
   };
 
-  const handleEditAccount = async (id: string, updates: any) => {
-    setIsLoading(true);
-    try {
-      const result = await updateAccount(id, updates);
-      if (!result.success) {
-        console.error('Failed to update account:', result.error);
-      }
-    } finally {
-      setIsLoading(false);
-    }
+  const handleOpenEditAccount = (account: any) => {
+    setSelectedAccountForEdit(account);
+    setIsEditAccountModalOpen(true);
+  };
+
+  const handleSaveAccount = async (id: string, updates: any) => {
+    const result = await updateAccount(id, updates);
+    return result;
   };
 
   const handleDeleteAccount = async (id: string) => {
@@ -200,17 +214,65 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleViewContact = (id: string) => {
-    console.log('View contact detail:', id);
-    // TODO: Open detail drawer or navigate to detail page
+    const contact = props.contacts.find((c) => c.id === id);
+    if (contact) {
+      setSelectedContactForView(contact);
+      setIsContactDrawerOpen(true);
+    }
   };
 
   const handleViewAccount = (id: string) => {
-    console.log('View account detail:', id);
-    // TODO: Open detail drawer or navigate to detail page
+    const account = props.accounts.find((a) => a.id === id);
+    if (account) {
+      setSelectedAccountForView(account);
+      setIsAccountDrawerOpen(true);
+    }
+  };
+
+  const handleEditContactFromDrawer = (contact: any) => {
+    setIsContactDrawerOpen(false);
+    setSelectedContactForEdit(contact);
+    setIsEditContactModalOpen(true);
+  };
+
+  const handleEditAccountFromDrawer = (account: any) => {
+    setIsAccountDrawerOpen(false);
+    setSelectedAccountForEdit(account);
+    setIsEditAccountModalOpen(true);
+  };
+
+  const handleDeleteContactFromDrawer = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this contact?')) {
+      return;
+    }
+    setIsContactDrawerOpen(false);
+    await handleDeleteContact(id);
+  };
+
+  const handleDeleteAccountFromDrawer = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this account?')) {
+      return;
+    }
+    setIsAccountDrawerOpen(false);
+    await handleDeleteAccount(id);
   };
 
   const handleImportCSV = () => {
     setIsImportModalOpen(true);
+  };
+
+  // Get contacts for the selected account (for Account Details Drawer)
+  const getContactsForAccount = (accountId: string) => {
+    return props.contacts.filter((c) => c.accountId === accountId);
+  };
+
+  // Get deals for a contact or account (mock for now - would come from API)
+  const getDealsForContact = (contactId: string) => {
+    return props.deals.filter((d: any) => d.contactId === contactId);
+  };
+
+  const getDealsForAccount = (accountId: string) => {
+    return props.deals.filter((d: any) => d.accountId === accountId);
   };
 
   return (
@@ -221,8 +283,14 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         onViewModeChange={handleViewModeChange}
         onViewContact={handleViewContact}
         onViewAccount={handleViewAccount}
-        onEditContact={handleEditContact}
-        onEditAccount={handleEditAccount}
+        onEditContact={(id: string) => {
+          const contact = props.contacts.find((c) => c.id === id);
+          if (contact) handleOpenEditContact(contact);
+        }}
+        onEditAccount={(id: string) => {
+          const account = props.accounts.find((a) => a.id === id);
+          if (account) handleOpenEditAccount(account);
+        }}
         onDeleteContact={handleDeleteContact}
         onDeleteAccount={handleDeleteAccount}
         onCreateContact={handleCreateContact}
@@ -247,10 +315,84 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         }}
       />
 
+      {/* Import CSV Modal */}
       <ImportCSVModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         onImport={importContactsCSV}
+      />
+
+      {/* Create Contact Modal */}
+      <CreateContactModal
+        isOpen={isCreateContactModalOpen}
+        onClose={() => setIsCreateContactModalOpen(false)}
+        onCreate={createContact}
+        accounts={props.accounts}
+        tags={props.tags}
+        leadSources={props.leadSources}
+      />
+
+      {/* Edit Contact Modal */}
+      <EditContactModal
+        isOpen={isEditContactModalOpen}
+        contact={selectedContactForEdit}
+        onClose={() => {
+          setIsEditContactModalOpen(false);
+          setSelectedContactForEdit(null);
+        }}
+        onSave={handleSaveContact}
+        accounts={props.accounts}
+        tags={props.tags}
+        leadSources={props.leadSources}
+      />
+
+      {/* Contact Details Drawer */}
+      <ContactDetailsDrawer
+        isOpen={isContactDrawerOpen}
+        contact={selectedContactForView}
+        activities={props.activities.filter((a: any) => a.contactId === selectedContactForView?.id)}
+        deals={getDealsForContact(selectedContactForView?.id || '')}
+        onClose={() => {
+          setIsContactDrawerOpen(false);
+          setSelectedContactForView(null);
+        }}
+        onEdit={handleEditContactFromDrawer}
+        onDelete={handleDeleteContactFromDrawer}
+      />
+
+      {/* Create Account Modal */}
+      <CreateAccountModal
+        isOpen={isCreateAccountModalOpen}
+        onClose={() => setIsCreateAccountModalOpen(false)}
+        onCreate={createAccount}
+        tags={props.tags}
+      />
+
+      {/* Edit Account Modal */}
+      <EditAccountModal
+        isOpen={isEditAccountModalOpen}
+        account={selectedAccountForEdit}
+        onClose={() => {
+          setIsEditAccountModalOpen(false);
+          setSelectedAccountForEdit(null);
+        }}
+        onSave={handleSaveAccount}
+        tags={props.tags}
+      />
+
+      {/* Account Details Drawer */}
+      <AccountDetailsDrawer
+        isOpen={isAccountDrawerOpen}
+        account={selectedAccountForView}
+        contacts={getContactsForAccount(selectedAccountForView?.id || '')}
+        deals={getDealsForAccount(selectedAccountForView?.id || '')}
+        onClose={() => {
+          setIsAccountDrawerOpen(false);
+          setSelectedAccountForView(null);
+        }}
+        onEdit={handleEditAccountFromDrawer}
+        onDelete={handleDeleteAccountFromDrawer}
+        onViewContact={handleViewContact}
       />
     </>
   );
