@@ -879,6 +879,11 @@ export function PipelineDeals({
                           bgColor = 'bg-blue-100 dark:bg-blue-950/30'
                           iconColor = 'text-blue-600 dark:text-blue-400'
                           break
+                        case 'DEAL_REOPENED':
+                          Icon = ArrowRight
+                          bgColor = 'bg-blue-100 dark:bg-blue-950/30'
+                          iconColor = 'text-blue-600 dark:text-blue-400'
+                          break
                         default:
                           Icon = MessageSquare
                           bgColor = 'bg-zinc-100 dark:bg-zinc-800'
