@@ -4,15 +4,18 @@ import { api } from '@/lib/api-client';
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: { tab?: string; search?: string; status?: string };
+  searchParams: Promise<{ tab?: string; search?: string; status?: string }>;
 }) {
   try {
+    // Await searchParams in Next.js 15
+    const params = await searchParams;
+
     // Fetch all required data in parallel
     const [contactsResponse, accountsResponse, tagsResponse, leadSourcesResponse] =
       await Promise.all([
         api.get<{ data: any[] }>('/contacts', {
-          search: searchParams.search,
-          status: searchParams.status,
+          search: params.search,
+          status: params.status,
         }),
         api.get<{ data: any[] }>('/accounts'),
         api.get<{ data: any[] }>('/tags').catch(() => ({ data: [] })), // Graceful fallback
@@ -34,7 +37,7 @@ export default async function ContactsPage({
     // Check for empty state
     const isEmpty = contacts.length === 0 && accounts.length === 0;
 
-    if (isEmpty && !searchParams.search) {
+    if (isEmpty && !params.search) {
       return (
         <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
           <div className="max-w-2xl mx-auto px-6 py-12 text-center">
@@ -75,7 +78,7 @@ export default async function ContactsPage({
         leadSources={leadSources}
         activities={[]} // Will be loaded when viewing detail
         deals={[]} // Will be loaded when viewing detail
-        activeTab={(searchParams.tab as 'contacts' | 'accounts') || 'contacts'}
+        activeTab={(params.tab as 'contacts' | 'accounts') || 'contacts'}
       />
     );
   } catch (error) {

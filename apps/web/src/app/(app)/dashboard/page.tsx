@@ -1,8 +1,18 @@
 import { DashboardClient } from './DashboardClient';
 import { api } from '@/lib/api-client';
+import { auth } from '@/auth';
 
 export default async function DashboardPage() {
   try {
+    // Debug: Check session
+    const session = await auth();
+    console.log('Dashboard - Session:', {
+      hasSession: !!session,
+      hasUser: !!session?.user,
+      hasAccessToken: !!session?.accessToken,
+      user: session?.user?.email,
+    });
+
     const stats = await api.get('/dashboard/stats');
 
     // Check for empty state
