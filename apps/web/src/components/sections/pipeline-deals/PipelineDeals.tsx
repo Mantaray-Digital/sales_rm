@@ -941,60 +941,146 @@ export function PipelineDeals({
               {/* Edit Tab */}
               {activeTab === 'edit' && (
                 <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                      Deal Title
-                    </label>
-                    <input
-                      type="text"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
+                  {/* Closed Deal Info - Read Only */}
+                  {(detailDeal.status === 'WON' || detailDeal.status === 'LOST') ? (
+                    <>
+                      <div className={`p-4 rounded-lg ${
+                        detailDeal.status === 'WON'
+                          ? 'bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800'
+                          : 'bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800'
+                      }`}>
+                        <p className={`text-sm ${
+                          detailDeal.status === 'WON'
+                            ? 'text-green-700 dark:text-green-300'
+                            : 'text-red-700 dark:text-red-300'
+                        }`}>
+                          This deal has been marked as <strong>{detailDeal.status === 'WON' ? 'Won' : 'Lost'}</strong>.
+                          Editing is limited for closed deals.
+                        </p>
+                      </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                      Deal Value
-                    </label>
-                    <input
-                      type="number"
-                      value={editValue}
-                      onChange={(e) => setEditValue(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                          Deal Title
+                        </label>
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                      Expected Close Date
-                    </label>
-                    <input
-                      type="date"
-                      value={editExpectedCloseDate}
-                      onChange={(e) => setEditExpectedCloseDate(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                          Final Value
+                        </label>
+                        <div className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+                          {formatCurrency(detailDeal.value)}
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-1">
+                          Value was finalized when the deal was closed
+                        </p>
+                      </div>
 
-                  <div className="flex gap-3 pt-4">
-                    <button
-                      onClick={() => onEditDeal?.(detailDeal.id, {
-                        name: editTitle,
-                        value: editValue,
-                        expectedCloseDate: editExpectedCloseDate,
-                      })}
-                      className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
-                    >
-                      Save Changes
-                    </button>
-                    <button
-                      onClick={() => onDeleteDeal?.(detailDeal.id)}
-                      className="px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 rounded-lg font-medium transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                      {detailDeal.actualCloseDate && (
+                        <div>
+                          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                            Closed On
+                          </label>
+                          <div className="text-zinc-900 dark:text-zinc-50">
+                            {formatDate(detailDeal.actualCloseDate)}
+                          </div>
+                        </div>
+                      )}
+
+                      {(detailDeal.wonReason || detailDeal.lostReason) && (
+                        <div>
+                          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                            Closing Reason
+                          </label>
+                          <div className="text-zinc-900 dark:text-zinc-50">
+                            {detailDeal.wonReason || detailDeal.lostReason}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex gap-3 pt-4">
+                        <button
+                          onClick={() => onEditDeal?.(detailDeal.id, {
+                            name: editTitle,
+                          })}
+                          className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                        >
+                          Save Title
+                        </button>
+                        <button
+                          onClick={() => onDeleteDeal?.(detailDeal.id)}
+                          className="px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 rounded-lg font-medium transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    /* Open Deal Edit Form */
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                          Deal Title
+                        </label>
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                          Deal Value
+                        </label>
+                        <input
+                          type="number"
+                          value={editValue}
+                          onChange={(e) => setEditValue(Number(e.target.value))}
+                          className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                          Expected Close Date
+                        </label>
+                        <input
+                          type="date"
+                          value={editExpectedCloseDate}
+                          onChange={(e) => setEditExpectedCloseDate(e.target.value)}
+                          className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+
+                      <div className="flex gap-3 pt-4">
+                        <button
+                          onClick={() => onEditDeal?.(detailDeal.id, {
+                            name: editTitle,
+                            value: editValue,
+                            expectedCloseDate: editExpectedCloseDate,
+                          })}
+                          className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                        >
+                          Save Changes
+                        </button>
+                        <button
+                          onClick={() => onDeleteDeal?.(detailDeal.id)}
+                          className="px-4 py-2.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 rounded-lg font-medium transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
