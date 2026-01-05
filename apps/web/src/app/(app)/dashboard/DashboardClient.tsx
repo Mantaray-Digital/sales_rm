@@ -1,7 +1,8 @@
 'use client';
 
 import { Dashboard } from '@/components/sections/dashboard/Dashboard';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { completeTask } from './actions';
 import type { DashboardProps } from '@/../product/sections/dashboard/types';
 
 type DashboardClientProps = Omit<
@@ -22,33 +23,40 @@ type DashboardClientProps = Omit<
 
 export function DashboardClient(props: DashboardClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const handleTimePeriodChange = (period: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('period', period);
+    router.push(`/dashboard?${params.toString()}`);
+  };
+
+  const handleCompleteTask = async (taskId: string) => {
+    const result = await completeTask(taskId);
+    if (!result.success) {
+      console.error('Failed to complete task:', result.error);
+      // TODO: Show toast notification
+    }
+  };
 
   return (
     <Dashboard
       {...props}
-      onTimePeriodChange={(period) => {
-        console.log('Time period changed:', period);
-        // TODO: Implement time period filtering with URL params
-      }}
+      onTimePeriodChange={handleTimePeriodChange}
       onViewDeal={(dealId) => {
         router.push(`/pipeline?deal=${dealId}`);
       }}
       onViewTask={(taskId) => {
-        console.log('View task:', taskId);
-        // TODO: Navigate to task detail
+        router.push(`/activities?task=${taskId}`);
       }}
       onViewActivity={(activityId) => {
-        console.log('View activity:', activityId);
-        // TODO: Navigate to activity detail
+        router.push(`/activities?activity=${activityId}`);
       }}
       onViewAlert={(alertId) => {
         console.log('View alert:', alertId);
-        // TODO: Handle alert
+        // TODO: Open alert detail modal or navigate
       }}
-      onCompleteTask={async (taskId) => {
-        console.log('Complete task:', taskId);
-        // TODO: Implement server action
-      }}
+      onCompleteTask={handleCompleteTask}
       onCreateDeal={() => {
         router.push('/pipeline?create=true');
       }}
