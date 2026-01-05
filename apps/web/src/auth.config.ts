@@ -13,7 +13,7 @@ export default {
     Microsoft({
       clientId: process.env.MICROSOFT_CLIENT_ID!,
       clientSecret: process.env.MICROSOFT_CLIENT_SECRET!,
-      tenantId: process.env.MICROSOFT_TENANT_ID || 'common',
+      issuer: `https://login.microsoftonline.com/${process.env.MICROSOFT_TENANT_ID || 'common'}/v2.0`,
       allowDangerousEmailAccountLinking: true,
     }),
     Credentials({

@@ -62,6 +62,13 @@ enum ActivityType {
   EMAIL
   MEETING
   NOTE
+  // System-generated activity types
+  STAGE_CHANGE
+  VALUE_CHANGE
+  DEAL_WON
+  DEAL_LOST
+  DEAL_CREATED
+  STATUS_CHANGE
 }
 
 enum Outcome {
@@ -417,6 +424,7 @@ model Deal {
   status            DealStatus  @default(OPEN)
   temperature       Temperature @default(WARM)
   priority          Priority    @default(MEDIUM)
+  description       String?     @db.Text
   lostReasonId      String?
   lostReason        LostReason? @relation(fields: [lostReasonId], references: [id], onDelete: SetNull)
   wonReasonId       String?

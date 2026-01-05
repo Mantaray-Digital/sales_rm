@@ -37,9 +37,7 @@ export async function linkOAuthProvider(
   userId: string,
   provider: string,
   providerId: string,
-  accessToken: string | undefined,
-  refreshToken: string | undefined,
-  expiresAt: number | undefined
+  email: string
 ) {
   const existingProvider = await prisma.oAuthProvider.findUnique({
     where: {
@@ -56,9 +54,7 @@ export async function linkOAuthProvider(
         userId,
         provider,
         providerId,
-        accessToken,
-        refreshToken,
-        expiresAt: expiresAt ? new Date(expiresAt * 1000) : null,
+        email,
       },
     });
   }

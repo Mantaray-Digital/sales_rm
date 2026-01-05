@@ -28,7 +28,12 @@ export interface Account {
   size: string
   revenue: number
   website: string
-  address: string
+  address?: string
+  street?: string
+  city?: string
+  state?: string
+  zip?: string
+  country?: string
   status: 'active' | 'inactive'
   clientStatus: 'Prospect' | 'Active Client' | 'At Risk' | 'Churned'
   tags: string[]
@@ -137,4 +142,10 @@ export interface ContactsAccountsProps {
   onLinkContactToAccount?: (contactId: string, accountId: string) => void
   /** Called when user marks a contact as primary for an account */
   onSetPrimaryContact?: (contactId: string, accountId: string) => void
+  /** Called when user searches for contacts/accounts */
+  onSearch?: (query: string) => void
+  /** Called when user changes filters */
+  onFilterChange?: (filters: { source?: string; tags?: string[]; status?: string }) => void
+  /** Called when user wants to manage tags */
+  onManageTags?: () => void
 }

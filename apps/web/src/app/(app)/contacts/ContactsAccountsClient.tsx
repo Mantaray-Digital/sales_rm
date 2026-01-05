@@ -8,8 +8,9 @@ import { ContactDetailsDrawer } from '@/components/sections/contacts-accounts/Co
 import { CreateAccountModal } from '@/components/sections/contacts-accounts/CreateAccountModal';
 import { EditAccountModal } from '@/components/sections/contacts-accounts/EditAccountModal';
 import { AccountDetailsDrawer } from '@/components/sections/contacts-accounts/AccountDetailsDrawer';
+import { TagManagementModal } from '@/components/sections/contacts-accounts/TagManagementModal';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   createContact,
   updateContact,
@@ -24,6 +25,10 @@ import {
   bulkUpdateContactOwner,
   bulkUpdateAccountOwner,
   importContactsCSV,
+  createTag,
+  updateTag,
+  deleteTag,
+  updateContactStatus,
 } from './actions';
 
 interface ContactsAccountsClientProps {
@@ -58,6 +63,15 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const [isAccountDrawerOpen, setIsAccountDrawerOpen] = useState(false);
   const [selectedContactForView, setSelectedContactForView] = useState<any>(null);
   const [selectedAccountForView, setSelectedAccountForView] = useState<any>(null);
+
+  // Tag management modal state
+  const [isTagManagementModalOpen, setIsTagManagementModalOpen] = useState(false);
+  const [localTags, setLocalTags] = useState(props.tags);
+
+  // Sync localTags when props.tags changes (after revalidation)
+  useEffect(() => {
+    setLocalTags(props.tags);
+  }, [props.tags]);
 
   const handleCreateContact = async () => {
     setIsCreateContactModalOpen(true);
@@ -261,6 +275,60 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     setIsImportModalOpen(true);
   };
 
+  // Tag management handlers with client-side state updates
+  const handleCreateTag = async (data: { name: string; color: string }) => {
+    console.log('handleCreateTag called:', data);
+    try {
+      const result = await createTag(data);
+      console.log('createTag result:', result);
+      if (result.success) {
+        // Optimistically add the tag to local state (it will have a temporary id)
+        const newTag = {
+          id: `temp-${Date.now()}`,
+          name: data.name,
+          color: data.color,
+        };
+        setLocalTags((prev) => [...prev, newTag]);
+      }
+      return result;
+    } catch (error: any) {
+      console.error('handleCreateTag error:', error);
+      return { success: false, error: error.message || 'Failed to create tag' };
+    }
+  };
+
+  const handleUpdateTag = async (id: string, data: { name: string; color: string }) => {
+    console.log('handleUpdateTag called:', id, data);
+    try {
+      const result = await updateTag(id, data);
+      console.log('updateTag result:', result);
+      if (result.success) {
+        setLocalTags((prev) =>
+          prev.map((tag) => (tag.id === id ? { ...tag, ...data } : tag))
+        );
+      }
+      return result;
+    } catch (error: any) {
+      console.error('handleUpdateTag error:', error);
+      return { success: false, error: error.message || 'Failed to update tag' };
+    }
+  };
+
+  const handleDeleteTag = async (id: string) => {
+    console.log('handleDeleteTag called:', id);
+    try {
+      const result = await deleteTag(id);
+      console.log('deleteTag result:', result);
+      if (result.success) {
+        setLocalTags((prev) => prev.filter((tag) => tag.id !== id));
+      }
+      return result;
+    } catch (error: any) {
+      console.error('handleDeleteTag error:', error);
+      return { success: false, error: error.message || 'Failed to delete tag' };
+    }
+  };
+
   // Get contacts for the selected account (for Account Details Drawer)
   const getContactsForAccount = (accountId: string) => {
     return props.contacts.filter((c) => c.accountId === accountId);
@@ -313,6 +381,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
           console.log('Set primary contact:', contactId, accountId);
           // TODO: Implement setting primary contact
         }}
+        onManageTags={() => setIsTagManagementModalOpen(true)}
       />
 
       {/* Import CSV Modal */}
@@ -358,6 +427,14 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         }}
         onEdit={handleEditContactFromDrawer}
         onDelete={handleDeleteContactFromDrawer}
+        onStatusChange={async (id, status) => {
+          const result = await updateContactStatus(id, status);
+          if (result.success && selectedContactForView) {
+            // Update local state to reflect the change
+            setSelectedContactForView({ ...selectedContactForView, status });
+          }
+          return result;
+        }}
       />
 
       {/* Create Account Modal */}
@@ -393,6 +470,16 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         onEdit={handleEditAccountFromDrawer}
         onDelete={handleDeleteAccountFromDrawer}
         onViewContact={handleViewContact}
+      />
+
+      {/* Tag Management Modal */}
+      <TagManagementModal
+        isOpen={isTagManagementModalOpen}
+        tags={localTags}
+        onClose={() => setIsTagManagementModalOpen(false)}
+        onCreate={handleCreateTag}
+        onUpdate={handleUpdateTag}
+        onDelete={handleDeleteTag}
       />
     </>
   );

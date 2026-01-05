@@ -83,8 +83,8 @@ export function EditAccountModal({
         employeeCount: account.employeeCount?.toString() || '',
         annualRevenue: account.annualRevenue?.toString() || '',
       });
-      // Extract tag IDs from account
-      const tagIds = account.tags?.map(t => t.tag.id) || [];
+      // Extract tag IDs from account (tags are now flat {id, name, color} objects)
+      const tagIds = account.tags?.map((t: any) => t.id) || [];
       setSelectedTags(tagIds);
     }
   }, [account]);

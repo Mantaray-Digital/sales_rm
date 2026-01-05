@@ -137,4 +137,10 @@ export interface ContactsAccountsProps {
   onLinkContactToAccount?: (contactId: string, accountId: string) => void
   /** Called when user marks a contact as primary for an account */
   onSetPrimaryContact?: (contactId: string, accountId: string) => void
+  /** Called when search query changes */
+  onSearch?: (query: string) => void
+  /** Called when filters change */
+  onFilterChange?: (filters: { source?: string; tagId?: string; status?: string }) => void
+  /** Called when user wants to manage tags */
+  onManageTags?: () => void
 }

@@ -7,6 +7,100 @@ async function main() {
   const orgId = '8a0655e4-5719-450b-9c0c-65f5ed7dec39';
   const userId = 'fe903bd3-c9f0-4e72-931c-9f5f445b614f';
 
+  console.log('Creating lead sources...');
+  await prisma.leadSource.deleteMany({ where: { organizationId: orgId } });
+  const leadSources = await Promise.all([
+    prisma.leadSource.create({
+      data: {
+        organizationId: orgId,
+        name: 'Website',
+        type: 'website',
+      },
+    }),
+    prisma.leadSource.create({
+      data: {
+        organizationId: orgId,
+        name: 'Referral',
+        type: 'referral',
+      },
+    }),
+    prisma.leadSource.create({
+      data: {
+        organizationId: orgId,
+        name: 'LinkedIn',
+        type: 'cold_outreach',
+      },
+    }),
+    prisma.leadSource.create({
+      data: {
+        organizationId: orgId,
+        name: 'Cold Call',
+        type: 'cold_outreach',
+      },
+    }),
+    prisma.leadSource.create({
+      data: {
+        organizationId: orgId,
+        name: 'Trade Show',
+        type: 'trade_show',
+      },
+    }),
+    prisma.leadSource.create({
+      data: {
+        organizationId: orgId,
+        name: 'Google Ads',
+        type: 'other',
+      },
+    }),
+  ]);
+
+  console.log('Creating tags...');
+  await prisma.tag.deleteMany({ where: { organizationId: orgId } });
+  const tagsData = await Promise.all([
+    prisma.tag.create({
+      data: {
+        organizationId: orgId,
+        name: 'VIP',
+        color: '#ef4444',
+      },
+    }),
+    prisma.tag.create({
+      data: {
+        organizationId: orgId,
+        name: 'Enterprise',
+        color: '#8b5cf6',
+      },
+    }),
+    prisma.tag.create({
+      data: {
+        organizationId: orgId,
+        name: 'Startup',
+        color: '#10b981',
+      },
+    }),
+    prisma.tag.create({
+      data: {
+        organizationId: orgId,
+        name: 'High Priority',
+        color: '#f59e0b',
+      },
+    }),
+    prisma.tag.create({
+      data: {
+        organizationId: orgId,
+        name: 'Follow Up',
+        color: '#3b82f6',
+      },
+    }),
+    prisma.tag.create({
+      data: {
+        organizationId: orgId,
+        name: 'Decision Maker',
+        color: '#ec4899',
+      },
+    }),
+  ]);
+
   console.log('Creating deal stages...');
   const stages = await Promise.all([
     prisma.dealStage.create({
@@ -271,6 +365,8 @@ async function main() {
   ]);
 
   console.log('✅ Sample data created successfully!');
+  console.log(`- ${leadSources.length} lead sources`);
+  console.log(`- ${tagsData.length} tags`);
   console.log(`- ${stages.length} deal stages`);
   console.log(`- ${contacts.length} contacts`);
   console.log(`- ${accounts.length} accounts`);

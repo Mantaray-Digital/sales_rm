@@ -154,3 +154,51 @@ export async function importContactsCSV(
     return { success: false, error: error.message || 'Failed to import contacts' };
   }
 }
+
+// Tag management actions
+export async function createTag(data: { name: string; color: string }) {
+  console.log('createTag called with:', data);
+  try {
+    const result = await api.post('/tags', data);
+    console.log('createTag result:', result);
+    revalidatePath('/contacts');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Create tag error:', error);
+    return { success: false, error: error.message || 'Failed to create tag' };
+  }
+}
+
+export async function updateTag(id: string, data: { name: string; color: string }) {
+  try {
+    await api.patch(`/tags/${id}`, data);
+    revalidatePath('/contacts');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Update tag error:', error);
+    return { success: false, error: error.message || 'Failed to update tag' };
+  }
+}
+
+export async function deleteTag(id: string) {
+  try {
+    await api.delete(`/tags/${id}`);
+    revalidatePath('/contacts');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Delete tag error:', error);
+    return { success: false, error: error.message || 'Failed to delete tag' };
+  }
+}
+
+// Quick status update action
+export async function updateContactStatus(id: string, status: string) {
+  try {
+    await api.patch(`/contacts/${id}`, { status });
+    revalidatePath('/contacts');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Update contact status error:', error);
+    return { success: false, error: error.message || 'Failed to update status' };
+  }
+}

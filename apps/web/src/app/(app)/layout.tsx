@@ -16,7 +16,7 @@ export default async function AppLayout({
   const user = {
     name: session.user.name || 'User',
     role: (session.user.role || 'Rep') as 'Admin' | 'Manager' | 'Rep',
-    avatarUrl: session.user.image,
+    avatarUrl: session.user.image ?? undefined,
   };
 
   return <AppShellWrapper user={user}>{children}</AppShellWrapper>;

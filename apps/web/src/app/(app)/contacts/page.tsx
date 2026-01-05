@@ -4,7 +4,7 @@ import { api } from '@/lib/api-client';
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; search?: string; status?: string; view?: string }>;
+  searchParams: Promise<{ tab?: string; search?: string; status?: string; view?: string; tagId?: string; source?: string }>;
 }) {
   try {
     // Await searchParams in Next.js 15
@@ -16,28 +16,38 @@ export default async function ContactsPage({
         api.get<{ data: any[] }>('/contacts', {
           search: params.search,
           status: params.status,
+          tagId: params.tagId,
+          leadSourceId: params.source,
         }),
-        api.get<{ data: any[] }>('/accounts'),
-        api.get<{ data: any[] }>('/tags').catch(() => ({ data: [] })), // Graceful fallback
-        api.get<{ data: any[] }>('/lead-sources').catch(() => ({ data: [] })), // Graceful fallback
+        api.get<{ data: any[] }>('/accounts', {
+          tagId: params.tagId,
+        }),
+        api.get<any[]>('/tags').catch(() => []), // Tags returns plain array
+        api.get<any[]>('/lead-sources').catch(() => []), // Lead sources returns plain array
       ]);
 
     // Transform backend data to match component props
     const contacts = (contactsResponse.data || []).map((contact: any) => ({
       ...contact,
+      // Flatten tags from junction table format { contactId, tagId, tag } to just { id, name, color }
+      tags: (contact.tags || []).map((t: any) => t.tag),
       owner: contact.owner?.name || 'Unassigned',
     }));
     const accounts = (accountsResponse.data || []).map((account: any) => ({
       ...account,
+      // Flatten tags from junction table format { accountId, tagId, tag } to just { id, name, color }
+      tags: (account.tags || []).map((t: any) => t.tag),
       owner: account.owner?.name || 'Unassigned',
     }));
-    const tags = tagsResponse.data || [];
-    const leadSources = leadSourcesResponse.data || [];
+    // Tags and lead sources return plain arrays (no { data: [...] } wrapper)
+    const tags = Array.isArray(tagsResponse) ? tagsResponse : [];
+    const leadSources = Array.isArray(leadSourcesResponse) ? leadSourcesResponse : [];
 
-    // Check for empty state
+    // Check for empty state - only show full-page empty if no filters are active
     const isEmpty = contacts.length === 0 && accounts.length === 0;
+    const hasActiveFilters = params.search || params.status || params.tagId || params.source;
 
-    if (isEmpty && !params.search) {
+    if (isEmpty && !hasActiveFilters) {
       return (
         <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
           <div className="max-w-2xl mx-auto px-6 py-12 text-center">

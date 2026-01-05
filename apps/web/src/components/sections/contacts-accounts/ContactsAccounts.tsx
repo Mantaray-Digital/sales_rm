@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import type { ContactsAccountsProps, EntityTab, ViewMode } from '@/../product/sections/contacts-accounts/types'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import type { ContactsAccountsProps, EntityTab, ViewMode } from './types'
 import {
   Search,
   Plus,
@@ -18,6 +18,7 @@ import {
   Edit,
   ChevronRight,
   Calendar,
+  Settings,
 } from 'lucide-react'
 
 export function ContactsAccounts({
@@ -48,21 +49,60 @@ export function ContactsAccounts({
   onImportCSV,
   onSearch,
   onFilterChange,
+  onManageTags,
 }: ContactsAccountsProps) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedFilterTags, setSelectedFilterTags] = useState<string[]>([])
+  const [selectedTagId, setSelectedTagId] = useState<string>('')
   const [selectedSource, setSelectedSource] = useState<string>('')
+  const [selectedStatus, setSelectedStatus] = useState<string>('')
   const [showFilters, setShowFilters] = useState(false)
   const [localSelectedIds, setLocalSelectedIds] = useState<string[]>(selectedIds)
   const [drawerTab, setDrawerTab] = useState<'overview' | 'activity' | 'edit'>('overview')
 
+  // Bulk action modal states
+  const [showTagModal, setShowTagModal] = useState(false)
+  const [showOwnerModal, setShowOwnerModal] = useState(false)
+  const [selectedTagForBulk, setSelectedTagForBulk] = useState<string>('')
+
+  // Use refs to store callbacks to avoid triggering useEffects on every render
+  const onSearchRef = useRef(onSearch);
+  const onFilterChangeRef = useRef(onFilterChange);
+  const isInitialMount = useRef(true);
+
+  // Update refs when callbacks change
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
+
+  useEffect(() => {
+    onFilterChangeRef.current = onFilterChange;
+  }, [onFilterChange]);
+
   // Call onSearch when search query changes (with debounce)
   useEffect(() => {
+    // Skip the initial mount to avoid unnecessary API call
+    if (isInitialMount.current) {
+      return;
+    }
     const timer = setTimeout(() => {
-      onSearch?.(searchQuery);
+      onSearchRef.current?.(searchQuery);
     }, 300); // 300ms debounce
     return () => clearTimeout(timer);
-  }, [searchQuery, onSearch]);
+  }, [searchQuery]);
+
+  // Call onFilterChange when filter values change
+  useEffect(() => {
+    // Skip the initial mount to avoid unnecessary API call
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    onFilterChangeRef.current?.({
+      source: selectedSource || undefined,
+      tagId: selectedTagId || undefined,
+      status: selectedStatus || undefined,
+    });
+  }, [selectedSource, selectedTagId, selectedStatus]);
 
   const isContactsTab = activeTab === 'contacts'
   const displayData = isContactsTab ? contacts : accounts
@@ -202,6 +242,16 @@ export function ContactsAccounts({
               Filters
             </button>
 
+            {onManageTags && (
+              <button
+                onClick={onManageTags}
+                className="px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              >
+                <TagIcon className="w-4 h-4" />
+                Tags
+              </button>
+            )}
+
             <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg p-1">
               <button
                 onClick={() => onViewModeChange?.('table')}
@@ -246,39 +296,67 @@ export function ContactsAccounts({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                    Tags
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {tags.slice(0, 4).map(tag => (
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      Tags
+                    </label>
+                    {onManageTags && (
                       <button
-                        key={tag.id}
-                        onClick={() => {
-                          setSelectedFilterTags(prev =>
-                            prev.includes(tag.name)
-                              ? prev.filter(t => t !== tag.name)
-                              : [...prev, tag.name]
-                          )
-                        }}
-                        className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
-                          selectedFilterTags.includes(tag.name)
-                            ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900'
-                            : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-transparent'
-                        }`}
+                        onClick={onManageTags}
+                        className="text-xs text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 flex items-center gap-1"
                       >
-                        {tag.name}
+                        <Settings className="w-3 h-3" />
+                        Manage
                       </button>
-                    ))}
+                    )}
                   </div>
+                  {tags.length === 0 ? (
+                    <div className="text-center py-3">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">No tags yet</p>
+                      {onManageTags && (
+                        <button
+                          onClick={onManageTags}
+                          className="text-xs text-orange-600 dark:text-orange-400 hover:underline"
+                        >
+                          Create your first tag
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                      {tags.map(tag => (
+                        <button
+                          key={tag.id}
+                          onClick={() => {
+                            setSelectedTagId(prev => prev === tag.id ? '' : tag.id)
+                          }}
+                          className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+                            selectedTagId === tag.id
+                              ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900'
+                              : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-transparent'
+                          }`}
+                          style={selectedTagId !== tag.id ? { borderLeft: `3px solid ${tag.color || '#888'}` } : {}}
+                        >
+                          {tag.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">
                     Status
                   </label>
-                  <select className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100">
-                    <option>All Status</option>
-                    <option>Active</option>
-                    <option>Inactive</option>
+                  <select
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100"
+                  >
+                    <option value="">All Status</option>
+                    <option value="LEAD">Lead</option>
+                    <option value="PROSPECT">Prospect</option>
+                    <option value="CLIENT">Client</option>
+                    <option value="INACTIVE">Inactive</option>
                   </select>
                 </div>
               </div>
@@ -303,13 +381,13 @@ export function ContactsAccounts({
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => onBulkTag?.(localSelectedIds, 'tag-001', activeTab)}
+                  onClick={() => setShowTagModal(true)}
                   className="px-3 py-1.5 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors"
                 >
                   Add Tags
                 </button>
                 <button
-                  onClick={() => onBulkAssignOwner?.(localSelectedIds, 'New Owner', activeTab)}
+                  onClick={() => setShowOwnerModal(true)}
                   className="px-3 py-1.5 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors"
                 >
                   Assign Owner
@@ -331,7 +409,33 @@ export function ContactsAccounts({
 
       {/* Main content */}
       <div className="max-w-[1800px] mx-auto px-6 py-6">
-        {viewMode === 'table' ? (
+        {/* Empty state when no results */}
+        {displayData.length === 0 ? (
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-12 text-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+              <Search className="w-8 h-8 text-zinc-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
+              No {isContactsTab ? 'contacts' : 'accounts'} found
+            </h3>
+            <p className="text-zinc-600 dark:text-zinc-400 mb-4">
+              Try adjusting your filters or search query
+            </p>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedTagId('');
+                setSelectedSource('');
+                setSelectedStatus('');
+                onFilterChangeRef.current?.({});
+                onSearchRef.current?.('');
+              }}
+              className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors"
+            >
+              Clear all filters
+            </button>
+          </div>
+        ) : viewMode === 'table' ? (
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
             <table className="w-full">
               <thead className="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
@@ -424,15 +528,19 @@ export function ContactsAccounts({
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-wrap gap-1">
-                            {contact.tags.slice(0, 2).map((tag, idx) => (
+                            {contact.tags?.slice(0, 2).map((tag: any) => (
                               <span
-                                key={idx}
-                                className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs rounded-full"
+                                key={tag.id}
+                                className="px-2 py-0.5 text-xs rounded-full font-medium"
+                                style={{
+                                  backgroundColor: `${tag.color}20`,
+                                  color: tag.color,
+                                }}
                               >
-                                {tag}
+                                {tag.name}
                               </span>
                             ))}
-                            {contact.tags.length > 2 && (
+                            {contact.tags?.length > 2 && (
                               <span className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-xs rounded-full">
                                 +{contact.tags.length - 2}
                               </span>
@@ -498,15 +606,19 @@ export function ContactsAccounts({
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-wrap gap-1">
-                            {account.tags.slice(0, 2).map((tag, idx) => (
+                            {account.tags?.slice(0, 2).map((tag: any) => (
                               <span
-                                key={idx}
-                                className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs rounded-full"
+                                key={tag.id}
+                                className="px-2 py-0.5 text-xs rounded-full font-medium"
+                                style={{
+                                  backgroundColor: `${tag.color}20`,
+                                  color: tag.color,
+                                }}
                               >
-                                {tag}
+                                {tag.name}
                               </span>
                             ))}
-                            {account.tags.length > 2 && (
+                            {account.tags?.length > 2 && (
                               <span className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-xs rounded-full">
                                 +{account.tags.length - 2}
                               </span>
@@ -539,11 +651,9 @@ export function ContactsAccounts({
                       <input
                         type="checkbox"
                         checked={localSelectedIds.includes(contact.id)}
-                        onChange={(e) => {
-                          e.stopPropagation()
-                          handleToggleSelect(contact.id)
-                        }}
-                        className="rounded border-zinc-300 dark:border-zinc-600"
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => handleToggleSelect(contact.id)}
+                        className="rounded border-zinc-300 dark:border-zinc-600 cursor-pointer"
                       />
                     </div>
                     <div className="mb-3">
@@ -568,12 +678,16 @@ export function ContactsAccounts({
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {contact.tags.slice(0, 3).map((tag, idx) => (
+                      {contact.tags?.slice(0, 3).map((tag: any) => (
                         <span
-                          key={idx}
-                          className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs rounded-full"
+                          key={tag.id}
+                          className="px-2 py-0.5 text-xs rounded-full font-medium"
+                          style={{
+                            backgroundColor: `${tag.color}20`,
+                            color: tag.color,
+                          }}
                         >
-                          {tag}
+                          {tag.name}
                         </span>
                       ))}
                     </div>
@@ -592,11 +706,9 @@ export function ContactsAccounts({
                       <input
                         type="checkbox"
                         checked={localSelectedIds.includes(account.id)}
-                        onChange={(e) => {
-                          e.stopPropagation()
-                          handleToggleSelect(account.id)
-                        }}
-                        className="rounded border-zinc-300 dark:border-zinc-600"
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => handleToggleSelect(account.id)}
+                        className="rounded border-zinc-300 dark:border-zinc-600 cursor-pointer"
                       />
                     </div>
                     <div className="mb-3">
@@ -609,20 +721,26 @@ export function ContactsAccounts({
                     </div>
                     <div className="space-y-2 mb-3">
                       <div className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {account.contactCount} contacts • {account.dealCount} deals
+                        {account.contactCount || 0} contacts • {account.dealCount || 0} deals
                       </div>
-                      <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5" />
-                        {account.address.split(',')[1]?.trim()}
-                      </div>
+                      {((account as any).city || account.address) && (
+                        <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
+                          <MapPin className="w-3.5 h-3.5" />
+                          {(account as any).city || (account.address ? account.address.split(',')[1]?.trim() : '')}
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {account.tags.slice(0, 3).map((tag, idx) => (
+                      {account.tags?.slice(0, 3).map((tag: any) => (
                         <span
-                          key={idx}
-                          className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs rounded-full"
+                          key={tag.id}
+                          className="px-2 py-0.5 text-xs rounded-full font-medium"
+                          style={{
+                            backgroundColor: `${tag.color}20`,
+                            color: tag.color,
+                          }}
                         >
-                          {tag}
+                          {tag.name}
                         </span>
                       ))}
                     </div>
@@ -631,6 +749,107 @@ export function ContactsAccounts({
           </div>
         )}
       </div>
+
+      {/* Bulk Tag Modal */}
+      {showTagModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setShowTagModal(false)} />
+          <div className="relative bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                Add Tags to {localSelectedIds.length} {activeTab}
+              </h3>
+              <button
+                onClick={() => setShowTagModal(false)}
+                className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+              </button>
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                Select Tag
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {tags.map(tag => (
+                  <button
+                    key={tag.id}
+                    onClick={() => setSelectedTagForBulk(tag.id)}
+                    className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
+                      selectedTagForBulk === tag.id
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                    }`}
+                    style={selectedTagForBulk === tag.id ? {} : { borderLeft: `3px solid ${tag.color || '#888'}` }}
+                  >
+                    {tag.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowTagModal(false)}
+                className="px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (selectedTagForBulk) {
+                    onBulkTag?.(localSelectedIds, selectedTagForBulk, activeTab)
+                    setShowTagModal(false)
+                    setSelectedTagForBulk('')
+                    setLocalSelectedIds([])
+                  }
+                }}
+                disabled={!selectedTagForBulk}
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+              >
+                Apply Tag
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Owner Modal */}
+      {showOwnerModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setShowOwnerModal(false)} />
+          <div className="relative bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                Assign Owner to {localSelectedIds.length} {activeTab}
+              </h3>
+              <button
+                onClick={() => setShowOwnerModal(false)}
+                className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+              </button>
+            </div>
+            <div className="mb-4">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
+                Owner assignment requires team member data. This feature will be available once the team management module is implemented.
+              </p>
+              <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg">
+                <p className="text-sm text-amber-800 dark:text-amber-400">
+                  Coming soon: Select from team members to assign ownership.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowOwnerModal(false)}
+                className="px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Side drawer */}
       {detailDrawerId && selectedEntity && (
@@ -730,11 +949,13 @@ export function ContactsAccounts({
                           {(selectedEntity as any).phone}
                         </span>
                       </div>
-                      {!isContactsTab && (
+                      {!isContactsTab && ((selectedEntity as any).city || (selectedEntity as any).address) && (
                         <div className="flex items-center gap-3">
                           <MapPin className="w-4 h-4 text-zinc-400" />
                           <span className="text-sm text-zinc-900 dark:text-zinc-100">
-                            {(selectedEntity as any).address}
+                            {(selectedEntity as any).city
+                              ? `${(selectedEntity as any).city}${(selectedEntity as any).state ? `, ${(selectedEntity as any).state}` : ''}`
+                              : (selectedEntity as any).address}
                           </span>
                         </div>
                       )}
@@ -746,12 +967,16 @@ export function ContactsAccounts({
                       Tags
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {(selectedEntity as any).tags.map((tag: string, idx: number) => (
+                      {(selectedEntity as any).tags?.map((tag: any) => (
                         <span
-                          key={idx}
-                          className="px-3 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-sm rounded-full"
+                          key={tag.id}
+                          className="px-3 py-1 text-sm rounded-full font-medium"
+                          style={{
+                            backgroundColor: `${tag.color}20`,
+                            color: tag.color,
+                          }}
                         >
-                          {tag}
+                          {tag.name}
                         </span>
                       ))}
                     </div>

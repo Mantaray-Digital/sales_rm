@@ -1,6 +1,12 @@
 import { DashboardClient } from './DashboardClient';
 import { api } from '@/lib/api-client';
 import { auth } from '@/auth';
+import type { DashboardProps } from '@/../product/sections/dashboard/types';
+
+type DashboardStats = Pick<
+  DashboardProps,
+  'pipelineMetrics' | 'performanceMetrics' | 'dealStages' | 'deals' | 'tasks' | 'activities' | 'atRiskAlerts'
+>;
 
 export default async function DashboardPage() {
   try {
@@ -13,7 +19,7 @@ export default async function DashboardPage() {
       user: session?.user?.email,
     });
 
-    const stats = await api.get('/dashboard/stats');
+    const stats = await api.get<DashboardStats>('/dashboard/stats');
 
     // Check for empty state
     const isEmpty =

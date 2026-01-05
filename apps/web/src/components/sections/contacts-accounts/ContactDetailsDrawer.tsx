@@ -22,6 +22,8 @@ import {
   FileText,
   DollarSign,
   TrendingUp,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 
 interface Contact {
@@ -76,6 +78,7 @@ interface ContactDetailsDrawerProps {
   onClose: () => void;
   onEdit: (contact: Contact) => void;
   onDelete: (id: string) => void;
+  onStatusChange?: (id: string, status: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 type TabType = 'overview' | 'activities' | 'deals';
@@ -95,6 +98,13 @@ const ACTIVITY_ICONS: Record<string, any> = {
   TASK: Clock,
 };
 
+const STATUS_OPTIONS = [
+  { value: 'LEAD', label: 'Lead' },
+  { value: 'PROSPECT', label: 'Prospect' },
+  { value: 'CLIENT', label: 'Client' },
+  { value: 'INACTIVE', label: 'Inactive' },
+];
+
 export function ContactDetailsDrawer({
   isOpen,
   contact,
@@ -103,8 +113,24 @@ export function ContactDetailsDrawer({
   onClose,
   onEdit,
   onDelete,
+  onStatusChange,
 }: ContactDetailsDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  const handleStatusChange = async (newStatus: string) => {
+    if (!contact || !onStatusChange) return;
+
+    setIsUpdatingStatus(true);
+    const result = await onStatusChange(contact.id, newStatus);
+    setIsUpdatingStatus(false);
+    setIsStatusOpen(false);
+
+    if (!result.success) {
+      console.error('Failed to update status:', result.error);
+    }
+  };
 
   if (!isOpen || !contact) return null;
 
@@ -175,14 +201,58 @@ export function ContactDetailsDrawer({
                   {contact.title}
                 </p>
               )}
-              <div className="mt-2">
-                <span
-                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              <div className="mt-2 relative">
+                <button
+                  onClick={() => setIsStatusOpen(!isStatusOpen)}
+                  disabled={isUpdatingStatus || !onStatusChange}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                     STATUS_COLORS[contact.status] || STATUS_COLORS.LEAD
-                  }`}
+                  } ${onStatusChange ? 'cursor-pointer hover:ring-2 hover:ring-offset-1 hover:ring-orange-500' : ''}`}
                 >
-                  {contact.status}
-                </span>
+                  {isUpdatingStatus ? 'Updating...' : contact.status}
+                  {onStatusChange && <ChevronDown className="w-3 h-3" />}
+                </button>
+
+                {/* Status Dropdown */}
+                {isStatusOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setIsStatusOpen(false)}
+                    />
+                    <div className="absolute top-full left-0 mt-1 w-40 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-700 py-1 z-20">
+                      {STATUS_OPTIONS.map((option) => (
+                        <button
+                          key={option.value}
+                          onClick={() => handleStatusChange(option.value)}
+                          className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-700 ${
+                            contact.status === option.value
+                              ? 'text-orange-600 dark:text-orange-400 font-medium'
+                              : 'text-zinc-700 dark:text-zinc-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={`w-2 h-2 rounded-full ${
+                                option.value === 'LEAD'
+                                  ? 'bg-blue-500'
+                                  : option.value === 'PROSPECT'
+                                    ? 'bg-amber-500'
+                                    : option.value === 'CLIENT'
+                                      ? 'bg-green-500'
+                                      : 'bg-zinc-400'
+                              }`}
+                            />
+                            {option.label}
+                          </span>
+                          {contact.status === option.value && (
+                            <Check className="w-4 h-4" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -326,7 +396,7 @@ export function ContactDetailsDrawer({
                   </h3>
 
                   <div className="flex flex-wrap gap-2">
-                    {contact.tags.map(({ tag }) => (
+                    {contact.tags.map((tag: any) => (
                       <span
                         key={tag.id}
                         className="px-3 py-1 rounded-full text-sm font-medium"

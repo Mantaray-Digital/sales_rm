@@ -7,11 +7,14 @@ export interface DealStage {
   name: string
   probability: number
   order: number
+  color?: string
+  isDefault?: boolean
 }
 
 export interface Deal {
   id: string
   title: string
+  name?: string // API field name
   value: number
   stageId: string
   probability: number
@@ -43,15 +46,39 @@ export interface Account {
   industry: string
 }
 
+export type ActivityType =
+  | 'call'
+  | 'email'
+  | 'meeting'
+  | 'note'
+  | 'CALL'
+  | 'EMAIL'
+  | 'MEETING'
+  | 'NOTE'
+  | 'STAGE_CHANGE'
+  | 'VALUE_CHANGE'
+  | 'DEAL_WON'
+  | 'DEAL_LOST'
+  | 'DEAL_CREATED'
+  | 'STATUS_CHANGE'
+
 export interface Activity {
   id: string
-  type: 'call' | 'email' | 'meeting' | 'note'
-  title: string
+  type: ActivityType
+  title?: string
+  subject?: string
   description: string
-  timestamp: string
+  timestamp?: string
+  occurredAt?: string
+  createdAt?: string
   duration?: number
-  outcome?: 'positive' | 'neutral' | 'negative'
-  dealId: string
+  outcome?: 'positive' | 'neutral' | 'negative' | 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'
+  dealId?: string
+  user?: {
+    id: string
+    name: string
+    avatarUrl?: string
+  }
 }
 
 export interface Task {
@@ -69,6 +96,12 @@ export interface Tag {
   id: string
   name: string
   color: string
+}
+
+export interface Reason {
+  id: string
+  name: string
+  category?: string
 }
 
 export interface PipelineMetrics {
@@ -118,6 +151,8 @@ export interface PipelineDealsProps {
   onDeleteDeal?: (id: string) => void
   /** Called when user moves a deal to a different stage */
   onMoveDeal?: (dealId: string, newStageId: string) => void
+  /** Called when user wants to close a deal (won/lost) */
+  onCloseDeal?: (dealId: string) => void
   /** Called when user performs bulk delete on selected deals */
   onBulkDelete?: (ids: string[]) => void
   /** Called when user performs bulk tag assignment on selected deals */
@@ -128,4 +163,10 @@ export interface PipelineDealsProps {
   onCompleteTask?: (taskId: string) => void
   /** Called when user logs a new activity */
   onLogActivity?: (dealId: string) => void
+  /** Whether user is admin (can manage stages) */
+  isAdmin?: boolean
+  /** Called when admin wants to manage pipeline stages */
+  onManageStages?: () => void
+  /** Called when admin wants to manage deal reasons */
+  onManageReasons?: () => void
 }

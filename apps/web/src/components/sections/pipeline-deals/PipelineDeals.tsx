@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import type { PipelineDealsProps, Deal } from '@/../product/sections/pipeline-deals/types'
+'use client';
+
+import { useState, useEffect } from 'react'
+import type { PipelineDealsProps, Deal } from './types'
 import {
   Search,
   Filter,
@@ -16,7 +18,13 @@ import {
   MessageSquare,
   X,
   Trash2,
-  Tag as TagIcon
+  Tag as TagIcon,
+  Settings,
+  Trophy,
+  XCircle,
+  ArrowRight,
+  DollarSign,
+  PlusCircle
 } from 'lucide-react'
 
 // Typography: Space Grotesk (heading & body), JetBrains Mono (mono)
@@ -25,6 +33,7 @@ import {
 export function PipelineDeals({
   dealStages,
   deals,
+  closedDeals = [],
   contacts,
   accounts,
   activities,
@@ -39,23 +48,68 @@ export function PipelineDeals({
   onEditDeal,
   onDeleteDeal,
   onMoveDeal,
+  onCloseDeal,
   onBulkDelete,
   onBulkTag,
   onBulkAssignOwner,
   onCompleteTask,
-  onLogActivity
-}: PipelineDealsProps) {
+  onLogActivity,
+  isAdmin = false,
+  onManageStages,
+  onManageReasons
+}: PipelineDealsProps & { closedDeals?: any[] }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [draggedDeal, setDraggedDeal] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'edit'>('overview')
+  const [pipelineView, setPipelineView] = useState<'active' | 'won' | 'lost'>('active')
 
-  // Get deals by stage
+  // Edit form state
+  const [editTitle, setEditTitle] = useState('')
+  const [editValue, setEditValue] = useState(0)
+  const [editExpectedCloseDate, setEditExpectedCloseDate] = useState('')
+
+  // Initialize edit form when deal changes
+  useEffect(() => {
+    if (detailDrawerId) {
+      const deal = deals.find(d => d.id === detailDrawerId) || closedDeals.find(d => d.id === detailDrawerId)
+      if (deal) {
+        setEditTitle(deal.title || '')
+        setEditValue(deal.value || 0)
+        setEditExpectedCloseDate(deal.expectedCloseDate?.split('T')[0] || '')
+      }
+    }
+    // Reset to overview tab when drawer opens
+    setActiveTab('overview')
+  }, [detailDrawerId, deals, closedDeals])
+
+  // Filter deals by search query
+  const filteredDeals = searchQuery
+    ? deals.filter(deal =>
+        deal.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        deal.contactName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        deal.accountName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        deal.owner?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : deals
+
+  // Filter closed deals by status and search
+  const wonDeals = closedDeals.filter(d => d.status === 'WON')
+  const lostDeals = closedDeals.filter(d => d.status === 'LOST')
+
+  const filteredClosedDeals = (pipelineView === 'won' ? wonDeals : lostDeals).filter(deal =>
+    !searchQuery ||
+    deal.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    deal.contactName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    deal.accountName?.toLowerCase().includes(searchQuery.toLowerCase())
+  )
+
+  // Get deals by stage (from filtered deals)
   const getDealsByStage = (stageId: string) => {
-    return deals.filter(deal => deal.stageId === stageId)
+    return filteredDeals.filter(deal => deal.stageId === stageId)
   }
 
-  // Calculate stage metrics
+  // Calculate stage metrics (from filtered deals)
   const getStageMetrics = (stageId: string) => {
     const stageDeals = getDealsByStage(stageId)
     return {
@@ -64,8 +118,10 @@ export function PipelineDeals({
     }
   }
 
-  // Get detail drawer deal
-  const detailDeal = detailDrawerId ? deals.find(d => d.id === detailDrawerId) : null
+  // Get detail drawer deal (search in both active and closed deals)
+  const detailDeal = detailDrawerId
+    ? deals.find(d => d.id === detailDrawerId) || closedDeals.find(d => d.id === detailDrawerId)
+    : null
   const detailActivities = detailDrawerId ? activities.filter(a => a.dealId === detailDrawerId) : []
   const detailTasks = detailDrawerId ? tasks.filter(t => t.dealId === detailDrawerId) : []
 
@@ -110,7 +166,7 @@ export function PipelineDeals({
       <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
         <div className="p-6">
           {/* Title and Actions */}
-          <div className="flex items-start justify-between mb-6">
+          <div className="flex items-start justify-between mb-4">
             <div>
               <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
                 Pipeline & Deals
@@ -119,12 +175,79 @@ export function PipelineDeals({
                 Manage your sales opportunities through the pipeline
               </p>
             </div>
+            <div className="flex items-center gap-2">
+              {isAdmin && onManageReasons && (
+                <button
+                  onClick={onManageReasons}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg font-medium transition-colors"
+                  title="Manage Won/Lost Reasons"
+                >
+                  <TagIcon className="w-4 h-4" />
+                  Reasons
+                </button>
+              )}
+              {isAdmin && onManageStages && (
+                <button
+                  onClick={onManageStages}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg font-medium transition-colors"
+                  title="Manage Pipeline Stages"
+                >
+                  <Settings className="w-4 h-4" />
+                  Stages
+                </button>
+              )}
+              <button
+                onClick={onCreateDeal}
+                className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Add Deal
+              </button>
+            </div>
+          </div>
+
+          {/* View Tabs */}
+          <div className="flex gap-1 mb-6 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg w-fit">
             <button
-              onClick={onCreateDeal}
-              className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+              onClick={() => setPipelineView('active')}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                pipelineView === 'active'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+              }`}
             >
-              <Plus className="w-4 h-4" />
-              Add Deal
+              Active Pipeline
+              <span className="ml-2 px-1.5 py-0.5 text-xs rounded bg-zinc-200 dark:bg-zinc-700">
+                {deals.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setPipelineView('won')}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1 ${
+                pipelineView === 'won'
+                  ? 'bg-white dark:bg-zinc-900 text-green-600 dark:text-green-400 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              Won
+              <span className="ml-1 px-1.5 py-0.5 text-xs rounded bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300">
+                {wonDeals.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setPipelineView('lost')}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1 ${
+                pipelineView === 'lost'
+                  ? 'bg-white dark:bg-zinc-900 text-red-600 dark:text-red-400 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+              }`}
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              Lost
+              <span className="ml-1 px-1.5 py-0.5 text-xs rounded bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300">
+                {lostDeals.length}
+              </span>
             </button>
           </div>
 
@@ -206,7 +329,8 @@ export function PipelineDeals({
         </div>
       </div>
 
-      {/* Kanban Board */}
+      {/* Kanban Board - Active Pipeline View */}
+      {pipelineView === 'active' && (
       <div className="p-6 overflow-x-auto">
         <div className="flex gap-4 min-w-max pb-4">
           {dealStages.map((stage) => {
@@ -331,6 +455,96 @@ export function PipelineDeals({
           })}
         </div>
       </div>
+      )}
+
+      {/* Closed Deals List View - Won/Lost */}
+      {(pipelineView === 'won' || pipelineView === 'lost') && (
+        <div className="p-6">
+          {filteredClosedDeals.length > 0 ? (
+            <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Deal</th>
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Value</th>
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Contact</th>
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Account</th>
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Closed Date</th>
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Reason</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                  {filteredClosedDeals.map((deal) => (
+                    <tr
+                      key={deal.id}
+                      onClick={() => onViewDeal?.(deal.id)}
+                      className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition-colors"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            pipelineView === 'won'
+                              ? 'bg-green-100 dark:bg-green-950/30'
+                              : 'bg-red-100 dark:bg-red-950/30'
+                          }`}>
+                            {pipelineView === 'won' ? (
+                              <Trophy className="w-4 h-4 text-green-600 dark:text-green-400" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
+                            )}
+                          </div>
+                          <span className="font-medium text-zinc-900 dark:text-zinc-50">{deal.title}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-50">
+                          {formatCurrency(deal.value)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-zinc-600 dark:text-zinc-400">{deal.contactName}</td>
+                      <td className="px-6 py-4 text-zinc-600 dark:text-zinc-400">{deal.accountName}</td>
+                      <td className="px-6 py-4 text-zinc-600 dark:text-zinc-400">
+                        {deal.actualCloseDate ? formatDate(deal.actualCloseDate) : '-'}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2 py-1 text-xs font-medium rounded ${
+                          pipelineView === 'won'
+                            ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300'
+                            : 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300'
+                        }`}>
+                          {deal.wonReason || deal.lostReason || 'No reason'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-16">
+              <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
+                pipelineView === 'won'
+                  ? 'bg-green-100 dark:bg-green-950/30'
+                  : 'bg-red-100 dark:bg-red-950/30'
+              }`}>
+                {pipelineView === 'won' ? (
+                  <Trophy className="w-8 h-8 text-green-600 dark:text-green-400" />
+                ) : (
+                  <XCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
+                )}
+              </div>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 mb-2">
+                No {pipelineView === 'won' ? 'won' : 'lost'} deals yet
+              </h3>
+              <p className="text-zinc-600 dark:text-zinc-400">
+                {pipelineView === 'won'
+                  ? 'Deals marked as won will appear here'
+                  : 'Deals marked as lost will appear here'}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Side Drawer */}
       {detailDeal && (
@@ -473,13 +687,13 @@ export function PipelineDeals({
                   </div>
 
                   {/* Tags */}
-                  {detailDeal.tags.length > 0 && (
+                  {detailDeal.tags && detailDeal.tags.length > 0 && (
                     <div>
                       <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-2">
                         Tags
                       </label>
                       <div className="flex flex-wrap gap-2">
-                        {detailDeal.tags.map((tagName) => {
+                        {detailDeal.tags.map((tagName: string) => {
                           const tag = tags.find(t => t.name === tagName)
                           return (
                             <span
@@ -503,6 +717,17 @@ export function PipelineDeals({
                       <p className="text-orange-800 dark:text-orange-200">{detailDeal.nextActivity}</p>
                     </div>
                   )}
+
+                  {/* Close Deal Action */}
+                  <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                    <button
+                      onClick={() => onCloseDeal?.(detailDeal.id)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Close Deal
+                    </button>
+                  </div>
 
                   {/* Tasks */}
                   {detailTasks.length > 0 && (
@@ -543,43 +768,101 @@ export function PipelineDeals({
                 <div className="space-y-4">
                   {detailActivities.length > 0 ? (
                     detailActivities.map((activity) => {
-                      const Icon =
-                        activity.type === 'call'
-                          ? Phone
-                          : activity.type === 'email'
-                          ? Mail
-                          : activity.type === 'meeting'
-                          ? User
-                          : MessageSquare
+                      // Determine icon and colors based on activity type
+                      const activityType = activity.type?.toUpperCase() || activity.type
+                      let Icon = MessageSquare
+                      let bgColor = 'bg-zinc-100 dark:bg-zinc-800'
+                      let iconColor = 'text-zinc-600 dark:text-zinc-400'
+
+                      switch (activityType) {
+                        case 'CALL':
+                        case 'call':
+                          Icon = Phone
+                          bgColor = 'bg-blue-100 dark:bg-blue-950/30'
+                          iconColor = 'text-blue-600 dark:text-blue-400'
+                          break
+                        case 'EMAIL':
+                        case 'email':
+                          Icon = Mail
+                          bgColor = 'bg-purple-100 dark:bg-purple-950/30'
+                          iconColor = 'text-purple-600 dark:text-purple-400'
+                          break
+                        case 'MEETING':
+                        case 'meeting':
+                          Icon = User
+                          bgColor = 'bg-amber-100 dark:bg-amber-950/30'
+                          iconColor = 'text-amber-600 dark:text-amber-400'
+                          break
+                        case 'STAGE_CHANGE':
+                          Icon = ArrowRight
+                          bgColor = 'bg-orange-100 dark:bg-orange-950/30'
+                          iconColor = 'text-orange-600 dark:text-orange-400'
+                          break
+                        case 'VALUE_CHANGE':
+                          Icon = DollarSign
+                          bgColor = 'bg-emerald-100 dark:bg-emerald-950/30'
+                          iconColor = 'text-emerald-600 dark:text-emerald-400'
+                          break
+                        case 'DEAL_WON':
+                          Icon = Trophy
+                          bgColor = 'bg-green-100 dark:bg-green-950/30'
+                          iconColor = 'text-green-600 dark:text-green-400'
+                          break
+                        case 'DEAL_LOST':
+                          Icon = XCircle
+                          bgColor = 'bg-red-100 dark:bg-red-950/30'
+                          iconColor = 'text-red-600 dark:text-red-400'
+                          break
+                        case 'DEAL_CREATED':
+                          Icon = PlusCircle
+                          bgColor = 'bg-blue-100 dark:bg-blue-950/30'
+                          iconColor = 'text-blue-600 dark:text-blue-400'
+                          break
+                        default:
+                          Icon = MessageSquare
+                          bgColor = 'bg-zinc-100 dark:bg-zinc-800'
+                          iconColor = 'text-zinc-600 dark:text-zinc-400'
+                      }
+
+                      const timestamp = activity.occurredAt || activity.timestamp || activity.createdAt
+                      const title = activity.subject || activity.title || activityType.replace(/_/g, ' ')
+                      const outcome = activity.outcome?.toLowerCase()
 
                       return (
                         <div key={activity.id} className="flex gap-4">
                           <div className="flex-shrink-0">
-                            <div className="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-950/30 flex items-center justify-center">
-                              <Icon className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                            <div className={`w-10 h-10 rounded-full ${bgColor} flex items-center justify-center`}>
+                              <Icon className={`w-5 h-5 ${iconColor}`} />
                             </div>
                           </div>
                           <div className="flex-1 pb-4 border-b border-zinc-200 dark:border-zinc-800 last:border-0">
-                            <div className="font-medium text-zinc-900 dark:text-zinc-50 mb-1">
-                              {activity.title}
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-medium text-zinc-900 dark:text-zinc-50">
+                                {title}
+                              </span>
+                              {activity.user && (
+                                <span className="text-xs text-zinc-500">
+                                  by {activity.user.name}
+                                </span>
+                              )}
                             </div>
                             <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
                               {activity.description}
                             </p>
                             <div className="flex items-center gap-3 text-xs text-zinc-500">
-                              <span>{formatDate(activity.timestamp)}</span>
+                              {timestamp && <span>{formatDate(timestamp)}</span>}
                               {activity.duration && <span>• {activity.duration} min</span>}
-                              {activity.outcome && (
+                              {outcome && (
                                 <span
                                   className={`px-2 py-0.5 rounded-full ${
-                                    activity.outcome === 'positive'
+                                    outcome === 'positive'
                                       ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300'
-                                      : activity.outcome === 'negative'
+                                      : outcome === 'negative'
                                       ? 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300'
                                       : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
                                   }`}
                                 >
-                                  {activity.outcome}
+                                  {outcome}
                                 </span>
                               )}
                             </div>
@@ -604,7 +887,8 @@ export function PipelineDeals({
                     </label>
                     <input
                       type="text"
-                      defaultValue={detailDeal.title}
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
                       className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
@@ -615,7 +899,8 @@ export function PipelineDeals({
                     </label>
                     <input
                       type="number"
-                      defaultValue={detailDeal.value}
+                      value={editValue}
+                      onChange={(e) => setEditValue(Number(e.target.value))}
                       className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
@@ -626,14 +911,19 @@ export function PipelineDeals({
                     </label>
                     <input
                       type="date"
-                      defaultValue={detailDeal.expectedCloseDate}
+                      value={editExpectedCloseDate}
+                      onChange={(e) => setEditExpectedCloseDate(e.target.value)}
                       className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
 
                   <div className="flex gap-3 pt-4">
                     <button
-                      onClick={() => onEditDeal?.(detailDeal.id, {})}
+                      onClick={() => onEditDeal?.(detailDeal.id, {
+                        name: editTitle,
+                        value: editValue,
+                        expectedCloseDate: editExpectedCloseDate,
+                      })}
                       className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
                     >
                       Save Changes

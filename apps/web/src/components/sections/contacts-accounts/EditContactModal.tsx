@@ -75,8 +75,8 @@ export function EditContactModal({
         linkedinUrl: contact.linkedinUrl || '',
         twitterUrl: contact.twitterUrl || '',
       });
-      // Extract tag IDs from contact
-      const tagIds = contact.tags?.map(t => t.tag.id) || [];
+      // Extract tag IDs from contact (tags are now flat {id, name, color} objects)
+      const tagIds = contact.tags?.map((t: any) => t.id) || [];
       setSelectedTags(tagIds);
     }
   }, [contact]);

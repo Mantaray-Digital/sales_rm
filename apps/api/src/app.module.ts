@@ -7,6 +7,9 @@ import { AuthModule } from './auth/auth.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ContactsModule } from './contacts/contacts.module';
 import { AccountsModule } from './accounts/accounts.module';
+import { TagsModule } from './tags/tags.module';
+import { DealsModule } from './deals/deals.module';
+import { ActivitiesModule } from './activities/activities.module';
 
 @Module({
   imports: [
@@ -18,6 +21,9 @@ import { AccountsModule } from './accounts/accounts.module';
     DashboardModule,
     ContactsModule,
     AccountsModule,
+    TagsModule,
+    DealsModule,
+    ActivitiesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

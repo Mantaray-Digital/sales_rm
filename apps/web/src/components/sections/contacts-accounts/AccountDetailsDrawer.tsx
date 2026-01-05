@@ -359,7 +359,7 @@ export function AccountDetailsDrawer({
                   </h3>
 
                   <div className="flex flex-wrap gap-2">
-                    {account.tags.map(({ tag }) => (
+                    {account.tags.map((tag: any) => (
                       <span
                         key={tag.id}
                         className="px-3 py-1 rounded-full text-sm font-medium"

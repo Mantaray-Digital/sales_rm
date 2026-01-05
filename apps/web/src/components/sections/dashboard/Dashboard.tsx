@@ -306,7 +306,7 @@ export function Dashboard({
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {pipelineMetrics.dealsByStage.map((stage, index) => (
-                <div key={stage.stage} className="relative">
+                <div key={`stage-${index}-${stage.stage}`} className="relative">
                   <div className="mb-2">
                     <div className="text-sm text-zinc-600 dark:text-zinc-400 mb-1">
                       {stage.stage}
