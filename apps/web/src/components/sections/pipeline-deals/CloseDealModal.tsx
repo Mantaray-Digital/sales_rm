@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Calendar,
   DollarSign,
+  Check,
 } from 'lucide-react';
 
 interface Deal {
@@ -218,8 +219,9 @@ export function CloseDealModal({
                 />
               </div>
               {value !== deal?.value && (
-                <p className="mt-1 text-sm text-orange-600 dark:text-orange-400">
-                  Changed from {formatCurrency(deal?.value || 0)}
+                <p className="mt-2 text-sm text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" />
+                  Updated from {formatCurrency(deal?.value || 0)}
                 </p>
               )}
             </div>
