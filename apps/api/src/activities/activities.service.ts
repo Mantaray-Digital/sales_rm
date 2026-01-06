@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityType, Outcome } from '@prisma/client';
 
@@ -12,6 +12,20 @@ interface LogActivityParams {
   contactId?: string;
   accountId?: string;
   outcome?: Outcome;
+}
+
+interface CreateActivityParams {
+  organizationId: string;
+  userId: string;
+  type: ActivityType;
+  subject: string;
+  description?: string;
+  outcome?: Outcome;
+  duration?: number;
+  occurredAt?: Date;
+  dealId?: string;
+  contactId?: string;
+  accountId?: string;
 }
 
 @Injectable()
@@ -34,6 +48,33 @@ export class ActivitiesService {
         accountId: params.accountId,
         outcome: params.outcome,
         occurredAt: new Date(),
+      },
+    });
+  }
+
+  /**
+   * Create a user-initiated activity
+   */
+  async create(params: CreateActivityParams) {
+    return this.prisma.activity.create({
+      data: {
+        organizationId: params.organizationId,
+        userId: params.userId,
+        type: params.type,
+        subject: params.subject,
+        description: params.description || '',
+        outcome: params.outcome,
+        duration: params.duration,
+        occurredAt: params.occurredAt || new Date(),
+        dealId: params.dealId,
+        contactId: params.contactId,
+        accountId: params.accountId,
+      },
+      include: {
+        user: { select: { id: true, name: true, avatarUrl: true } },
+        deal: { select: { id: true, name: true } },
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
       },
     });
   }

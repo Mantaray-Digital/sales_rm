@@ -1,13 +1,74 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { IsString, IsOptional, IsEnum, IsNumber, IsDateString } from 'class-validator';
+import { ActivityType, Outcome } from '@prisma/client';
 import { ActivitiesService } from './activities.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 
+class CreateActivityDto {
+  @IsEnum(['CALL', 'EMAIL', 'MEETING', 'NOTE'])
+  type: 'CALL' | 'EMAIL' | 'MEETING' | 'NOTE';
+
+  @IsString()
+  subject: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsEnum(['POSITIVE', 'NEUTRAL', 'NEGATIVE'])
+  outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+
+  @IsOptional()
+  @IsNumber()
+  duration?: number;
+
+  @IsOptional()
+  @IsDateString()
+  occurredAt?: string;
+
+  @IsOptional()
+  @IsString()
+  dealId?: string;
+
+  @IsOptional()
+  @IsString()
+  contactId?: string;
+
+  @IsOptional()
+  @IsString()
+  accountId?: string;
+}
+
 @Controller('activities')
 @UseGuards(JwtAuthGuard)
 export class ActivitiesController {
   constructor(private readonly activitiesService: ActivitiesService) {}
+
+  /**
+   * Create a new activity
+   */
+  @Post()
+  async createActivity(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CreateActivityDto,
+  ) {
+    return this.activitiesService.create({
+      organizationId: user.organizationId,
+      userId: user.sub,
+      type: dto.type as ActivityType,
+      subject: dto.subject,
+      description: dto.description,
+      outcome: dto.outcome as Outcome | undefined,
+      duration: dto.duration,
+      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+      dealId: dto.dealId,
+      contactId: dto.contactId,
+      accountId: dto.accountId,
+    });
+  }
 
   /**
    * Get recent activities for the organization
