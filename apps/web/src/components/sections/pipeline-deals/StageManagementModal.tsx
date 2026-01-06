@@ -71,10 +71,71 @@ export function StageManagementModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   useEffect(() => {
     setLocalStages([...stages].sort((a, b) => a.order - b.order));
   }, [stages]);
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (draggedId && draggedId !== id) {
+      setDragOverId(id);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverId(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+
+    const draggedIndex = localStages.findIndex((s) => s.id === draggedId);
+    const targetIndex = localStages.findIndex((s) => s.id === targetId);
+
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    // Reorder locally first for immediate feedback
+    const newStages = [...localStages];
+    const [removed] = newStages.splice(draggedIndex, 1);
+    newStages.splice(targetIndex, 0, removed);
+
+    // Update order values
+    const reordered = newStages.map((stage, index) => ({
+      ...stage,
+      order: index,
+    }));
+
+    setLocalStages(reordered);
+    setDraggedId(null);
+    setDragOverId(null);
+
+    // Save the new order to backend
+    try {
+      await onUpdateStage(draggedId, { order: targetIndex });
+    } catch (err: any) {
+      setError(err.message || 'Failed to reorder stages');
+      // Revert on error
+      setLocalStages([...stages].sort((a, b) => a.order - b.order));
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDraggedId(null);
+    setDragOverId(null);
+  };
 
   const handleCreateStage = async () => {
     if (!newStage.name.trim()) {
@@ -210,13 +271,23 @@ export function StageManagementModal({
             {localStages.map((stage) => (
               <div
                 key={stage.id}
-                className={`flex items-center gap-3 p-3 rounded-lg border ${
-                  stage.isDefault
+                draggable
+                onDragStart={(e) => handleDragStart(e, stage.id)}
+                onDragOver={(e) => handleDragOver(e, stage.id)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, stage.id)}
+                onDragEnd={handleDragEnd}
+                className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                  draggedId === stage.id
+                    ? 'opacity-50 scale-95'
+                    : dragOverId === stage.id
+                    ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20'
+                    : stage.isDefault
                     ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800'
                     : 'bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700'
                 }`}
               >
-                <GripVertical className="w-4 h-4 text-zinc-400 cursor-grab" />
+                <GripVertical className="w-4 h-4 text-zinc-400 cursor-grab active:cursor-grabbing" />
 
                 {/* Default star */}
                 <button

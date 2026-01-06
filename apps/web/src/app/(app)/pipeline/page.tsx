@@ -54,6 +54,7 @@ export default async function PipelinePage() {
             id: deal.id,
             title: deal.name,
             value: Number(deal.value) || 0,
+            status: 'OPEN', // Active pipeline deals are always OPEN
             stageId: deal.stageId,
             probability: deal.probability || 0,
             weightedValue: Number(deal.weightedValue) || 0,

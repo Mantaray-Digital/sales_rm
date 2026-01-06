@@ -64,6 +64,8 @@ export function PipelineDeals({
   const [draggedDeal, setDraggedDeal] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'edit'>('overview')
   const [pipelineView, setPipelineView] = useState<'active' | 'won' | 'lost'>('active')
+  const [reopenStageId, setReopenStageId] = useState<string | null>(null)
+  const [showReopenDialog, setShowReopenDialog] = useState(false)
 
   // Edit form state
   const [editTitle, setEditTitle] = useState('')
@@ -1030,16 +1032,71 @@ export function PipelineDeals({
 
                       {/* Reopen Deal Section */}
                       <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 mt-6">
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-3">
-                          Want to reactivate this deal? It will be placed back in your pipeline.
-                        </p>
-                        <button
-                          onClick={() => onReopenDeal?.(detailDeal.id)}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors"
-                        >
-                          <ArrowRight className="w-4 h-4" />
-                          Reopen Deal
-                        </button>
+                        {showReopenDialog ? (
+                          <div className="space-y-4">
+                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                              Select the stage to reopen this deal to:
+                            </p>
+                            <div className="space-y-2">
+                              {dealStages.map((stage) => (
+                                <button
+                                  key={stage.id}
+                                  onClick={() => setReopenStageId(stage.id)}
+                                  className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all ${
+                                    reopenStageId === stage.id
+                                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
+                                      : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
+                                  }`}
+                                >
+                                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                    {stage.name}
+                                  </span>
+                                  <span className="text-sm text-zinc-500">
+                                    {stage.probability}%
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => {
+                                  setShowReopenDialog(false)
+                                  setReopenStageId(null)
+                                }}
+                                className="flex-1 px-4 py-2.5 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg font-medium transition-colors"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (reopenStageId) {
+                                    onReopenDeal?.(detailDeal.id, reopenStageId)
+                                    setShowReopenDialog(false)
+                                    setReopenStageId(null)
+                                  }
+                                }}
+                                disabled={!reopenStageId}
+                                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors"
+                              >
+                                <ArrowRight className="w-4 h-4" />
+                                Reopen Deal
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-3">
+                              Want to reactivate this deal? It will be placed back in your pipeline.
+                            </p>
+                            <button
+                              onClick={() => setShowReopenDialog(true)}
+                              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors"
+                            >
+                              <ArrowRight className="w-4 h-4" />
+                              Reopen Deal
+                            </button>
+                          </>
+                        )}
                       </div>
                     </>
                   ) : (
