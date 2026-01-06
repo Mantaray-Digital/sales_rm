@@ -26,12 +26,18 @@ interface Deal {
   name: string;
 }
 
+interface Contact {
+  id: string;
+  name: string;
+}
+
 interface ActivitiesClientProps {
   initialActivities: Activity[];
   deals: Deal[];
+  contacts: Contact[];
 }
 
-export function ActivitiesClient({ initialActivities, deals }: ActivitiesClientProps) {
+export function ActivitiesClient({ initialActivities, deals, contacts }: ActivitiesClientProps) {
   const router = useRouter();
   const [activities, setActivities] = useState(initialActivities);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
@@ -205,10 +211,18 @@ export function ActivitiesClient({ initialActivities, deals }: ActivitiesClientP
                           {activity.description}
                         </p>
                       )}
-                      <div className="flex items-center gap-3 text-xs text-zinc-500">
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
                         <span>{activity.user.name}</span>
                         <span>{formatDate(activity.occurredAt)}</span>
                         {activity.duration && <span>{activity.duration}m</span>}
+                        {activity.contact && (
+                          <button
+                            onClick={() => router.push(`/contacts?contact=${activity.contact!.id}`)}
+                            className="text-orange-600 hover:underline"
+                          >
+                            {activity.contact.name}
+                          </button>
+                        )}
                         {activity.deal && (
                           <button
                             onClick={() => router.push(`/pipeline?deal=${activity.deal!.id}`)}
@@ -240,6 +254,7 @@ export function ActivitiesClient({ initialActivities, deals }: ActivitiesClientP
         onClose={() => setIsLogModalOpen(false)}
         onSubmit={handleLogActivity}
         deals={deals}
+        contacts={contacts}
       />
     </div>
   );

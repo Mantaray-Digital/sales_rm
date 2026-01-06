@@ -3,9 +3,10 @@ import { getActivities } from './actions';
 import { api } from '@/lib/api-client';
 
 export default async function ActivitiesPage() {
-  const [activitiesResult, dealsResponse] = await Promise.all([
+  const [activitiesResult, dealsResponse, contactsResponse] = await Promise.all([
     getActivities({ limit: 50 }),
     api.get<any[]>('/deals/pipeline').catch(() => []),
+    api.get<{ data: any[] }>('/contacts').catch(() => ({ data: [] })),
   ]);
 
   // Extract deals from pipeline response
@@ -19,10 +20,18 @@ export default async function ActivitiesPage() {
     }
   });
 
+  // Extract contacts
+  const contactsData = contactsResponse?.data || [];
+  const contacts: { id: string; name: string }[] = contactsData.map((c: any) => ({
+    id: c.id,
+    name: c.name,
+  }));
+
   return (
     <ActivitiesClient
       initialActivities={activitiesResult.success ? activitiesResult.data || [] : []}
       deals={deals}
+      contacts={contacts}
     />
   );
 }

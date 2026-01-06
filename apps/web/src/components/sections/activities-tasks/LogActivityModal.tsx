@@ -134,6 +134,7 @@ export function LogActivityModal({
 
   const selectedType = ACTIVITY_TYPES.find((t) => t.type === type);
   const showDuration = type === 'CALL' || type === 'MEETING';
+  const showContact = type === 'CALL' || type === 'EMAIL' || type === 'MEETING';
 
   if (!isOpen) return null;
 
@@ -274,6 +275,39 @@ export function LogActivityModal({
                   className="w-24 px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
                 <span className="text-sm text-zinc-600 dark:text-zinc-400">minutes</span>
+              </div>
+            </div>
+          )}
+
+          {/* Contact (for Call/Email/Meeting) */}
+          {showContact && !preselectedContact && contacts.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                With Contact
+              </label>
+              <select
+                value={contactId}
+                onChange={(e) => setContactId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              >
+                <option value="">Select a contact...</option>
+                {contacts.map((contact) => (
+                  <option key={contact.id} value={contact.id}>
+                    {contact.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Preselected Contact Display */}
+          {showContact && preselectedContact && (
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                With Contact
+              </label>
+              <div className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100">
+                {preselectedContact.name}
               </div>
             </div>
           )}
