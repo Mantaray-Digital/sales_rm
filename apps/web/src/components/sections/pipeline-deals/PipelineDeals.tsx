@@ -26,6 +26,7 @@ import {
   DollarSign,
   PlusCircle
 } from 'lucide-react'
+import { LogActivityModal } from '@/components/sections/activities-tasks/LogActivityModal'
 
 // Typography: Space Grotesk (heading & body), JetBrains Mono (mono)
 // Colors: orange (primary), amber (secondary), zinc (neutral)
@@ -66,6 +67,7 @@ export function PipelineDeals({
   const [pipelineView, setPipelineView] = useState<'active' | 'won' | 'lost'>('active')
   const [reopenStageId, setReopenStageId] = useState<string | null>(null)
   const [showReopenDialog, setShowReopenDialog] = useState(false)
+  const [isLogActivityOpen, setIsLogActivityOpen] = useState(false)
 
   // Edit form state
   const [editTitle, setEditTitle] = useState('')
@@ -829,6 +831,17 @@ export function PipelineDeals({
               {/* Activity History Tab */}
               {activeTab === 'activity' && (
                 <div className="space-y-4">
+                  {/* Log Activity Button */}
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="font-medium text-zinc-900 dark:text-zinc-100">Activity History</h4>
+                    <button
+                      onClick={() => setIsLogActivityOpen(true)}
+                      className="flex items-center gap-1 text-sm text-orange-600 hover:text-orange-700"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Log Activity
+                    </button>
+                  </div>
                   {detailActivities.length > 0 ? (
                     detailActivities.map((activity) => {
                       // Determine icon and colors based on activity type
@@ -1163,6 +1176,21 @@ export function PipelineDeals({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Log Activity Modal */}
+      {detailDeal && (
+        <LogActivityModal
+          isOpen={isLogActivityOpen}
+          onClose={() => setIsLogActivityOpen(false)}
+          onSubmit={async (data) => {
+            if (onLogActivity) {
+              return onLogActivity({ ...data, dealId: detailDeal.id });
+            }
+            return { success: false, error: 'Not implemented' };
+          }}
+          preselectedDeal={{ id: detailDeal.id, name: detailDeal.title }}
+        />
       )}
     </div>
   )

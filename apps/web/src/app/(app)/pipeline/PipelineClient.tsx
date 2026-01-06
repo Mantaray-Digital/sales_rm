@@ -28,6 +28,7 @@ import {
   deleteLostReason,
   getActivitiesForDeal,
 } from './actions';
+import { createActivity } from '../activities/actions';
 
 interface Reason {
   id: string;
@@ -181,9 +182,25 @@ export function PipelineClient(props: PipelineClientProps) {
     console.log('Complete task:', taskId);
   };
 
-  const handleLogActivity = (dealId: string) => {
-    // TODO: Implement activity logging
-    console.log('Log activity:', dealId);
+  const handleLogActivity = async (data: {
+    type: 'CALL' | 'EMAIL' | 'MEETING' | 'NOTE';
+    subject: string;
+    description?: string;
+    outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    duration?: number;
+    occurredAt?: string;
+    dealId?: string;
+    contactId?: string;
+  }) => {
+    const result = await createActivity(data);
+    if (result.success && selectedDealId) {
+      // Refresh activities for the deal
+      const activitiesResult = await getActivitiesForDeal(selectedDealId);
+      if (activitiesResult.success && activitiesResult.data) {
+        setDealActivities(activitiesResult.data);
+      }
+    }
+    return result;
   };
 
   const handleOpenCloseDeal = (id: string) => {

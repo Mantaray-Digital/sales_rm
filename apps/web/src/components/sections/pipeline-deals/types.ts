@@ -163,7 +163,16 @@ export interface PipelineDealsProps {
   /** Called when user completes a task */
   onCompleteTask?: (taskId: string) => void
   /** Called when user logs a new activity */
-  onLogActivity?: (dealId: string) => void
+  onLogActivity?: (data: {
+    type: 'CALL' | 'EMAIL' | 'MEETING' | 'NOTE';
+    subject: string;
+    description?: string;
+    outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    duration?: number;
+    occurredAt?: string;
+    dealId?: string;
+    contactId?: string;
+  }) => Promise<{ success: boolean; error?: string }>
   /** Called when user wants to reopen a closed deal */
   onReopenDeal?: (dealId: string, stageId?: string) => void
   /** Whether user is admin (can manage stages) */
