@@ -71,7 +71,7 @@ export function CloseDealModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Reset form when modal opens/closes
+  // Reset form when modal opens (not when reasons update)
   useEffect(() => {
     if (isOpen && deal) {
       setStatus(null);
@@ -85,7 +85,16 @@ export function CloseDealModal({
       setLocalWonReasons(wonReasons);
       setLocalLostReasons(lostReasons);
     }
-  }, [isOpen, deal, wonReasons, lostReasons]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, deal?.id]); // Only reset on modal open or deal change, not on reason list updates
+
+  // Sync reasons from props without resetting form
+  useEffect(() => {
+    if (isOpen) {
+      setLocalWonReasons(wonReasons);
+      setLocalLostReasons(lostReasons);
+    }
+  }, [isOpen, wonReasons, lostReasons]);
 
   const reasons = status === 'WON' ? localWonReasons : status === 'LOST' ? localLostReasons : [];
 
