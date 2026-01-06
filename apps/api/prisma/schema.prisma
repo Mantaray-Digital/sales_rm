@@ -525,6 +525,7 @@ model Activity {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   deletedAt      DateTime?
+  editedAt       DateTime?    // Set when user explicitly edits the activity
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, contactId, deletedAt])

@@ -21,6 +21,8 @@ export interface Activity {
   outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
   duration?: number;
   occurredAt: string;
+  editedAt?: string;
+  deletedAt?: string;
   user: { id: string; name: string; avatarUrl?: string };
   deal?: { id: string; name: string };
   contact?: { id: string; name: string };
@@ -31,6 +33,7 @@ export async function getActivities(params?: {
   type?: string;
   dealId?: string;
   includeSystem?: boolean;
+  includeDeleted?: boolean;
   limit?: number;
   offset?: number;
 }) {
@@ -40,6 +43,8 @@ export async function getActivities(params?: {
     if (params?.dealId) queryParams.dealId = params.dealId;
     if (params?.includeSystem !== undefined)
       queryParams.includeSystem = String(params.includeSystem);
+    if (params?.includeDeleted !== undefined)
+      queryParams.includeDeleted = String(params.includeDeleted);
     if (params?.limit) queryParams.limit = String(params.limit);
     if (params?.offset) queryParams.offset = String(params.offset);
 
@@ -51,6 +56,16 @@ export async function getActivities(params?: {
   } catch (error: any) {
     return { success: false, error: error.message || 'Failed to fetch activities' };
   }
+}
+
+export async function getDeletedActivities(params?: {
+  limit?: number;
+  offset?: number;
+}) {
+  return getActivities({
+    ...params,
+    includeDeleted: true,
+  });
 }
 
 export async function getActivitiesForDeal(dealId: string) {

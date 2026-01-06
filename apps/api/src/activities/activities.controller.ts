@@ -106,6 +106,7 @@ export class ActivitiesController {
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('includeSystem') includeSystem?: string,
+    @Query('includeDeleted') includeDeleted?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
@@ -119,6 +120,7 @@ export class ActivitiesController {
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
       includeSystem: includeSystem !== 'false',
+      includeDeleted: includeDeleted === 'true',
       limit: limit ? parseInt(limit, 10) : undefined,
       offset: offset ? parseInt(offset, 10) : undefined,
     });

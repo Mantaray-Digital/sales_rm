@@ -38,6 +38,7 @@ interface ListActivitiesParams {
   from?: Date;
   to?: Date;
   includeSystem?: boolean;
+  includeDeleted?: boolean; // When true, only show deleted activities
   limit?: number;
   offset?: number;
 }
@@ -131,6 +132,7 @@ export class ActivitiesService {
         ...(data.outcome && { outcome: data.outcome }),
         ...(data.duration !== undefined && { duration: data.duration }),
         ...(data.occurredAt && { occurredAt: data.occurredAt }),
+        editedAt: new Date(), // Track when user edited the activity
       },
       include: {
         user: { select: { id: true, name: true, avatarUrl: true } },
@@ -158,7 +160,7 @@ export class ActivitiesService {
   async list(params: ListActivitiesParams) {
     const where: {
       organizationId: string;
-      deletedAt: null;
+      deletedAt?: null | { not: null };
       type?: { in: ActivityType[] };
       dealId?: string;
       contactId?: string;
@@ -167,8 +169,14 @@ export class ActivitiesService {
       occurredAt?: { gte?: Date; lte?: Date };
     } = {
       organizationId: params.organizationId,
-      deletedAt: null,
     };
+
+    // Handle deleted filter
+    if (params.includeDeleted) {
+      where.deletedAt = { not: null }; // Only deleted activities
+    } else {
+      where.deletedAt = null; // Only non-deleted activities
+    }
 
     if (params.type?.length) {
       where.type = { in: params.type };
@@ -351,14 +359,14 @@ export class ActivitiesService {
   }
 
   /**
-   * Get activities for a deal
+   * Get activities for a deal (includes all for full history with deletedAt/editedAt)
    */
-  async getActivitiesForDeal(dealId: string, organizationId: string) {
+  async getActivitiesForDeal(dealId: string, organizationId: string, includeDeleted = true) {
     return this.prisma.activity.findMany({
       where: {
         dealId,
         organizationId,
-        deletedAt: null,
+        ...(includeDeleted ? {} : { deletedAt: null }),
       },
       include: {
         user: {
@@ -366,6 +374,12 @@ export class ActivitiesService {
             id: true,
             name: true,
             avatarUrl: true,
+          },
+        },
+        contact: {
+          select: {
+            id: true,
+            name: true,
           },
         },
       },

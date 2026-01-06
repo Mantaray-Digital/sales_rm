@@ -75,6 +75,8 @@ export interface Activity {
   duration?: number
   outcome?: 'positive' | 'neutral' | 'negative' | 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'
   dealId?: string
+  editedAt?: string
+  deletedAt?: string
   user?: {
     id: string
     name: string

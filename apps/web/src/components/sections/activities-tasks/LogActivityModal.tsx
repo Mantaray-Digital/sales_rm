@@ -53,7 +53,7 @@ interface LogActivityModalProps {
 }
 
 const ACTIVITY_TYPES = [
-  { type: 'CALL' as const, icon: Phone, label: 'Call', placeholder: 'Call with...' },
+  { type: 'CALL' as const, icon: Phone, label: 'Call', placeholder: 'Call about...' },
   { type: 'EMAIL' as const, icon: Mail, label: 'Email', placeholder: 'Email about...' },
   {
     type: 'MEETING' as const,

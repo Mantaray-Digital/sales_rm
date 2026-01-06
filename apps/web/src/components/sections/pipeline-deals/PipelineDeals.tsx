@@ -908,17 +908,19 @@ export function PipelineDeals({
                       const timestamp = activity.occurredAt || activity.timestamp || activity.createdAt
                       const title = activity.subject || activity.title || activityType.replace(/_/g, ' ')
                       const outcome = activity.outcome?.toLowerCase()
+                      const isDeleted = !!activity.deletedAt
+                      const isEdited = !!activity.editedAt && !isDeleted
 
                       return (
-                        <div key={activity.id} className="flex gap-4">
+                        <div key={activity.id} className={`flex gap-4 ${isDeleted ? 'opacity-50' : ''}`}>
                           <div className="flex-shrink-0">
-                            <div className={`w-10 h-10 rounded-full ${bgColor} flex items-center justify-center`}>
-                              <Icon className={`w-5 h-5 ${iconColor}`} />
+                            <div className={`w-10 h-10 rounded-full ${isDeleted ? 'bg-zinc-200 dark:bg-zinc-700' : bgColor} flex items-center justify-center`}>
+                              <Icon className={`w-5 h-5 ${isDeleted ? 'text-zinc-400 dark:text-zinc-500' : iconColor}`} />
                             </div>
                           </div>
                           <div className="flex-1 pb-4 border-b border-zinc-200 dark:border-zinc-800 last:border-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="font-medium text-zinc-900 dark:text-zinc-50">
+                              <span className={`font-medium ${isDeleted ? 'text-zinc-400 dark:text-zinc-500 line-through' : 'text-zinc-900 dark:text-zinc-50'}`}>
                                 {title}
                               </span>
                               {activity.user && (
@@ -926,14 +928,24 @@ export function PipelineDeals({
                                   by {activity.user.name}
                                 </span>
                               )}
+                              {isEdited && (
+                                <span className="text-xs text-zinc-400 italic">
+                                  (edited)
+                                </span>
+                              )}
+                              {isDeleted && (
+                                <span className="text-xs px-2 py-0.5 rounded bg-red-100 dark:bg-red-950/30 text-red-600 dark:text-red-400">
+                                  Deleted
+                                </span>
+                              )}
                             </div>
-                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
+                            <p className={`text-sm mb-2 ${isDeleted ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-600 dark:text-zinc-400'}`}>
                               {activity.description}
                             </p>
                             <div className="flex items-center gap-3 text-xs text-zinc-500">
                               {timestamp && <span>{formatDate(timestamp)}</span>}
                               {activity.duration && <span>• {activity.duration} min</span>}
-                              {outcome && (
+                              {outcome && !isDeleted && (
                                 <span
                                   className={`px-2 py-0.5 rounded-full ${
                                     outcome === 'positive'

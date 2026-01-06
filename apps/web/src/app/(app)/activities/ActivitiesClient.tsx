@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogActivityModal } from '@/components/sections/activities-tasks/LogActivityModal';
 import { EditActivityModal } from '@/components/sections/activities-tasks/EditActivityModal';
-import { createActivity, updateActivity, deleteActivity, Activity } from './actions';
+import { createActivity, updateActivity, deleteActivity, getDeletedActivities, Activity } from './actions';
 import {
   Plus,
   Phone,
@@ -24,6 +24,7 @@ import {
   Filter,
   X,
   ChevronDown,
+  History,
 } from 'lucide-react';
 
 interface Deal {
@@ -38,13 +39,18 @@ interface Contact {
 
 interface ActivitiesClientProps {
   initialActivities: Activity[];
+  initialDeletedActivities: Activity[];
   deals: Deal[];
   contacts: Contact[];
 }
 
-export function ActivitiesClient({ initialActivities, deals, contacts }: ActivitiesClientProps) {
+type ViewTab = 'active' | 'deleted';
+
+export function ActivitiesClient({ initialActivities, initialDeletedActivities, deals, contacts }: ActivitiesClientProps) {
   const router = useRouter();
   const [activities, setActivities] = useState(initialActivities);
+  const [deletedActivities, setDeletedActivities] = useState(initialDeletedActivities);
+  const [activeTab, setActiveTab] = useState<ViewTab>('active');
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
@@ -58,10 +64,13 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
 
   const USER_TYPES = ['CALL', 'EMAIL', 'MEETING', 'NOTE'];
 
+  // Get the base activities list based on active tab
+  const baseActivities = activeTab === 'deleted' ? deletedActivities : activities;
+
   // Apply all filters
-  const filteredActivities = activities.filter((activity) => {
-    // System/User filter
-    if (!showSystemActivities && !USER_TYPES.includes(activity.type)) {
+  const filteredActivities = baseActivities.filter((activity) => {
+    // System/User filter (only for active tab)
+    if (activeTab === 'active' && !showSystemActivities && !USER_TYPES.includes(activity.type)) {
       return false;
     }
 
@@ -185,6 +194,11 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
     if (!confirm('Delete this activity?')) return;
     const result = await deleteActivity(id);
     if (result.success) {
+      // Move to deleted activities list
+      const deletedActivity = activities.find((a) => a.id === id);
+      if (deletedActivity) {
+        setDeletedActivities((prev) => [{ ...deletedActivity, deletedAt: new Date().toISOString() }, ...prev]);
+      }
       setActivities((prev) => prev.filter((a) => a.id !== id));
     }
   };
@@ -212,8 +226,40 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
             </button>
           </div>
 
-          {/* Toggle and Filters */}
-          <div className="flex items-center gap-4 mt-4">
+          {/* Main Tabs: Active / Deleted */}
+          <div className="flex items-center gap-6 mt-4 border-b border-zinc-200 dark:border-zinc-800">
+            <button
+              onClick={() => setActiveTab('active')}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'active'
+                  ? 'border-orange-500 text-orange-600 dark:text-orange-400'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'
+              }`}
+            >
+              Active
+            </button>
+            <button
+              onClick={() => setActiveTab('deleted')}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                activeTab === 'deleted'
+                  ? 'border-orange-500 text-orange-600 dark:text-orange-400'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'
+              }`}
+            >
+              <History className="w-4 h-4" />
+              Deleted
+              {deletedActivities.length > 0 && (
+                <span className="px-1.5 py-0.5 text-xs rounded-full bg-zinc-200 dark:bg-zinc-700">
+                  {deletedActivities.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Toggle and Filters (only for active tab) */}
+          {activeTab === 'active' && (
+            <>
+              <div className="flex items-center gap-4 mt-4">
             <div className="flex gap-2">
               <button
                 onClick={() => setShowSystemActivities(true)}
@@ -323,6 +369,8 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
                 />
               </div>
             </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -349,24 +397,51 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
           <div className="space-y-3">
             {filteredActivities.map((activity) => {
               const Icon = getActivityIcon(activity.type);
+              const isDeleted = activeTab === 'deleted';
               return (
                 <div
                   key={activity.id}
-                  className="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4"
+                  className={`rounded-lg border p-4 ${
+                    isDeleted
+                      ? 'bg-zinc-100 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 opacity-60'
+                      : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800'
+                  }`}
                 >
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center flex-shrink-0">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
+                      isDeleted
+                        ? 'bg-zinc-200 dark:bg-zinc-700'
+                        : 'bg-zinc-100 dark:bg-zinc-800'
+                    }`}>
                       <Icon className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                        <span className={`font-medium ${
+                          isDeleted
+                            ? 'text-zinc-500 dark:text-zinc-400 line-through'
+                            : 'text-zinc-900 dark:text-zinc-100'
+                        }`}>
                           {activity.subject}
                         </span>
                         {getOutcomeIcon(activity.outcome)}
+                        {activity.editedAt && !isDeleted && (
+                          <span className="text-xs text-zinc-400 italic">
+                            (edited)
+                          </span>
+                        )}
+                        {isDeleted && (
+                          <span className="text-xs px-2 py-0.5 rounded bg-red-100 dark:bg-red-950/30 text-red-600 dark:text-red-400">
+                            Deleted
+                          </span>
+                        )}
                       </div>
                       {activity.description && (
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
+                        <p className={`text-sm mb-2 ${
+                          isDeleted
+                            ? 'text-zinc-400 dark:text-zinc-500'
+                            : 'text-zinc-600 dark:text-zinc-400'
+                        }`}>
                           {activity.description}
                         </p>
                       )}
@@ -374,7 +449,12 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
                         <span>{activity.user.name}</span>
                         <span>{formatDate(activity.occurredAt)}</span>
                         {activity.duration && <span>{activity.duration}m</span>}
-                        {activity.contact && (
+                        {activity.deletedAt && (
+                          <span className="text-red-500">
+                            Deleted {formatDate(activity.deletedAt)}
+                          </span>
+                        )}
+                        {!isDeleted && activity.contact && (
                           <button
                             onClick={() => router.push(`/contacts?contact=${activity.contact!.id}`)}
                             className="text-orange-600 hover:underline"
@@ -382,7 +462,7 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
                             {activity.contact.name}
                           </button>
                         )}
-                        {activity.deal && (
+                        {!isDeleted && activity.deal && (
                           <button
                             onClick={() => router.push(`/pipeline?deal=${activity.deal!.id}`)}
                             className="text-orange-600 hover:underline"
@@ -392,7 +472,7 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
                         )}
                       </div>
                     </div>
-                    {isUserActivity(activity.type) && (
+                    {!isDeleted && isUserActivity(activity.type) && (
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleEditActivity(activity)}

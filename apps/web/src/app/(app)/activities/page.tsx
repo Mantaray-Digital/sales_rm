@@ -1,10 +1,11 @@
 import { ActivitiesClient } from './ActivitiesClient';
-import { getActivities } from './actions';
+import { getActivities, getDeletedActivities } from './actions';
 import { api } from '@/lib/api-client';
 
 export default async function ActivitiesPage() {
-  const [activitiesResult, dealsResponse, contactsResponse] = await Promise.all([
+  const [activitiesResult, deletedActivitiesResult, dealsResponse, contactsResponse] = await Promise.all([
     getActivities({ limit: 50 }),
+    getDeletedActivities({ limit: 50 }),
     api.get<any[]>('/deals/pipeline').catch(() => []),
     api.get<{ data: any[] }>('/contacts').catch(() => ({ data: [] })),
   ]);
@@ -30,6 +31,7 @@ export default async function ActivitiesPage() {
   return (
     <ActivitiesClient
       initialActivities={activitiesResult.success ? activitiesResult.data || [] : []}
+      initialDeletedActivities={deletedActivitiesResult.success ? deletedActivitiesResult.data || [] : []}
       deals={deals}
       contacts={contacts}
     />
