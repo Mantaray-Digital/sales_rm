@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogActivityModal } from '@/components/sections/activities-tasks/LogActivityModal';
-import { createActivity, deleteActivity, Activity } from './actions';
+import { EditActivityModal } from '@/components/sections/activities-tasks/EditActivityModal';
+import { createActivity, updateActivity, deleteActivity, Activity } from './actions';
 import {
   Plus,
   Phone,
@@ -19,6 +20,10 @@ import {
   Minus,
   ThumbsDown,
   Trash2,
+  Pencil,
+  Filter,
+  X,
+  ChevronDown,
 } from 'lucide-react';
 
 interface Deal {
@@ -41,13 +46,59 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
   const router = useRouter();
   const [activities, setActivities] = useState(initialActivities);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [showSystemActivities, setShowSystemActivities] = useState(true);
+
+  // Advanced filters
+  const [showFilters, setShowFilters] = useState(false);
+  const [filterType, setFilterType] = useState<string>('');
+  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
+  const [filterDateTo, setFilterDateTo] = useState<string>('');
 
   const USER_TYPES = ['CALL', 'EMAIL', 'MEETING', 'NOTE'];
 
-  const filteredActivities = showSystemActivities
-    ? activities
-    : activities.filter((a) => USER_TYPES.includes(a.type));
+  // Apply all filters
+  const filteredActivities = activities.filter((activity) => {
+    // System/User filter
+    if (!showSystemActivities && !USER_TYPES.includes(activity.type)) {
+      return false;
+    }
+
+    // Type filter
+    if (filterType && activity.type !== filterType) {
+      return false;
+    }
+
+    // Date from filter
+    if (filterDateFrom) {
+      const activityDate = new Date(activity.occurredAt);
+      const fromDate = new Date(filterDateFrom);
+      if (activityDate < fromDate) {
+        return false;
+      }
+    }
+
+    // Date to filter
+    if (filterDateTo) {
+      const activityDate = new Date(activity.occurredAt);
+      const toDate = new Date(filterDateTo);
+      toDate.setHours(23, 59, 59, 999); // End of day
+      if (activityDate > toDate) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  const hasActiveFilters = filterType || filterDateFrom || filterDateTo;
+
+  const clearFilters = () => {
+    setFilterType('');
+    setFilterDateFrom('');
+    setFilterDateTo('');
+  };
 
   const getActivityIcon = (type: Activity['type']) => {
     switch (type) {
@@ -111,6 +162,25 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
     return result;
   };
 
+  const handleEditActivity = (activity: Activity) => {
+    if (!USER_TYPES.includes(activity.type)) return;
+    setEditingActivity(activity as Activity & { type: 'CALL' | 'EMAIL' | 'MEETING' | 'NOTE' });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateActivity = async (
+    id: string,
+    data: Parameters<typeof updateActivity>[1]
+  ) => {
+    const result = await updateActivity(id, data);
+    if (result.success && result.data) {
+      setActivities((prev) =>
+        prev.map((a) => (a.id === id ? result.data! : a))
+      );
+    }
+    return result;
+  };
+
   const handleDeleteActivity = async (id: string) => {
     if (!confirm('Delete this activity?')) return;
     const result = await deleteActivity(id);
@@ -142,29 +212,118 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
             </button>
           </div>
 
-          {/* Toggle */}
-          <div className="flex gap-2 mt-4">
+          {/* Toggle and Filters */}
+          <div className="flex items-center gap-4 mt-4">
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowSystemActivities(true)}
+                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  showSystemActivities
+                    ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                }`}
+              >
+                All Activities
+              </button>
+              <button
+                onClick={() => setShowSystemActivities(false)}
+                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  !showSystemActivities
+                    ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                }`}
+              >
+                User Activities
+              </button>
+            </div>
+
+            <div className="h-6 w-px bg-zinc-300 dark:bg-zinc-700" />
+
             <button
-              onClick={() => setShowSystemActivities(true)}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                showSystemActivities
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                showFilters || hasActiveFilters
                   ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
                   : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
               }`}
             >
-              All Activities
+              <Filter className="w-4 h-4" />
+              Filters
+              {hasActiveFilters && (
+                <span className="w-2 h-2 rounded-full bg-orange-500" />
+              )}
+              <ChevronDown className={`w-4 h-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
             </button>
-            <button
-              onClick={() => setShowSystemActivities(false)}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                !showSystemActivities
-                  ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-              }`}
-            >
-              User Activities
-            </button>
+
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+              >
+                <X className="w-3 h-3" />
+                Clear filters
+              </button>
+            )}
           </div>
+
+          {/* Filter Bar */}
+          {showFilters && (
+            <div className="flex flex-wrap items-center gap-4 mt-4 p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg">
+              {/* Type Filter */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  Type
+                </label>
+                <select
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value)}
+                  className="px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="">All types</option>
+                  <option value="CALL">Call</option>
+                  <option value="EMAIL">Email</option>
+                  <option value="MEETING">Meeting</option>
+                  <option value="NOTE">Note</option>
+                  {showSystemActivities && (
+                    <>
+                      <option value="DEAL_CREATED">Deal Created</option>
+                      <option value="STAGE_CHANGE">Stage Change</option>
+                      <option value="VALUE_CHANGE">Value Change</option>
+                      <option value="DEAL_WON">Deal Won</option>
+                      <option value="DEAL_LOST">Deal Lost</option>
+                      <option value="DEAL_REOPENED">Deal Reopened</option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              {/* Date From */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  From
+                </label>
+                <input
+                  type="date"
+                  value={filterDateFrom}
+                  onChange={(e) => setFilterDateFrom(e.target.value)}
+                  className="px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+
+              {/* Date To */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  To
+                </label>
+                <input
+                  type="date"
+                  value={filterDateTo}
+                  onChange={(e) => setFilterDateTo(e.target.value)}
+                  className="px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -234,12 +393,22 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
                       </div>
                     </div>
                     {isUserActivity(activity.type) && (
-                      <button
-                        onClick={() => handleDeleteActivity(activity.id)}
-                        className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleEditActivity(activity)}
+                          className="p-2 text-zinc-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/30 rounded-lg transition-colors"
+                          title="Edit activity"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteActivity(activity.id)}
+                          className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
+                          title="Delete activity"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -255,6 +424,16 @@ export function ActivitiesClient({ initialActivities, deals, contacts }: Activit
         onSubmit={handleLogActivity}
         deals={deals}
         contacts={contacts}
+      />
+
+      <EditActivityModal
+        isOpen={isEditModalOpen}
+        activity={editingActivity as { id: string; type: 'CALL' | 'EMAIL' | 'MEETING' | 'NOTE'; subject: string; description?: string; outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'; duration?: number; occurredAt: string } | null}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingActivity(null);
+        }}
+        onSubmit={handleUpdateActivity}
       />
     </div>
   );
