@@ -4,11 +4,12 @@ import { api } from '@/lib/api-client';
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; search?: string; status?: string; view?: string; tagId?: string; source?: string }>;
+  searchParams: Promise<{ tab?: string; search?: string; status?: string; view?: string; tagId?: string; source?: string; contact?: string }>;
 }) {
   try {
     // Await searchParams in Next.js 15
     const params = await searchParams;
+    const initialContactId = params.contact || null;
 
     // Fetch all required data in parallel
     const [contactsResponse, accountsResponse, tagsResponse, leadSourcesResponse] =
@@ -90,6 +91,7 @@ export default async function ContactsPage({
         deals={[]} // Will be loaded when viewing detail
         activeTab={(params.tab as 'contacts' | 'accounts') || 'contacts'}
         viewMode={(params.view as 'table' | 'grid') || 'table'}
+        initialContactId={initialContactId}
       />
     );
   } catch (error) {

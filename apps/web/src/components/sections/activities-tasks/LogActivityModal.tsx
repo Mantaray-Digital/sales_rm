@@ -326,37 +326,30 @@ export function LogActivityModal({
           </div>
 
           {/* Link to Deal */}
-          {!preselectedDeal && deals.length > 0 && (
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                Link to Deal (optional)
-              </label>
-              <select
-                value={dealId}
-                onChange={(e) => setDealId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
-              >
-                <option value="">Select a deal...</option>
-                {deals.map((deal) => (
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+              Link to Deal (optional)
+            </label>
+            <select
+              value={dealId}
+              onChange={(e) => setDealId(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="">No deal linked</option>
+              {preselectedDeal && (
+                <option key={preselectedDeal.id} value={preselectedDeal.id}>
+                  {preselectedDeal.name}
+                </option>
+              )}
+              {deals
+                .filter((d) => d.id !== preselectedDeal?.id)
+                .map((deal) => (
                   <option key={deal.id} value={deal.id}>
                     {deal.name}
                   </option>
                 ))}
-              </select>
-            </div>
-          )}
-
-          {/* Preselected Deal Display */}
-          {preselectedDeal && (
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                Linked Deal
-              </label>
-              <div className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100">
-                {preselectedDeal.name}
-              </div>
-            </div>
-          )}
+            </select>
+          </div>
         </div>
 
         {/* Footer */}

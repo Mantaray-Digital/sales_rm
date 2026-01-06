@@ -40,6 +40,7 @@ interface ContactsAccountsClientProps {
   deals: any[];
   activeTab?: 'contacts' | 'accounts';
   viewMode?: 'table' | 'grid';
+  initialContactId?: string | null;
 }
 
 export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
@@ -72,6 +73,17 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   useEffect(() => {
     setLocalTags(props.tags);
   }, [props.tags]);
+
+  // Open contact drawer if initialContactId is provided
+  useEffect(() => {
+    if (props.initialContactId) {
+      const contact = props.contacts.find((c) => c.id === props.initialContactId);
+      if (contact) {
+        setSelectedContactForView(contact);
+        setIsContactDrawerOpen(true);
+      }
+    }
+  }, [props.initialContactId, props.contacts]);
 
   const handleCreateContact = async () => {
     setIsCreateContactModalOpen(true);

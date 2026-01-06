@@ -2,7 +2,13 @@ import { PipelineClient } from './PipelineClient';
 import { api } from '@/lib/api-client';
 import { auth } from '@/auth';
 
-export default async function PipelinePage() {
+interface PageProps {
+  searchParams: Promise<{ deal?: string }>;
+}
+
+export default async function PipelinePage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const initialDealId = params.deal || null;
   try {
     // Get user session for role check
     const session = await auth();
@@ -144,6 +150,7 @@ export default async function PipelinePage() {
         }))}
         pipelineMetrics={pipelineMetrics}
         isAdmin={isAdmin}
+        initialDealId={initialDealId}
       />
     );
   } catch (error) {

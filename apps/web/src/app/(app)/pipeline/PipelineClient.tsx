@@ -55,11 +55,12 @@ interface PipelineClientProps {
     winRate: number;
   };
   isAdmin?: boolean;
+  initialDealId?: string | null;
 }
 
 export function PipelineClient(props: PipelineClientProps) {
   const router = useRouter();
-  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(props.initialDealId || null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
