@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { IsString, IsOptional, IsEnum, IsNumber, IsDateString } from 'class-validator';
 import { ActivityType, Outcome } from '@prisma/client';
 import { ActivitiesService } from './activities.service';
@@ -40,6 +40,28 @@ class CreateActivityDto {
   @IsOptional()
   @IsString()
   accountId?: string;
+}
+
+class UpdateActivityDto {
+  @IsOptional()
+  @IsString()
+  subject?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsEnum(['POSITIVE', 'NEUTRAL', 'NEGATIVE'])
+  outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+
+  @IsOptional()
+  @IsNumber()
+  duration?: number;
+
+  @IsOptional()
+  @IsDateString()
+  occurredAt?: string;
 }
 
 @Controller('activities')
@@ -97,5 +119,45 @@ export class ActivitiesController {
       dealId,
       user.organizationId,
     );
+  }
+
+  /**
+   * Get a single activity by ID
+   */
+  @Get(':id')
+  async getActivity(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+  ) {
+    return this.activitiesService.findOne(id, user.organizationId);
+  }
+
+  /**
+   * Update an activity
+   */
+  @Patch(':id')
+  async updateActivity(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+    @Body() dto: UpdateActivityDto,
+  ) {
+    return this.activitiesService.update(id, user.organizationId, {
+      subject: dto.subject,
+      description: dto.description,
+      outcome: dto.outcome as Outcome | undefined,
+      duration: dto.duration,
+      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+    });
+  }
+
+  /**
+   * Delete an activity
+   */
+  @Delete(':id')
+  async deleteActivity(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+  ) {
+    return this.activitiesService.delete(id, user.organizationId);
   }
 }

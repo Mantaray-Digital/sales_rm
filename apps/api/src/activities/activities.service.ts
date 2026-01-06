@@ -80,6 +80,63 @@ export class ActivitiesService {
   }
 
   /**
+   * Find a single activity by ID
+   */
+  async findOne(id: string, organizationId: string) {
+    const activity = await this.prisma.activity.findFirst({
+      where: { id, organizationId, deletedAt: null },
+      include: {
+        user: { select: { id: true, name: true, avatarUrl: true } },
+        deal: { select: { id: true, name: true } },
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+      },
+    });
+    if (!activity) {
+      throw new NotFoundException('Activity not found');
+    }
+    return activity;
+  }
+
+  /**
+   * Update an activity
+   */
+  async update(
+    id: string,
+    organizationId: string,
+    data: Partial<CreateActivityParams>,
+  ) {
+    await this.findOne(id, organizationId);
+    return this.prisma.activity.update({
+      where: { id },
+      data: {
+        ...(data.subject && { subject: data.subject }),
+        ...(data.description !== undefined && { description: data.description }),
+        ...(data.outcome && { outcome: data.outcome }),
+        ...(data.duration !== undefined && { duration: data.duration }),
+        ...(data.occurredAt && { occurredAt: data.occurredAt }),
+      },
+      include: {
+        user: { select: { id: true, name: true, avatarUrl: true } },
+        deal: { select: { id: true, name: true } },
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  /**
+   * Soft delete an activity
+   */
+  async delete(id: string, organizationId: string) {
+    await this.findOne(id, organizationId);
+    return this.prisma.activity.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  /**
    * Log deal created
    */
   async logDealCreated(
