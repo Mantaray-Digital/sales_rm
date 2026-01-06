@@ -1,1 +1,2 @@
-export { ActivitiesTasks } from './ActivitiesTasks'
+export { ActivitiesTasks } from './ActivitiesTasks';
+export { LogActivityModal } from './LogActivityModal';
