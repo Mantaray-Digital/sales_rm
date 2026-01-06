@@ -28,6 +28,22 @@ interface CreateActivityParams {
   accountId?: string;
 }
 
+interface ListActivitiesParams {
+  organizationId: string;
+  type?: ActivityType[];
+  dealId?: string;
+  contactId?: string;
+  accountId?: string;
+  userId?: string;
+  from?: Date;
+  to?: Date;
+  includeSystem?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+const USER_ACTIVITY_TYPES: ActivityType[] = ['CALL', 'EMAIL', 'MEETING', 'NOTE'];
+
 @Injectable()
 export class ActivitiesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -134,6 +150,60 @@ export class ActivitiesService {
       where: { id },
       data: { deletedAt: new Date() },
     });
+  }
+
+  /**
+   * List activities with filters
+   */
+  async list(params: ListActivitiesParams) {
+    const where: {
+      organizationId: string;
+      deletedAt: null;
+      type?: { in: ActivityType[] };
+      dealId?: string;
+      contactId?: string;
+      accountId?: string;
+      userId?: string;
+      occurredAt?: { gte?: Date; lte?: Date };
+    } = {
+      organizationId: params.organizationId,
+      deletedAt: null,
+    };
+
+    if (params.type?.length) {
+      where.type = { in: params.type };
+    } else if (params.includeSystem === false) {
+      where.type = { in: USER_ACTIVITY_TYPES };
+    }
+
+    if (params.dealId) where.dealId = params.dealId;
+    if (params.contactId) where.contactId = params.contactId;
+    if (params.accountId) where.accountId = params.accountId;
+    if (params.userId) where.userId = params.userId;
+
+    if (params.from || params.to) {
+      where.occurredAt = {};
+      if (params.from) where.occurredAt.gte = params.from;
+      if (params.to) where.occurredAt.lte = params.to;
+    }
+
+    const [activities, total] = await Promise.all([
+      this.prisma.activity.findMany({
+        where,
+        include: {
+          user: { select: { id: true, name: true, avatarUrl: true } },
+          deal: { select: { id: true, name: true } },
+          contact: { select: { id: true, name: true } },
+          account: { select: { id: true, name: true } },
+        },
+        orderBy: { occurredAt: 'desc' },
+        take: params.limit || 20,
+        skip: params.offset || 0,
+      }),
+      this.prisma.activity.count({ where }),
+    ]);
+
+    return { data: activities, total };
   }
 
   /**

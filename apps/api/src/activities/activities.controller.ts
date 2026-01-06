@@ -93,18 +93,35 @@ export class ActivitiesController {
   }
 
   /**
-   * Get recent activities for the organization
+   * List activities with filters
    */
   @Get()
-  async getRecentActivities(
+  async listActivities(
     @CurrentUser() user: JwtPayload,
+    @Query('type') type?: string,
+    @Query('dealId') dealId?: string,
+    @Query('contactId') contactId?: string,
+    @Query('accountId') accountId?: string,
+    @Query('userId') userId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('includeSystem') includeSystem?: string,
     @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
   ) {
-    const parsedLimit = limit ? parseInt(limit, 10) : 20;
-    return this.activitiesService.getRecentActivities(
-      user.organizationId,
-      parsedLimit,
-    );
+    return this.activitiesService.list({
+      organizationId: user.organizationId,
+      type: type ? (type.split(',') as ActivityType[]) : undefined,
+      dealId,
+      contactId,
+      accountId,
+      userId,
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+      includeSystem: includeSystem !== 'false',
+      limit: limit ? parseInt(limit, 10) : undefined,
+      offset: offset ? parseInt(offset, 10) : undefined,
+    });
   }
 
   /**
