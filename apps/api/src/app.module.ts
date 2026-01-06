@@ -10,6 +10,13 @@ import { AccountsModule } from './accounts/accounts.module';
 import { TagsModule } from './tags/tags.module';
 import { DealsModule } from './deals/deals.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { TaskTemplatesModule } from './task-templates/task-templates.module';
+import { PlaybooksModule } from './playbooks/playbooks.module';
+import { TriggerRulesModule } from './trigger-rules/trigger-rules.module';
+import { EscalationPoliciesModule } from './escalation-policies/escalation-policies.module';
+import { AutomationModule } from './automation/automation.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { SchedulerModule } from './scheduler/scheduler.module';
 
 @Module({
   imports: [
@@ -24,6 +31,13 @@ import { ActivitiesModule } from './activities/activities.module';
     TagsModule,
     DealsModule,
     ActivitiesModule,
+    TaskTemplatesModule,
+    PlaybooksModule,
+    TriggerRulesModule,
+    EscalationPoliciesModule,
+    AutomationModule,
+    NotificationsModule,
+    SchedulerModule,
   ],
   controllers: [AppController],
   providers: [AppService],

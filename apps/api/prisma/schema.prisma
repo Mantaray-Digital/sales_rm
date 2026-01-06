@@ -108,10 +108,21 @@ enum FeedbackType {
 enum NotificationType {
   TASK_ASSIGNED
   TASK_OVERDUE
+  TASK_CREATED
+  TASK_DUE_SOON
+  TASK_ESCALATED
+  MANAGER_ALERT
+  DEAL_AT_RISK
   MENTION
   DEAL_WON
   DEAL_LOST
   SYSTEM_ALERT
+}
+
+enum TriggerType {
+  TIME_BASED
+  EVENT_BASED
+  KEYWORD
 }
 
 enum TouchpointType {
@@ -166,6 +177,11 @@ model Organization {
   auditLogs          AuditLog[]
   lostReasons        LostReason[]
   wonReasons         WonReason[]
+  // Task Automation
+  taskTemplates      TaskTemplate[]
+  playbooks          Playbook[]
+  triggerRules       TriggerRule[]
+  escalationPolicies EscalationPolicy[]
 
   @@map("organizations")
 }
@@ -466,7 +482,8 @@ model DealStage {
   updatedAt      DateTime @updatedAt
 
   // Relations
-  deals Deal[]
+  deals              Deal[]
+  playbookConfigs    PlaybookStageConfig[]
 
   @@index([organizationId, order])
   @@map("deal_stages")
@@ -563,12 +580,21 @@ model Task {
   updatedAt      DateTime   @updatedAt
   deletedAt      DateTime?
 
+  // Automation fields
+  escalationLevel  Int       @default(0)
+  lastEscalatedAt  DateTime?
+  snoozedUntil     DateTime?
+  skippedReason    String?
+  sourceType       String?   // "PLAYBOOK" | "RULE" | "MANUAL"
+  sourceId         String?   // playbookStepId or triggerRuleId
+
   // Relations
   reminders Reminder[]
 
   @@index([organizationId, assigneeId, status, deletedAt])
   @@index([organizationId, dueDate, status])
   @@index([organizationId, status, priority])
+  @@index([organizationId, sourceType, sourceId])
   @@map("tasks")
 }
 
@@ -588,6 +614,113 @@ model Template {
   tasks Task[]
 
   @@map("templates")
+}
+
+// ========================================
+// TASK AUTOMATION
+// ========================================
+
+model TaskTemplate {
+  id              String   @id @default(uuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?  @db.Text
+  defaultPriority Priority @default(MEDIUM)
+  defaultDuration Int?     // minutes
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  playbookSteps  PlaybookStep[]
+  triggerRules   TriggerRule[]
+
+  @@index([organizationId])
+  @@map("task_templates")
+}
+
+model Playbook {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?  @db.Text
+  isActive       Boolean  @default(true)
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  stageConfigs   PlaybookStageConfig[]
+
+  @@index([organizationId, isActive])
+  @@map("playbooks")
+}
+
+model PlaybookStageConfig {
+  id          String    @id @default(uuid())
+  playbookId  String
+  playbook    Playbook  @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+  dealStageId String
+  dealStage   DealStage @relation(fields: [dealStageId], references: [id], onDelete: Cascade)
+  order       Int
+
+  // Relations
+  steps       PlaybookStep[]
+
+  @@unique([playbookId, dealStageId])
+  @@index([playbookId, order])
+  @@map("playbook_stage_configs")
+}
+
+model PlaybookStep {
+  id              String              @id @default(uuid())
+  stageConfigId   String
+  stageConfig     PlaybookStageConfig @relation(fields: [stageConfigId], references: [id], onDelete: Cascade)
+  taskTemplateId  String
+  taskTemplate    TaskTemplate        @relation(fields: [taskTemplateId], references: [id], onDelete: Cascade)
+  order           Int
+  dueDaysOffset   Int                 // days after stage entry or previous step
+  relativeTo      String              @default("STAGE_ENTRY") // "STAGE_ENTRY" | "PREVIOUS_STEP"
+
+  @@index([stageConfigId, order])
+  @@map("playbook_steps")
+}
+
+model TriggerRule {
+  id               String      @id @default(uuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name             String
+  triggerType      TriggerType
+  conditions       Json        // [{field, operator, value}]
+  taskTemplateId   String
+  taskTemplate     TaskTemplate @relation(fields: [taskTemplateId], references: [id], onDelete: Cascade)
+  priorityOverride Priority?
+  dueDaysOffset    Int         @default(1)
+  isEnabled        Boolean     @default(true)
+  createdById      String
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([organizationId, isEnabled, triggerType])
+  @@map("trigger_rules")
+}
+
+model EscalationPolicy {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  thresholds     Json     // [{days, action, notifyManager, bumpPriority}]
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, isDefault])
+  @@index([organizationId])
+  @@map("escalation_policies")
 }
 
 model Reminder {
