@@ -19,6 +19,7 @@ import {
   updateStage,
   deleteStage,
   setDefaultStage,
+  reorderStages,
   createWonReason,
   updateWonReason,
   deleteWonReason,
@@ -274,6 +275,15 @@ export function PipelineClient(props: PipelineClientProps) {
     }
   };
 
+  const handleReorderStages = async (stages: { id: string; order: number }[]) => {
+    try {
+      const result = await reorderStages(stages);
+      return result;
+    } catch (error: any) {
+      return { success: false, error: error.message || 'Failed to reorder stages' };
+    }
+  };
+
   // Reasons management handlers
   const handleManageReasons = () => {
     setIsReasonsModalOpen(true);
@@ -385,6 +395,7 @@ export function PipelineClient(props: PipelineClientProps) {
           onUpdateStage={handleUpdateStage}
           onDeleteStage={handleDeleteStage}
           onSetDefaultStage={handleSetDefaultStage}
+          onReorderStages={handleReorderStages}
         />
       )}
 

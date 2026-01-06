@@ -21,7 +21,10 @@ import {
   Min,
   Max,
   MinLength,
+  IsArray,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 class CreateDealStageDto {
   @IsString()
@@ -58,6 +61,22 @@ class UpdateDealStageDto {
   @IsNumber()
   @Min(0)
   order?: number;
+}
+
+class StageOrderItem {
+  @IsString()
+  id: string;
+
+  @IsNumber()
+  @Min(0)
+  order: number;
+}
+
+class ReorderStagesDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StageOrderItem)
+  stages: StageOrderItem[];
 }
 
 @Controller('deal-stages')
@@ -101,5 +120,11 @@ export class DealStagesController {
   @Roles('ADMIN')
   setDefault(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.dealStagesService.setDefault(id, user);
+  }
+
+  @Post('reorder')
+  @Roles('ADMIN')
+  reorder(@Body() dto: ReorderStagesDto, @CurrentUser() user: JwtPayload) {
+    return this.dealStagesService.reorder(dto.stages, user);
   }
 }

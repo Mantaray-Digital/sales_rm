@@ -36,6 +36,7 @@ interface StageManagementModalProps {
   ) => Promise<{ success: boolean; error?: string }>;
   onDeleteStage: (id: string) => Promise<{ success: boolean; error?: string }>;
   onSetDefaultStage?: (id: string) => Promise<{ success: boolean; error?: string }>;
+  onReorderStages?: (stages: { id: string; order: number }[]) => Promise<{ success: boolean; error?: string }>;
 }
 
 const STAGE_COLORS = [
@@ -59,6 +60,7 @@ export function StageManagementModal({
   onUpdateStage,
   onDeleteStage,
   onSetDefaultStage,
+  onReorderStages,
 }: StageManagementModalProps) {
   const [localStages, setLocalStages] = useState<Stage[]>([]);
   const [isCreating, setIsCreating] = useState(false);
@@ -122,9 +124,19 @@ export function StageManagementModal({
     setDraggedId(null);
     setDragOverId(null);
 
-    // Save the new order to backend
+    // Save the new order to backend using bulk reorder
     try {
-      await onUpdateStage(draggedId, { order: targetIndex });
+      if (onReorderStages) {
+        const stageOrders = reordered.map((s) => ({ id: s.id, order: s.order }));
+        const result = await onReorderStages(stageOrders);
+        if (!result.success) {
+          setError(result.error || 'Failed to reorder stages');
+          setLocalStages([...stages].sort((a, b) => a.order - b.order));
+        }
+      } else {
+        // Fallback to single update if bulk reorder not available
+        await onUpdateStage(draggedId, { order: targetIndex });
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to reorder stages');
       // Revert on error

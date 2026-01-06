@@ -204,6 +204,39 @@ export class DealStagesService {
   }
 
   /**
+   * Reorder stages - update the order of multiple stages at once
+   */
+  async reorder(stageOrders: { id: string; order: number }[], user: JwtPayload) {
+    const { organizationId } = user;
+
+    // Verify all stages belong to the organization
+    const stageIds = stageOrders.map((s) => s.id);
+    const existingStages = await this.prisma.dealStage.findMany({
+      where: {
+        id: { in: stageIds },
+        organizationId,
+      },
+    });
+
+    if (existingStages.length !== stageIds.length) {
+      throw new NotFoundException('One or more stages not found');
+    }
+
+    // Update all stages in a transaction
+    await this.prisma.$transaction(
+      stageOrders.map(({ id, order }) =>
+        this.prisma.dealStage.update({
+          where: { id },
+          data: { order },
+        }),
+      ),
+    );
+
+    // Return the updated stages
+    return this.findAll(user);
+  }
+
+  /**
    * Set a stage as the default stage
    */
   async setDefault(id: string, user: JwtPayload) {

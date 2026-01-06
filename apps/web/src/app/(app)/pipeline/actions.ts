@@ -131,6 +131,17 @@ export async function deleteStage(id: string) {
   }
 }
 
+export async function reorderStages(stages: { id: string; order: number }[]) {
+  try {
+    await api.post('/deal-stages/reorder', { stages });
+    revalidatePath('/pipeline');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Reorder stages error:', error);
+    return { success: false, error: error.message || 'Failed to reorder stages' };
+  }
+}
+
 export async function setDefaultStage(id: string) {
   try {
     await api.patch(`/deal-stages/${id}/default`, {});
