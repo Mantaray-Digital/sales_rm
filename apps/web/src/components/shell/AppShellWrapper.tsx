@@ -76,14 +76,14 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
             badge: pendingApprovalsCount,
             isActive: pathname.startsWith('/pending-approvals'),
           },
+          {
+            label: 'Settings',
+            href: '/settings',
+            icon: <Settings className="w-5 h-5" />,
+            isActive: pathname.startsWith('/settings'),
+          },
         ]
       : []),
-    {
-      label: 'Settings',
-      href: '/settings/automation/playbooks',
-      icon: <Settings className="w-5 h-5" />,
-      isActive: pathname.startsWith('/settings'),
-    },
   ];
 
   const handleLogout = async () => {

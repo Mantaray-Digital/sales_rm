@@ -69,6 +69,15 @@ export function PipelineClient(props: PipelineClientProps) {
   const [closingDealId, setClosingDealId] = useState<string | null>(null);
   const [dealActivities, setDealActivities] = useState<any[]>([]);
 
+  // Auto-refresh data every 30 seconds to sync changes from other users
+  useEffect(() => {
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [router]);
+
   // Fetch activities when a deal is selected
   useEffect(() => {
     if (selectedDealId) {

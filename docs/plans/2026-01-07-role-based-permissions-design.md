@@ -213,3 +213,19 @@ await this.permissions.requirePermission(user.sub, 'contacts.delete', contact.ow
 - `src/app/(app)/settings/teams/` - update role selector
 - `src/components/shell/AppShellWrapper.tsx` - permission-based nav
 - `src/auth.config.ts` - include permissions in session
+
+## Implementation Status
+
+### Completed ✅
+- Database schema (Role, RolePermission tables)
+- Migration from legacy ADMIN/MANAGER/REP roles
+- PermissionsService with scope-based checks
+- Roles CRUD UI (`/settings/roles`)
+- Team management updated to use custom roles
+- Invitation system updated for custom roles
+- Backend permission enforcement in contacts service
+
+### TODO 🚧
+- **Frontend permission-based UI restrictions** - Hide/disable buttons and UI elements based on user permissions (e.g., hide "Create Contact" button if user lacks `contacts.create` permission)
+- Add permission checks to accounts, deals, activities, tasks services
+- Permission-based navigation hiding in AppShellWrapper

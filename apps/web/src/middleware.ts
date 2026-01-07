@@ -7,7 +7,7 @@ export default auth((req) => {
 
   // Public routes
   const isAuthPage = pathname.startsWith('/signin') || pathname.startsWith('/signup');
-  const isPublicPage = pathname === '/' || pathname.startsWith('/auth/');
+  const isPublicPage = pathname === '/' || pathname.startsWith('/auth/') || pathname.startsWith('/invite');
 
   // Redirect unauthenticated users trying to access protected routes
   if (!isAuthenticated && !isPublicPage && !isAuthPage) {

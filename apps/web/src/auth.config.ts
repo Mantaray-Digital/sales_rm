@@ -23,6 +23,8 @@ async function refreshAccessToken(refreshToken: string) {
       accessToken: data.accessToken,
       refreshToken: data.refreshToken,
       expiresAt: Date.now() + parseExpiry(data.expiresIn),
+      // Include user data for role updates
+      user: data.user,
     };
   } catch (error) {
     console.error('Token refresh error:', error);
@@ -136,6 +138,12 @@ export default {
           token.accessToken = refreshed.accessToken;
           token.refreshToken = refreshed.refreshToken;
           token.expiresAt = refreshed.expiresAt;
+          // Update user data including role in case it changed
+          if (refreshed.user) {
+            token.role = refreshed.user.role;
+            token.teamId = refreshed.user.teamId;
+            token.name = refreshed.user.name;
+          }
           return token;
         }
       }

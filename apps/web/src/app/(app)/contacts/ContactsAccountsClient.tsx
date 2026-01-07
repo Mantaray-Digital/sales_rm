@@ -74,6 +74,15 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     setLocalTags(props.tags);
   }, [props.tags]);
 
+  // Auto-refresh data every 30 seconds to sync changes from other users
+  useEffect(() => {
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [router]);
+
   // Open contact drawer if initialContactId is provided
   useEffect(() => {
     if (props.initialContactId) {

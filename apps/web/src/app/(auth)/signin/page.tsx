@@ -48,7 +48,7 @@ export default async function SignInPage({
               type="email"
               id="email"
               name="email"
-              defaultValue="admin@acme.com"
+              placeholder="you@example.com"
               required
               className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
             />
@@ -64,7 +64,7 @@ export default async function SignInPage({
               type="password"
               id="password"
               name="password"
-              defaultValue="admin123"
+              placeholder="Enter your password"
               required
               className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
             />
@@ -76,9 +76,6 @@ export default async function SignInPage({
             Sign In
           </button>
         </form>
-        <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400 text-center">
-          Test credentials pre-filled for demo
-        </p>
       </div>
     </div>
   );
