@@ -94,10 +94,48 @@ class AcceptInvitationDto {
   password: string;
 }
 
+class UpdateOrganizationDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  timezone?: string;
+
+  @IsOptional()
+  @IsString()
+  currency?: string;
+
+  @IsOptional()
+  @IsString()
+  dateFormat?: string;
+
+  @IsOptional()
+  @IsString()
+  logoUrl?: string;
+}
+
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class TeamsController {
   constructor(private readonly teamsService: TeamsService) {}
+
+  // ==================== ORGANIZATION ====================
+
+  @Get('organization')
+  getOrganization(@CurrentUser() user: JwtPayload) {
+    return this.teamsService.getOrganization(user);
+  }
+
+  @Patch('organization')
+  @Roles('ADMIN')
+  updateOrganization(
+    @Body() dto: UpdateOrganizationDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.teamsService.updateOrganization(dto, user);
+  }
 
   // ==================== TEAMS ====================
 

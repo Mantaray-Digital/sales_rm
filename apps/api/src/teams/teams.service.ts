@@ -35,9 +35,78 @@ export interface CreateUserDto {
   teamId?: string;
 }
 
+export interface UpdateOrganizationDto {
+  name?: string;
+  timezone?: string;
+  currency?: string;
+  dateFormat?: string;
+  logoUrl?: string;
+}
+
 @Injectable()
 export class TeamsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // ==================== ORGANIZATION ====================
+
+  async getOrganization(user: JwtPayload) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: user.organizationId },
+      select: {
+        id: true,
+        name: true,
+        timezone: true,
+        currency: true,
+        dateFormat: true,
+        plan: true,
+        status: true,
+        userLimit: true,
+        logoUrl: true,
+        createdAt: true,
+        _count: {
+          select: {
+            users: { where: { deletedAt: null } },
+            teams: { where: { deletedAt: null } },
+          },
+        },
+      },
+    });
+
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    return org;
+  }
+
+  async updateOrganization(dto: UpdateOrganizationDto, user: JwtPayload) {
+    if (user.role !== 'ADMIN') {
+      throw new ForbiddenException('Only admins can update organization settings');
+    }
+
+    return this.prisma.organization.update({
+      where: { id: user.organizationId },
+      data: {
+        ...(dto.name && { name: dto.name }),
+        ...(dto.timezone && { timezone: dto.timezone }),
+        ...(dto.currency && { currency: dto.currency }),
+        ...(dto.dateFormat && { dateFormat: dto.dateFormat }),
+        ...(dto.logoUrl !== undefined && { logoUrl: dto.logoUrl }),
+      },
+      select: {
+        id: true,
+        name: true,
+        timezone: true,
+        currency: true,
+        dateFormat: true,
+        plan: true,
+        status: true,
+        userLimit: true,
+        logoUrl: true,
+        createdAt: true,
+      },
+    });
+  }
 
   // ==================== TEAMS ====================
 
