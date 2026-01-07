@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Settings,
   ChevronRight,
+  Shield,
 } from 'lucide-react';
 
 const settingsLinks = [
@@ -16,14 +17,21 @@ const settingsLinks = [
     icon: Building2,
     title: 'Organization',
     description: 'Company name, timezone, currency, and regional settings',
-    adminOnly: false,
+    adminOnly: true,
   },
   {
     href: '/settings/teams',
     icon: Users,
     title: 'Team Management',
     description: 'Manage teams, users, and send invitations',
-    adminOnly: false,
+    adminOnly: true,
+  },
+  {
+    href: '/settings/roles',
+    icon: Shield,
+    title: 'Roles & Permissions',
+    description: 'Create custom roles with granular permissions',
+    adminOnly: true,
   },
   {
     href: '/settings/automation/playbooks',
