@@ -35,6 +35,7 @@ model Organization {
   lostReasons         LostReason[]
   pendingApprovals    PendingApproval[]
   playbooks           Playbook[]
+  roles               Role[]
   savedFilters        SavedFilter[]
   tags                Tag[]
   taskTemplates       TaskTemplate[]
@@ -49,6 +50,35 @@ model Organization {
   @@map("organizations")
 }
 
+model Role {
+  id             String           @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  isDefault      Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions    RolePermission[]
+  users          User[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("roles")
+}
+
+model RolePermission {
+  id         String @id @default(uuid())
+  roleId     String
+  permission String
+  scope      String
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permission])
+  @@index([roleId])
+  @@map("role_permissions")
+}
+
 model User {
   id                       String            @id @default(uuid())
   organizationId           String
@@ -56,9 +86,12 @@ model User {
   email                    String            @unique
   passwordHash             String?
   name                     String
-  role                     Role              @default(REP)
+  role                     UserRole          @default(REP)
+  customRoleId             String?
+  isOwner                  Boolean           @default(false)
   avatarUrl                String?
   lastLoginAt              DateTime?
+  tokenVersion             Int               @default(0)
   createdAt                DateTime          @default(now())
   updatedAt                DateTime          @updatedAt
   deletedAt                DateTime?
@@ -81,6 +114,7 @@ model User {
   createdTasks             Task[]            @relation("TaskCreator")
   managedTeams             Team[]            @relation("TeamManager")
   touchpoints              Touchpoint[]
+  customRole               Role?             @relation(fields: [customRoleId], references: [id])
   organization             Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   team                     Team?             @relation(fields: [teamId], references: [id])
 
@@ -770,7 +804,7 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-enum Role {
+enum UserRole {
   ADMIN
   MANAGER
   REP
@@ -992,7 +1026,7 @@ model Invitation {
   id             String           @id @default(uuid())
   organizationId String
   email          String
-  role           Role             @default(REP)
+  role           UserRole         @default(REP)
   teamId         String?
   token          String           @unique
   status         InvitationStatus @default(PENDING)
