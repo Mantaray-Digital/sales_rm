@@ -10,7 +10,7 @@ interface EntityData {
 interface TriggeredTask {
   templateId: string;
   priority: Priority;
-  dueDaysOffset: number;
+  dueOffsetMinutes: number;
   ruleId: string;
   ruleName: string;
 }
@@ -48,7 +48,7 @@ export class TriggerService {
         triggeredTasks.push({
           templateId: rule.taskTemplateId,
           priority: rule.priorityOverride ?? rule.taskTemplate.defaultPriority,
-          dueDaysOffset: rule.dueDaysOffset,
+          dueOffsetMinutes: rule.dueOffsetMinutes,
           ruleId: rule.id,
           ruleName: rule.name,
         });
@@ -179,7 +179,7 @@ export class TriggerService {
             triggeredTasks.push({
               templateId: rule.taskTemplateId,
               priority: rule.priorityOverride ?? rule.taskTemplate.defaultPriority,
-              dueDaysOffset: rule.dueDaysOffset,
+              dueOffsetMinutes: rule.dueOffsetMinutes,
               ruleId: rule.id,
               ruleName: rule.name,
             });

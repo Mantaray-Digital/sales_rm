@@ -15,7 +15,7 @@ export interface CreateTriggerRuleDto {
   conditions: RuleCondition[];
   taskTemplateId: string;
   priorityOverride?: Priority;
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
   isEnabled?: boolean;
 }
 
@@ -25,7 +25,7 @@ export interface UpdateTriggerRuleDto {
   conditions?: RuleCondition[];
   taskTemplateId?: string;
   priorityOverride?: Priority;
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
   isEnabled?: boolean;
 }
 
@@ -101,7 +101,7 @@ export class TriggerRulesService {
         conditions: dto.conditions as unknown as Prisma.InputJsonValue,
         taskTemplateId: dto.taskTemplateId,
         priorityOverride: dto.priorityOverride,
-        dueDaysOffset: dto.dueDaysOffset ?? 1,
+        dueOffsetMinutes: dto.dueOffsetMinutes ?? 60,
         isEnabled: dto.isEnabled ?? true,
       },
       include: {
@@ -137,7 +137,7 @@ export class TriggerRulesService {
       ...(dto.conditions && { conditions: dto.conditions as unknown as Prisma.InputJsonValue }),
       ...(dto.taskTemplateId && { taskTemplate: { connect: { id: dto.taskTemplateId } } }),
       ...(dto.priorityOverride !== undefined && { priorityOverride: dto.priorityOverride }),
-      ...(dto.dueDaysOffset !== undefined && { dueDaysOffset: dto.dueDaysOffset }),
+      ...(dto.dueOffsetMinutes !== undefined && { dueOffsetMinutes: dto.dueOffsetMinutes }),
       ...(dto.isEnabled !== undefined && { isEnabled: dto.isEnabled }),
     };
 
@@ -208,7 +208,7 @@ export class TriggerRulesService {
         conditions: original.conditions as Prisma.InputJsonValue,
         taskTemplateId: original.taskTemplateId,
         priorityOverride: original.priorityOverride,
-        dueDaysOffset: original.dueDaysOffset,
+        dueOffsetMinutes: original.dueOffsetMinutes,
         isEnabled: false,
       },
       include: {

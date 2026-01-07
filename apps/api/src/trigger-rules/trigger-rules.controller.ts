@@ -64,7 +64,7 @@ class CreateTriggerRuleDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
 
   @IsOptional()
   @IsBoolean()
@@ -98,7 +98,7 @@ class UpdateTriggerRuleDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
 
   @IsOptional()
   @IsBoolean()

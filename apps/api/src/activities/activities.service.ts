@@ -1,6 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
+import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { ActivityType, Outcome } from '@prisma/client';
+import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 
 interface LogActivityParams {
   organizationId: string;
@@ -47,7 +50,13 @@ const USER_ACTIVITY_TYPES: ActivityType[] = ['CALL', 'EMAIL', 'MEETING', 'NOTE']
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(forwardRef(() => ApprovalRulesService))
+    private readonly approvalRulesService: ApprovalRulesService,
+    @Inject(forwardRef(() => PendingApprovalsService))
+    private readonly pendingApprovalsService: PendingApprovalsService,
+  ) {}
 
   /**
    * Log an activity
@@ -70,7 +79,7 @@ export class ActivitiesService {
   }
 
   /**
-   * Create a user-initiated activity
+   * Create a user-initiated activity (internal use - no approval check)
    */
   async create(params: CreateActivityParams) {
     return this.prisma.activity.create({
@@ -94,6 +103,31 @@ export class ActivitiesService {
         account: { select: { id: true, name: true } },
       },
     });
+  }
+
+  /**
+   * Create a user-initiated activity with approval check
+   */
+  async createWithApproval(params: CreateActivityParams, user: JwtPayload) {
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'ACTIVITY',
+      'CREATE',
+      params,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'ACTIVITY',
+        actionType: 'CREATE',
+        payload: params,
+        user,
+      });
+    }
+
+    return this.create(params);
   }
 
   /**
@@ -144,7 +178,7 @@ export class ActivitiesService {
   }
 
   /**
-   * Soft delete an activity
+   * Soft delete an activity (internal use - no approval check)
    */
   async delete(id: string, organizationId: string) {
     await this.findOne(id, organizationId);
@@ -152,6 +186,35 @@ export class ActivitiesService {
       where: { id },
       data: { deletedAt: new Date() },
     });
+  }
+
+  /**
+   * Delete an activity with approval check
+   */
+  async deleteWithApproval(id: string, user: JwtPayload) {
+    const activity = await this.findOne(id, user.organizationId);
+
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'ACTIVITY',
+      'DELETE',
+      activity,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'ACTIVITY',
+        entityId: id,
+        actionType: 'DELETE',
+        payload: {},
+        previousData: activity as unknown as Record<string, any>,
+        user,
+      });
+    }
+
+    return this.delete(id, user.organizationId);
   }
 
   /**

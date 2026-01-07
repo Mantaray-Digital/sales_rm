@@ -7,6 +7,9 @@ import {
   TrendingUp,
   Activity,
   BarChart3,
+  Settings,
+  ClipboardCheck,
+  UsersRound,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -14,11 +17,14 @@ import { useRouter, usePathname } from 'next/navigation';
 interface AppShellWrapperProps {
   user: User;
   children: React.ReactNode;
+  pendingApprovalsCount?: number;
 }
 
-export function AppShellWrapper({ user, children }: AppShellWrapperProps) {
+export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: AppShellWrapperProps) {
   const router = useRouter();
   const pathname = usePathname();
+
+  const isManagerOrAdmin = user.role === 'Admin' || user.role === 'Manager';
 
   const navigationItems: NavigationItem[] = [
     {
@@ -53,6 +59,30 @@ export function AppShellWrapper({ user, children }: AppShellWrapperProps) {
       href: '/analytics',
       icon: <BarChart3 className="w-5 h-5" />,
       isActive: pathname.startsWith('/analytics'),
+    },
+    // Manager/Admin only items
+    ...(isManagerOrAdmin
+      ? [
+          {
+            label: 'Team Activity',
+            href: '/team-activity',
+            icon: <UsersRound className="w-5 h-5" />,
+            isActive: pathname.startsWith('/team-activity'),
+          },
+          {
+            label: 'Approvals',
+            href: '/pending-approvals',
+            icon: <ClipboardCheck className="w-5 h-5" />,
+            badge: pendingApprovalsCount,
+            isActive: pathname.startsWith('/pending-approvals'),
+          },
+        ]
+      : []),
+    {
+      label: 'Settings',
+      href: '/settings/automation/playbooks',
+      icon: <Settings className="w-5 h-5" />,
+      isActive: pathname.startsWith('/settings'),
     },
   ];
 

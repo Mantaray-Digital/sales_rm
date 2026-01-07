@@ -83,7 +83,7 @@ class AddStepDto {
 
   @IsNumber()
   @Min(0)
-  dueDaysOffset: number;
+  dueOffsetMinutes: number;
 
   @IsOptional()
   @IsEnum(['STAGE_ENTRY', 'PREVIOUS_STEP'])
@@ -99,7 +99,7 @@ class UpdateStepDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
 
   @IsOptional()
   @IsEnum(['STAGE_ENTRY', 'PREVIOUS_STEP'])

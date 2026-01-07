@@ -5,6 +5,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
+import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { CreateDealDto } from './dto/create-deal.dto';
 import { UpdateDealDto } from './dto/update-deal.dto';
 import { QueryDealDto } from './dto/query-deal.dto';
@@ -19,6 +21,8 @@ export class DealsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activitiesService: ActivitiesService,
+    private readonly approvalRulesService: ApprovalRulesService,
+    private readonly pendingApprovalsService: PendingApprovalsService,
   ) {}
 
   /**
@@ -356,6 +360,24 @@ export class DealsService {
     const { organizationId, sub: userId } = user;
     const { stageId, expectedCloseDate, tagIds, ...dealData } = createDealDto;
 
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'DEAL',
+      'CREATE',
+      createDealDto,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'DEAL',
+        actionType: 'CREATE',
+        payload: createDealDto,
+        user,
+      });
+    }
+
     // Get stage to calculate weighted value
     const stage = await this.prisma.dealStage.findFirst({
       where: {
@@ -458,6 +480,26 @@ export class DealsService {
 
     if (!existingDeal) {
       throw new NotFoundException('Deal not found');
+    }
+
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'DEAL',
+      'UPDATE',
+      updateDealDto,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'DEAL',
+        entityId: id,
+        actionType: 'UPDATE',
+        payload: updateDealDto,
+        previousData: existingDeal as unknown as Record<string, any>,
+        user,
+      });
     }
 
     // Calculate weighted value if value or probability changed
@@ -813,6 +855,26 @@ export class DealsService {
 
     if (!existingDeal) {
       throw new NotFoundException('Deal not found');
+    }
+
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'DEAL',
+      'DELETE',
+      existingDeal,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'DEAL',
+        entityId: id,
+        actionType: 'DELETE',
+        payload: {},
+        previousData: existingDeal as unknown as Record<string, any>,
+        user,
+      });
     }
 
     await this.prisma.deal.update({

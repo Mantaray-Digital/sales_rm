@@ -4,6 +4,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
+import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
 import { QueryAccountDto } from './dto/query-account.dto';
@@ -12,7 +14,11 @@ import { PaginatedResponse } from '../common/dto/pagination-response.interface';
 
 @Injectable()
 export class AccountsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly approvalRulesService: ApprovalRulesService,
+    private readonly pendingApprovalsService: PendingApprovalsService,
+  ) {}
 
   /**
    * Build where clause with role-based scoping
@@ -268,6 +274,24 @@ export class AccountsService {
     const { organizationId, sub: userId } = user;
     const { tagIds, ...accountData } = createAccountDto;
 
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'ACCOUNT',
+      'CREATE',
+      createAccountDto,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'ACCOUNT',
+        actionType: 'CREATE',
+        payload: createAccountDto,
+        user,
+      });
+    }
+
     const account = await this.prisma.account.create({
       data: {
         ...accountData,
@@ -337,6 +361,26 @@ export class AccountsService {
 
     if (!existingAccount) {
       throw new NotFoundException('Account not found');
+    }
+
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'ACCOUNT',
+      'UPDATE',
+      updateAccountDto,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'ACCOUNT',
+        entityId: id,
+        actionType: 'UPDATE',
+        payload: updateAccountDto,
+        previousData: existingAccount as unknown as Record<string, any>,
+        user,
+      });
     }
 
     const { tagIds, ...accountData } = updateAccountDto as any;
@@ -412,6 +456,26 @@ export class AccountsService {
 
     if (!existingAccount) {
       throw new NotFoundException('Account not found');
+    }
+
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'ACCOUNT',
+      'DELETE',
+      existingAccount,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'ACCOUNT',
+        entityId: id,
+        actionType: 'DELETE',
+        payload: {},
+        previousData: existingAccount as unknown as Record<string, any>,
+        user,
+      });
     }
 
     await this.prisma.account.update({

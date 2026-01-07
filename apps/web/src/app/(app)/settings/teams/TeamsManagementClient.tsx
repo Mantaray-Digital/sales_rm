@@ -1,0 +1,839 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Users,
+  UserPlus,
+  Mail,
+  Settings,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Check,
+  Clock,
+  Link2,
+  Copy,
+  User,
+  Shield,
+  Crown,
+} from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
+import {
+  Team,
+  OrgUser,
+  Invitation,
+  createTeam,
+  updateTeam,
+  deleteTeam,
+  addTeamMember,
+  removeTeamMember,
+  updateUserRole,
+  removeUser,
+  createInvitation,
+  cancelInvitation,
+  getTeam,
+} from './actions';
+
+interface TeamsManagementClientProps {
+  initialTeams: Team[];
+  initialUsers: OrgUser[];
+  initialInvitations: Invitation[];
+  userRole: 'ADMIN' | 'MANAGER' | 'REP';
+}
+
+type Tab = 'teams' | 'users' | 'invitations';
+
+const ROLE_BADGES: Record<string, { bg: string; text: string; icon: typeof Shield }> = {
+  ADMIN: { bg: 'bg-purple-100 dark:bg-purple-950/30', text: 'text-purple-600 dark:text-purple-400', icon: Crown },
+  MANAGER: { bg: 'bg-blue-100 dark:bg-blue-950/30', text: 'text-blue-600 dark:text-blue-400', icon: Shield },
+  REP: { bg: 'bg-zinc-100 dark:bg-zinc-800', text: 'text-zinc-600 dark:text-zinc-400', icon: User },
+};
+
+export function TeamsManagementClient({
+  initialTeams,
+  initialUsers,
+  initialInvitations,
+  userRole,
+}: TeamsManagementClientProps) {
+  const [teams, setTeams] = useState(initialTeams);
+  const [users, setUsers] = useState(initialUsers);
+  const [invitations, setInvitations] = useState(initialInvitations);
+  const [activeTab, setActiveTab] = useState<Tab>('teams');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Modal states
+  const [showTeamModal, setShowTeamModal] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showMembersModal, setShowMembersModal] = useState(false);
+  const [editingTeam, setEditingTeam] = useState<Team | null>(null);
+  const [selectedTeam, setSelectedTeam] = useState<(Team & { members: any[] }) | null>(null);
+
+  // Form states
+  const [teamForm, setTeamForm] = useState({ name: '', description: '', managerId: '' });
+  const [inviteForm, setInviteForm] = useState({ email: '', role: 'REP' as 'MANAGER' | 'REP', teamId: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState<string | null>(null);
+
+  const isAdmin = userRole === 'ADMIN';
+  const managers = users.filter((u) => u.role === 'MANAGER' || u.role === 'ADMIN');
+
+  const openTeamModal = (team?: Team) => {
+    if (team) {
+      setEditingTeam(team);
+      setTeamForm({ name: team.name, description: team.description || '', managerId: team.managerId || '' });
+    } else {
+      setEditingTeam(null);
+      setTeamForm({ name: '', description: '', managerId: '' });
+    }
+    setError(null);
+    setShowTeamModal(true);
+  };
+
+  const openMembersModal = async (team: Team) => {
+    try {
+      const teamWithMembers = await getTeam(team.id);
+      setSelectedTeam(teamWithMembers);
+      setShowMembersModal(true);
+    } catch (err) {
+      console.error('Failed to load team members:', err);
+    }
+  };
+
+  const handleSaveTeam = async () => {
+    if (!teamForm.name.trim()) {
+      setError('Team name is required');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (editingTeam) {
+        const result = await updateTeam(editingTeam.id, {
+          name: teamForm.name,
+          description: teamForm.description || undefined,
+          managerId: teamForm.managerId || undefined,
+        });
+        if (!result.success) throw new Error(result.error);
+        setTeams((prev) =>
+          prev.map((t) =>
+            t.id === editingTeam.id
+              ? { ...t, name: teamForm.name, description: teamForm.description, managerId: teamForm.managerId || null }
+              : t
+          )
+        );
+      } else {
+        const result = await createTeam({
+          name: teamForm.name,
+          description: teamForm.description || undefined,
+          managerId: teamForm.managerId || undefined,
+        });
+        if (!result.success) throw new Error(result.error);
+        if (result.team) setTeams((prev) => [...prev, result.team!]);
+      }
+      setShowTeamModal(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save team');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDeleteTeam = async (team: Team) => {
+    if (!confirm(`Are you sure you want to delete "${team.name}"? This cannot be undone.`)) return;
+
+    setIsLoading(true);
+    try {
+      const result = await deleteTeam(team.id);
+      if (!result.success) throw new Error(result.error);
+      setTeams((prev) => prev.filter((t) => t.id !== team.id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to delete team');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAddMember = async (userId: string) => {
+    if (!selectedTeam) return;
+    setIsLoading(true);
+    try {
+      const result = await addTeamMember(selectedTeam.id, userId);
+      if (!result.success) throw new Error(result.error);
+      const user = users.find((u) => u.id === userId);
+      if (user) {
+        setSelectedTeam((prev) =>
+          prev
+            ? {
+                ...prev,
+                members: [...prev.members, { id: `${prev.id}-${userId}`, userId, user, joinedAt: new Date().toISOString() }],
+              }
+            : null
+        );
+        setTeams((prev) =>
+          prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: t._count.members + 1 } } : t))
+        );
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to add member');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRemoveMember = async (userId: string) => {
+    if (!selectedTeam) return;
+    setIsLoading(true);
+    try {
+      const result = await removeTeamMember(selectedTeam.id, userId);
+      if (!result.success) throw new Error(result.error);
+      setSelectedTeam((prev) => (prev ? { ...prev, members: prev.members.filter((m: any) => m.userId !== userId) } : null));
+      setTeams((prev) =>
+        prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: Math.max(0, t._count.members - 1) } } : t))
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to remove member');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUpdateRole = async (userId: string, role: 'ADMIN' | 'MANAGER' | 'REP') => {
+    setIsLoading(true);
+    try {
+      const result = await updateUserRole(userId, role);
+      if (!result.success) throw new Error(result.error);
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role } : u)));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to update role');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRemoveUser = async (user: OrgUser) => {
+    if (!confirm(`Are you sure you want to remove ${user.name} from your organization?`)) return;
+    setIsLoading(true);
+    try {
+      const result = await removeUser(user.id);
+      if (!result.success) throw new Error(result.error);
+      setUsers((prev) => prev.filter((u) => u.id !== user.id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to remove user');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSendInvite = async () => {
+    if (!inviteForm.email.trim()) {
+      setError('Email is required');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const result = await createInvitation({
+        email: inviteForm.email,
+        role: inviteForm.role,
+        teamId: inviteForm.teamId || undefined,
+      });
+      if (!result.success) throw new Error(result.error);
+      if (result.invitation) setInvitations((prev) => [...prev, result.invitation!]);
+      setShowInviteModal(false);
+      setInviteForm({ email: '', role: 'REP', teamId: '' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send invitation');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCancelInvite = async (invitation: Invitation) => {
+    if (!confirm('Cancel this invitation?')) return;
+    setIsLoading(true);
+    try {
+      const result = await cancelInvitation(invitation.id);
+      if (!result.success) throw new Error(result.error);
+      setInvitations((prev) => prev.filter((i) => i.id !== invitation.id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to cancel invitation');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const copyInviteLink = (invitation: Invitation) => {
+    const link = `${window.location.origin}/invite/${invitation.token}`;
+    navigator.clipboard.writeText(link);
+    setCopiedLink(invitation.id);
+    setTimeout(() => setCopiedLink(null), 2000);
+  };
+
+  const tabs = [
+    { id: 'teams' as Tab, label: 'Teams', icon: Users, count: teams.length },
+    { id: 'users' as Tab, label: 'Users', icon: User, count: users.length },
+    { id: 'invitations' as Tab, label: 'Invitations', icon: Mail, count: invitations.filter((i) => i.status === 'PENDING').length },
+  ];
+
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      {/* Header */}
+      <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="max-w-5xl mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-3">
+                <Settings className="w-6 h-6 text-orange-500" />
+                Team Management
+              </h1>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                Manage your teams, users, and invitations
+              </p>
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex gap-1 mt-6">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 text-sm font-medium rounded-lg flex items-center gap-2 transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                }`}
+              >
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+                {tab.count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 text-xs rounded-full ${
+                      activeTab === tab.id
+                        ? 'bg-orange-200 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300'
+                        : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-5xl mx-auto px-6 py-6">
+        {/* Teams Tab */}
+        {activeTab === 'teams' && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Teams</h2>
+              {isAdmin && (
+                <button
+                  onClick={() => openTeamModal()}
+                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Create Team
+                </button>
+              )}
+            </div>
+
+            {teams.length === 0 ? (
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-12 text-center">
+                <Users className="w-12 h-12 text-zinc-300 mx-auto mb-4" />
+                <p className="text-zinc-600 dark:text-zinc-400">No teams created yet</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {teams.map((team) => (
+                  <div
+                    key={team.id}
+                    className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 bg-orange-100 dark:bg-orange-950/30 rounded-lg flex items-center justify-center">
+                          <Users className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{team.name}</h3>
+                          <p className="text-sm text-zinc-500">
+                            {team._count.members} member{team._count.members !== 1 ? 's' : ''}
+                            {team.manager && (
+                              <span>
+                                {' '}
+                                &middot; Managed by <span className="text-zinc-700 dark:text-zinc-300">{team.manager.name}</span>
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openMembersModal(team)}
+                          className="px-3 py-1.5 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                        >
+                          View Members
+                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              onClick={() => openTeamModal(team)}
+                              className="p-2 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTeam(team)}
+                              className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {team.description && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{team.description}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Users Tab */}
+        {activeTab === 'users' && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Organization Users</h2>
+              <button
+                onClick={() => {
+                  setInviteForm({ email: '', role: 'REP', teamId: '' });
+                  setError(null);
+                  setShowInviteModal(true);
+                }}
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium flex items-center gap-2"
+              >
+                <UserPlus className="w-4 h-4" />
+                Invite User
+              </button>
+            </div>
+
+            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-zinc-100 dark:border-zinc-800">
+                    <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">User</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Role</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Team</th>
+                    <th className="text-right px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {users.map((user) => {
+                    const badge = ROLE_BADGES[user.role];
+                    return (
+                      <tr key={user.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+                              {user.avatarUrl ? (
+                                <img src={user.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
+                              ) : (
+                                <User className="w-4 h-4 text-zinc-400" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-medium text-zinc-900 dark:text-zinc-100">{user.name}</p>
+                              <p className="text-sm text-zinc-500">{user.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          {isAdmin ? (
+                            <select
+                              value={user.role}
+                              onChange={(e) => handleUpdateRole(user.id, e.target.value as any)}
+                              className={`px-2 py-1 text-xs font-medium rounded-full border-0 cursor-pointer ${badge.bg} ${badge.text}`}
+                            >
+                              <option value="REP">REP</option>
+                              <option value="MANAGER">MANAGER</option>
+                              <option value="ADMIN">ADMIN</option>
+                            </select>
+                          ) : (
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${badge.bg} ${badge.text}`}>
+                              {user.role}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className="text-sm text-zinc-600 dark:text-zinc-400">{user.team?.name || '—'}</span>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          {isAdmin && user.role !== 'ADMIN' && (
+                            <button
+                              onClick={() => handleRemoveUser(user)}
+                              className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Invitations Tab */}
+        {activeTab === 'invitations' && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Pending Invitations</h2>
+              <button
+                onClick={() => {
+                  setInviteForm({ email: '', role: 'REP', teamId: '' });
+                  setError(null);
+                  setShowInviteModal(true);
+                }}
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium flex items-center gap-2"
+              >
+                <Mail className="w-4 h-4" />
+                Send Invitation
+              </button>
+            </div>
+
+            {invitations.length === 0 ? (
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-12 text-center">
+                <Mail className="w-12 h-12 text-zinc-300 mx-auto mb-4" />
+                <p className="text-zinc-600 dark:text-zinc-400">No pending invitations</p>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-zinc-100 dark:border-zinc-800">
+                      <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Email</th>
+                      <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Role</th>
+                      <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Team</th>
+                      <th className="text-left px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Status</th>
+                      <th className="text-right px-5 py-3 text-xs font-medium text-zinc-500 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {invitations.map((inv) => {
+                      const badge = ROLE_BADGES[inv.role];
+                      const isPending = inv.status === 'PENDING';
+                      return (
+                        <tr key={inv.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                          <td className="px-5 py-4">
+                            <p className="font-medium text-zinc-900 dark:text-zinc-100">{inv.email}</p>
+                            <p className="text-xs text-zinc-500">
+                              Sent {formatDistanceToNow(new Date(inv.createdAt), { addSuffix: true })}
+                            </p>
+                          </td>
+                          <td className="px-5 py-4">
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${badge.bg} ${badge.text}`}>
+                              {inv.role}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4">
+                            <span className="text-sm text-zinc-600 dark:text-zinc-400">{inv.team?.name || '—'}</span>
+                          </td>
+                          <td className="px-5 py-4">
+                            <span
+                              className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                isPending
+                                  ? 'bg-yellow-100 dark:bg-yellow-950/30 text-yellow-600 dark:text-yellow-400'
+                                  : inv.status === 'ACCEPTED'
+                                  ? 'bg-green-100 dark:bg-green-950/30 text-green-600 dark:text-green-400'
+                                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                              }`}
+                            >
+                              {inv.status}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-right">
+                            {isPending && (
+                              <div className="flex items-center justify-end gap-1">
+                                <button
+                                  onClick={() => copyInviteLink(inv)}
+                                  className="p-2 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                                  title="Copy invite link"
+                                >
+                                  {copiedLink === inv.id ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                                </button>
+                                <button
+                                  onClick={() => handleCancelInvite(inv)}
+                                  className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg"
+                                  title="Cancel invitation"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Team Modal */}
+      {showTeamModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md">
+            <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+              <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
+                {editingTeam ? 'Edit Team' : 'Create Team'}
+              </h3>
+              <button onClick={() => setShowTeamModal(false)} className="text-zinc-400 hover:text-zinc-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              {error && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-sm rounded-lg">
+                  {error}
+                </div>
+              )}
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Team Name</label>
+                <input
+                  type="text"
+                  value={teamForm.name}
+                  onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                  placeholder="e.g., Sales Team"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Description</label>
+                <textarea
+                  value={teamForm.description}
+                  onChange={(e) => setTeamForm({ ...teamForm, description: e.target.value })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                  rows={3}
+                  placeholder="Optional description..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Team Manager</label>
+                <select
+                  value={teamForm.managerId}
+                  onChange={(e) => setTeamForm({ ...teamForm, managerId: e.target.value })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                >
+                  <option value="">No manager assigned</option>
+                  {managers.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-end gap-3">
+              <button
+                onClick={() => setShowTeamModal(false)}
+                className="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveTeam}
+                disabled={isLoading}
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+              >
+                {isLoading ? 'Saving...' : editingTeam ? 'Save Changes' : 'Create Team'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Invite Modal */}
+      {showInviteModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md">
+            <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+              <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">Invite User</h3>
+              <button onClick={() => setShowInviteModal(false)} className="text-zinc-400 hover:text-zinc-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              {error && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-sm rounded-lg">
+                  {error}
+                </div>
+              )}
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={inviteForm.email}
+                  onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                  placeholder="colleague@company.com"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Role</label>
+                <select
+                  value={inviteForm.role}
+                  onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value as 'MANAGER' | 'REP' })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                >
+                  <option value="REP">Sales Rep</option>
+                  <option value="MANAGER">Manager</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                  Assign to Team (Optional)
+                </label>
+                <select
+                  value={inviteForm.teamId}
+                  onChange={(e) => setInviteForm({ ...inviteForm, teamId: e.target.value })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                >
+                  <option value="">No team</option>
+                  {teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-end gap-3">
+              <button
+                onClick={() => setShowInviteModal(false)}
+                className="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSendInvite}
+                disabled={isLoading}
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+              >
+                {isLoading ? 'Sending...' : 'Send Invitation'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Members Modal */}
+      {showMembersModal && selectedTeam && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-lg max-h-[80vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+              <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{selectedTeam.name} - Members</h3>
+              <button onClick={() => setShowMembersModal(false)} className="text-zinc-400 hover:text-zinc-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <div className="space-y-3">
+                {selectedTeam.members.length === 0 ? (
+                  <p className="text-center text-zinc-500 py-6">No members in this team</p>
+                ) : (
+                  selectedTeam.members.map((member: any) => (
+                    <div
+                      key={member.id}
+                      className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center">
+                          {member.user.avatarUrl ? (
+                            <img src={member.user.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
+                          ) : (
+                            <User className="w-4 h-4 text-zinc-400" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-medium text-zinc-900 dark:text-zinc-100">{member.user.name}</p>
+                          <p className="text-xs text-zinc-500">{member.user.email}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveMember(member.userId)}
+                        className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Add member section */}
+              <div className="mt-6 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+                <h4 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">Add Member</h4>
+                <div className="space-y-2">
+                  {users
+                    .filter(
+                      (u) =>
+                        u.role === 'REP' && !selectedTeam.members.some((m: any) => m.userId === u.id)
+                    )
+                    .map((user) => (
+                      <div
+                        key={user.id}
+                        className="flex items-center justify-between p-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 rounded-lg"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center">
+                            {user.avatarUrl ? (
+                              <img src={user.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
+                            ) : (
+                              <User className="w-4 h-4 text-zinc-400" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-medium text-zinc-900 dark:text-zinc-100">{user.name}</p>
+                            <p className="text-xs text-zinc-500">{user.email}</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleAddMember(user.id)}
+                          className="px-3 py-1.5 text-xs font-medium text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/20 rounded-lg"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    ))}
+                  {users.filter(
+                    (u) => u.role === 'REP' && !selectedTeam.members.some((m: any) => m.userId === u.id)
+                  ).length === 0 && (
+                    <p className="text-sm text-zinc-500 text-center py-4">
+                      No available users to add
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

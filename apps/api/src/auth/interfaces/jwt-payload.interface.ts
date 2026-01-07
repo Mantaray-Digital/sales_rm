@@ -3,4 +3,5 @@ export interface JwtPayload {
   email: string;
   organizationId: string;
   role: string;
+  teamId?: string;
 }

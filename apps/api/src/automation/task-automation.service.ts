@@ -9,7 +9,7 @@ interface CreateTaskFromTemplateParams {
   createdById: string;
   templateId: string;
   priority?: Priority;
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
   contactId?: string;
   accountId?: string;
   dealId?: string;
@@ -46,7 +46,7 @@ export class TaskAutomationService {
     }
 
     const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + (params.dueDaysOffset ?? 1));
+    dueDate.setMinutes(dueDate.getMinutes() + (params.dueOffsetMinutes ?? 60));
 
     return this.prisma.task.create({
       data: {
@@ -102,10 +102,10 @@ export class TaskAutomationService {
 
           if (step.relativeTo === 'PREVIOUS_STEP' && createdTasks.length > 0) {
             dueDate = new Date(previousDueDate);
-            dueDate.setDate(dueDate.getDate() + step.dueDaysOffset);
+            dueDate.setMinutes(dueDate.getMinutes() + step.dueOffsetMinutes);
           } else {
             dueDate = new Date();
-            dueDate.setDate(dueDate.getDate() + step.dueDaysOffset);
+            dueDate.setMinutes(dueDate.getMinutes() + step.dueOffsetMinutes);
           }
 
           const task = await this.prisma.task.create({
@@ -165,7 +165,7 @@ export class TaskAutomationService {
         createdById: entityData.createdById,
         templateId: triggered.templateId,
         priority: triggered.priority,
-        dueDaysOffset: triggered.dueDaysOffset,
+        dueOffsetMinutes: triggered.dueOffsetMinutes,
         contactId: entityData.contactId,
         accountId: entityData.accountId,
         dealId: entityData.dealId,
@@ -207,7 +207,7 @@ export class TaskAutomationService {
         createdById: entityData.createdById,
         templateId: triggered.templateId,
         priority: triggered.priority,
-        dueDaysOffset: triggered.dueDaysOffset,
+        dueOffsetMinutes: triggered.dueOffsetMinutes,
         contactId: entityData.contactId,
         accountId: entityData.accountId,
         dealId: entityData.dealId,

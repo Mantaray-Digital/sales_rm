@@ -4,6 +4,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
+import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { CreateContactDto } from './dto/create-contact.dto';
 import { UpdateContactDto } from './dto/update-contact.dto';
 import { QueryContactDto } from './dto/query-contact.dto';
@@ -12,7 +14,11 @@ import { PaginatedResponse } from '../common/dto/pagination-response.interface';
 
 @Injectable()
 export class ContactsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly approvalRulesService: ApprovalRulesService,
+    private readonly pendingApprovalsService: PendingApprovalsService,
+  ) {}
 
   /**
    * Build where clause with role-based scoping
@@ -257,6 +263,24 @@ export class ContactsService {
     const { organizationId, sub: userId } = user;
     const { tagIds, ...contactData } = createContactDto;
 
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'CONTACT',
+      'CREATE',
+      createContactDto,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'CONTACT',
+        actionType: 'CREATE',
+        payload: createContactDto,
+        user,
+      });
+    }
+
     const contact = await this.prisma.contact.create({
       data: {
         ...contactData,
@@ -328,6 +352,26 @@ export class ContactsService {
       throw new NotFoundException('Contact not found');
     }
 
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'CONTACT',
+      'UPDATE',
+      updateContactDto,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'CONTACT',
+        entityId: id,
+        actionType: 'UPDATE',
+        payload: updateContactDto,
+        previousData: existingContact as unknown as Record<string, any>,
+        user,
+      });
+    }
+
     const { tagIds, ...contactData } = updateContactDto as any;
 
     // Update contact
@@ -395,6 +439,26 @@ export class ContactsService {
 
     if (!existingContact) {
       throw new NotFoundException('Contact not found');
+    }
+
+    // Check if approval is required
+    const approvalRule = await this.approvalRulesService.checkApprovalRequired(
+      'CONTACT',
+      'DELETE',
+      existingContact,
+      user,
+    );
+
+    if (approvalRule) {
+      return this.pendingApprovalsService.create({
+        approvalRule,
+        entityType: 'CONTACT',
+        entityId: id,
+        actionType: 'DELETE',
+        payload: {},
+        previousData: existingContact as unknown as Record<string, any>,
+        user,
+      });
     }
 
     await this.prisma.contact.update({

@@ -17,6 +17,10 @@ import { EscalationPoliciesModule } from './escalation-policies/escalation-polic
 import { AutomationModule } from './automation/automation.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
+import { ApprovalRulesModule } from './approval-rules/approval-rules.module';
+import { PendingApprovalsModule } from './pending-approvals/pending-approvals.module';
+import { TeamActivityModule } from './team-activity/team-activity.module';
+import { TeamsModule } from './teams/teams.module';
 
 @Module({
   imports: [
@@ -38,6 +42,10 @@ import { SchedulerModule } from './scheduler/scheduler.module';
     AutomationModule,
     NotificationsModule,
     SchedulerModule,
+    ApprovalRulesModule,
+    PendingApprovalsModule,
+    TeamActivityModule,
+    TeamsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

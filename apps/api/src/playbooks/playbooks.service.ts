@@ -26,13 +26,13 @@ export interface AddStageConfigDto {
 export interface AddStepDto {
   taskTemplateId: string;
   order: number;
-  dueDaysOffset: number;
+  dueOffsetMinutes: number;
   relativeTo?: 'STAGE_ENTRY' | 'PREVIOUS_STEP';
 }
 
 export interface UpdateStepDto {
   order?: number;
-  dueDaysOffset?: number;
+  dueOffsetMinutes?: number;
   relativeTo?: 'STAGE_ENTRY' | 'PREVIOUS_STEP';
 }
 
@@ -187,7 +187,7 @@ export class PlaybooksService {
               stageConfigId: newConfig.id,
               taskTemplateId: step.taskTemplateId,
               order: step.order,
-              dueDaysOffset: step.dueDaysOffset,
+              dueOffsetMinutes: step.dueOffsetMinutes,
               relativeTo: step.relativeTo,
             },
           });
@@ -287,7 +287,7 @@ export class PlaybooksService {
         stageConfigId,
         taskTemplateId: dto.taskTemplateId,
         order: dto.order,
-        dueDaysOffset: dto.dueDaysOffset,
+        dueOffsetMinutes: dto.dueOffsetMinutes,
         relativeTo: dto.relativeTo || 'STAGE_ENTRY',
       },
       include: { taskTemplate: true },

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { AppShellWrapper } from '@/components/shell/AppShellWrapper';
+import { getPendingCount } from './pending-approvals/actions';
 
 export default async function AppLayout({
   children,
@@ -13,11 +14,28 @@ export default async function AppLayout({
     redirect('/signin');
   }
 
+  const userRole = session.user.role || 'REP';
+  const isManagerOrAdmin = userRole === 'ADMIN' || userRole === 'MANAGER';
+
+  // Fetch pending approvals count for managers/admins
+  let pendingApprovalsCount = 0;
+  if (isManagerOrAdmin) {
+    try {
+      pendingApprovalsCount = await getPendingCount();
+    } catch {
+      // Silently fail - count will be 0
+    }
+  }
+
   const user = {
     name: session.user.name || 'User',
-    role: (session.user.role || 'Rep') as 'Admin' | 'Manager' | 'Rep',
+    role: (userRole === 'ADMIN' ? 'Admin' : userRole === 'MANAGER' ? 'Manager' : 'Rep') as 'Admin' | 'Manager' | 'Rep',
     avatarUrl: session.user.image ?? undefined,
   };
 
-  return <AppShellWrapper user={user}>{children}</AppShellWrapper>;
+  return (
+    <AppShellWrapper user={user} pendingApprovalsCount={pendingApprovalsCount}>
+      {children}
+    </AppShellWrapper>
+  );
 }

@@ -413,27 +413,30 @@ export function ContactsAccounts({
         {displayData.length === 0 ? (
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
-              <Search className="w-8 h-8 text-zinc-400" />
+              {isContactsTab ? <User className="w-8 h-8 text-zinc-400" /> : <Building2 className="w-8 h-8 text-zinc-400" />}
             </div>
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
-              No {isContactsTab ? 'contacts' : 'accounts'} found
+              No {isContactsTab ? 'contacts' : 'accounts'} yet
             </h3>
-            <p className="text-zinc-600 dark:text-zinc-400 mb-4">
-              Try adjusting your filters or search query
+            <p className="text-zinc-600 dark:text-zinc-400 mb-6">
+              Get started by adding your first {isContactsTab ? 'contact' : 'account'}
             </p>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedTagId('');
-                setSelectedSource('');
-                setSelectedStatus('');
-                onFilterChangeRef.current?.({});
-                onSearchRef.current?.('');
-              }}
-              className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors"
-            >
-              Clear all filters
-            </button>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={isContactsTab ? onCreateContact : onCreateAccount}
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Add {isContactsTab ? 'Contact' : 'Account'}
+              </button>
+              <button
+                onClick={onImportCSV}
+                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+              >
+                <Upload className="w-4 h-4" />
+                Import CSV
+              </button>
+            </div>
           </div>
         ) : viewMode === 'table' ? (
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">

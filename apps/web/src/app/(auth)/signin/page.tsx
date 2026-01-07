@@ -1,15 +1,19 @@
 import { redirect } from 'next/navigation';
 import { signIn } from '@/auth';
 
-export default function SignInPage({
+export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: { callbackUrl?: string };
+  searchParams: Promise<{ callbackUrl?: string }>;
 }) {
+  const params = await searchParams;
+  const callbackUrl = params.callbackUrl || '/dashboard';
+
   async function handleSignIn(formData: FormData) {
     'use server';
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
+    const redirectUrl = formData.get('callbackUrl') as string || '/dashboard';
 
     try {
       await signIn('credentials', {
@@ -18,10 +22,10 @@ export default function SignInPage({
         redirect: false,
       });
 
-      redirect(searchParams.callbackUrl || '/dashboard');
+      redirect(redirectUrl);
     } catch (error) {
       console.error('Sign in error:', error);
-      redirect(searchParams.callbackUrl || '/dashboard');
+      redirect(redirectUrl);
     }
   }
 
@@ -32,6 +36,7 @@ export default function SignInPage({
           Sign In
         </h1>
         <form action={handleSignIn} className="space-y-4">
+          <input type="hidden" name="callbackUrl" value={callbackUrl} />
           <div>
             <label
               htmlFor="email"
