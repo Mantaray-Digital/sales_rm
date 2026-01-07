@@ -4,4 +4,6 @@ export interface JwtPayload {
   organizationId: string;
   role: string;
   teamId?: string;
+  customRoleId?: string;
+  isOwner?: boolean;
 }

@@ -7,6 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto, LoginDto } from './dto';
 import * as bcrypt from 'bcryptjs';
+import { DEFAULT_ROLES } from '../permissions/permissions.constants';
 
 @Injectable()
 export class AuthService {
@@ -40,14 +41,52 @@ export class AuthService {
       },
     });
 
-    // Create user
+    // Create default roles for the organization
+    const adminRoleData = DEFAULT_ROLES.ADMIN;
+    const adminRole = await this.prisma.role.create({
+      data: {
+        organizationId: organization.id,
+        name: adminRoleData.name,
+        description: adminRoleData.description,
+        isDefault: false,
+        permissions: {
+          create: adminRoleData.permissions.map((p) => ({
+            permission: p.permission,
+            scope: p.scope,
+          })),
+        },
+      },
+    });
+
+    // Create Manager and Rep roles
+    for (const [key, roleData] of Object.entries(DEFAULT_ROLES)) {
+      if (key === 'ADMIN') continue;
+      await this.prisma.role.create({
+        data: {
+          organizationId: organization.id,
+          name: roleData.name,
+          description: roleData.description,
+          isDefault: key === 'REP',
+          permissions: {
+            create: roleData.permissions.map((p) => ({
+              permission: p.permission,
+              scope: p.scope,
+            })),
+          },
+        },
+      });
+    }
+
+    // Create user with Admin role and owner flag
     const user = await this.prisma.user.create({
       data: {
         email: dto.email,
         passwordHash,
         name: dto.name,
-        role: 'ADMIN', // First user is admin
+        role: 'ADMIN',
         organizationId: organization.id,
+        customRoleId: adminRole.id,
+        isOwner: true,
       },
       select: {
         id: true,
@@ -57,12 +96,20 @@ export class AuthService {
         organizationId: true,
         teamId: true,
         avatarUrl: true,
+        customRoleId: true,
+        isOwner: true,
         createdAt: true,
       },
     });
 
     // Generate tokens
-    const tokens = await this.generateTokens(user.id, user.organizationId, user.role);
+    const tokens = await this.generateTokens(
+      user.id,
+      user.organizationId,
+      user.role,
+      user.customRoleId,
+      user.isOwner,
+    );
 
     return {
       user,
@@ -83,6 +130,8 @@ export class AuthService {
         teamId: true,
         avatarUrl: true,
         passwordHash: true,
+        customRoleId: true,
+        isOwner: true,
         createdAt: true,
       },
     });
@@ -102,7 +151,13 @@ export class AuthService {
     const { passwordHash, ...userWithoutPassword } = user;
 
     // Generate tokens
-    const tokens = await this.generateTokens(user.id, user.organizationId, user.role);
+    const tokens = await this.generateTokens(
+      user.id,
+      user.organizationId,
+      user.role,
+      user.customRoleId,
+      user.isOwner,
+    );
 
     return {
       user: userWithoutPassword,
@@ -120,8 +175,14 @@ export class AuthService {
         where: { id: payload.sub, deletedAt: null },
         select: {
           id: true,
+          email: true,
+          name: true,
           organizationId: true,
+          teamId: true,
           role: true,
+          avatarUrl: true,
+          customRoleId: true,
+          isOwner: true,
         },
       });
 
@@ -129,7 +190,28 @@ export class AuthService {
         throw new UnauthorizedException('Invalid refresh token');
       }
 
-      return this.generateTokens(user.id, user.organizationId, user.role);
+      const tokens = await this.generateTokens(
+        user.id,
+        user.organizationId,
+        user.role,
+        user.customRoleId,
+        user.isOwner,
+      );
+
+      return {
+        ...tokens,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          organizationId: user.organizationId,
+          teamId: user.teamId,
+          avatarUrl: user.avatarUrl,
+          customRoleId: user.customRoleId,
+          isOwner: user.isOwner,
+        },
+      };
     } catch (error) {
       throw new UnauthorizedException('Invalid refresh token');
     }
@@ -139,11 +221,15 @@ export class AuthService {
     userId: string,
     organizationId: string,
     role: string,
+    customRoleId?: string | null,
+    isOwner?: boolean,
   ) {
     const payload = {
       sub: userId,
       organizationId,
       role,
+      customRoleId,
+      isOwner,
     };
 
     const accessTokenOptions = {

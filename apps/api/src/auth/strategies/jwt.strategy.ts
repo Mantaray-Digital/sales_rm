@@ -23,6 +23,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         organizationId: true,
         teamId: true,
+        customRoleId: true,
+        isOwner: true,
       },
     });
 
@@ -36,6 +38,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: user.email,
       organizationId: user.organizationId,
       role: user.role,
+      teamId: user.teamId,
+      customRoleId: user.customRoleId,
+      isOwner: user.isOwner,
     };
   }
 }
