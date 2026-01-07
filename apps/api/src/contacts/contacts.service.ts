@@ -71,6 +71,10 @@ export class ContactsService {
     query: QueryContactDto,
   ): Promise<PaginatedResponse<any>> {
     const { organizationId, role, sub: userId } = user;
+
+    // Check permission
+    await this.permissions.requirePermission(userId, 'contacts.read');
+
     const {
       page = 1,
       limit = 20,
@@ -178,6 +182,10 @@ export class ContactsService {
    */
   async findOne(id: string, user: JwtPayload) {
     const { organizationId, role, sub: userId } = user;
+
+    // Check permission
+    await this.permissions.requirePermission(userId, 'contacts.read');
+
     const where = await this.buildWhereClause(organizationId, role, userId);
 
     const contact = await this.prisma.contact.findFirst({
@@ -264,6 +272,9 @@ export class ContactsService {
   async create(createContactDto: CreateContactDto, user: JwtPayload) {
     const { organizationId, sub: userId } = user;
     const { tagIds, ...contactData } = createContactDto;
+
+    // Check permission
+    await this.permissions.requirePermission(userId, 'contacts.create');
 
     // Check if approval is required
     const approvalRule = await this.approvalRulesService.checkApprovalRequired(
@@ -353,6 +364,9 @@ export class ContactsService {
     if (!existingContact) {
       throw new NotFoundException('Contact not found');
     }
+
+    // Check permission with resource owner for scope validation
+    await this.permissions.requirePermission(userId, 'contacts.update', existingContact.ownerId);
 
     // Check if approval is required
     const approvalRule = await this.approvalRulesService.checkApprovalRequired(
