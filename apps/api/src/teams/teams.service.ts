@@ -559,12 +559,12 @@ export class TeamsService {
     const passwordHash = await bcrypt.hash(password, 12);
 
     // Get customRoleId - use from invitation or fall back to default role
-    let customRoleId = invitation.customRoleId;
+    let customRoleId: string | null = invitation.customRoleId;
     if (!customRoleId) {
       const defaultRole = await this.prisma.role.findFirst({
         where: { organizationId: invitation.organizationId, isDefault: true },
       });
-      customRoleId = defaultRole?.id;
+      customRoleId = defaultRole?.id ?? null;
     }
 
     // Create user and update invitation in transaction
