@@ -620,7 +620,7 @@ export class TeamsService {
 
     return {
       email: invitation.email,
-      role: invitation.role,
+      role: invitation.customRole?.name || invitation.role,
       customRole: invitation.customRole,
       organizationName: invitation.organization.name,
       invitedBy: invitation.invitedBy.name,
