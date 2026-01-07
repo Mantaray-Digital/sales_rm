@@ -21,6 +21,7 @@ import { ApprovalRulesModule } from './approval-rules/approval-rules.module';
 import { PendingApprovalsModule } from './pending-approvals/pending-approvals.module';
 import { TeamActivityModule } from './team-activity/team-activity.module';
 import { TeamsModule } from './teams/teams.module';
+import { PermissionsModule } from './permissions';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { TeamsModule } from './teams/teams.module';
       isGlobal: true,
     }),
     PrismaModule,
+    PermissionsModule,
     AuthModule,
     DashboardModule,
     ContactsModule,
