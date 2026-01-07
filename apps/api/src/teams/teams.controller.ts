@@ -22,7 +22,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { IsString, IsOptional, IsEnum, MinLength } from 'class-validator';
-import type { Role } from '@prisma/client';
+import type { UserRole } from '@prisma/client';
 
 class CreateTeamBodyDto implements CreateTeamDto {
   @IsString()
@@ -53,7 +53,7 @@ class InviteUserBodyDto implements InviteUserDto {
 
   @IsOptional()
   @IsEnum(['ADMIN', 'MANAGER', 'REP'])
-  role?: Role;
+  role?: UserRole;
 
   @IsOptional()
   @IsString()
@@ -73,7 +73,7 @@ class CreateUserBodyDto implements CreateUserDto {
 
   @IsOptional()
   @IsEnum(['ADMIN', 'MANAGER', 'REP'])
-  role?: Role;
+  role?: UserRole;
 
   @IsOptional()
   @IsString()
@@ -82,7 +82,7 @@ class CreateUserBodyDto implements CreateUserDto {
 
 class UpdateRoleDto {
   @IsEnum(['ADMIN', 'MANAGER', 'REP'])
-  role: Role;
+  role: UserRole;
 }
 
 class AcceptInvitationDto {

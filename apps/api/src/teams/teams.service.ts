@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import type { Role } from '@prisma/client';
+import type { UserRole } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 
@@ -23,7 +23,7 @@ export interface UpdateTeamDto {
 
 export interface InviteUserDto {
   email: string;
-  role?: Role;
+  role?: UserRole;
   teamId?: string;
 }
 
@@ -31,7 +31,7 @@ export interface CreateUserDto {
   email: string;
   name: string;
   password: string;
-  role?: Role;
+  role?: UserRole;
   teamId?: string;
 }
 
@@ -358,7 +358,7 @@ export class TeamsService {
     });
   }
 
-  async updateUserRole(userId: string, role: Role, user: JwtPayload) {
+  async updateUserRole(userId: string, role: UserRole, user: JwtPayload) {
     if (user.role !== 'ADMIN') {
       throw new ForbiddenException('Only admins can change user roles');
     }

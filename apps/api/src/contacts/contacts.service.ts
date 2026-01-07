@@ -4,6 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionsService } from '../permissions';
 import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
 import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { CreateContactDto } from './dto/create-contact.dto';
@@ -16,6 +17,7 @@ import { PaginatedResponse } from '../common/dto/pagination-response.interface';
 export class ContactsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly permissions: PermissionsService,
     private readonly approvalRulesService: ApprovalRulesService,
     private readonly pendingApprovalsService: PendingApprovalsService,
   ) {}
@@ -441,6 +443,13 @@ export class ContactsService {
       throw new NotFoundException('Contact not found');
     }
 
+    // Check delete permission
+    await this.permissions.requirePermission(
+      userId,
+      'contacts.delete',
+      existingContact.ownerId,
+    );
+
     // Check if approval is required
     const approvalRule = await this.approvalRulesService.checkApprovalRequired(
       'CONTACT',
@@ -477,6 +486,10 @@ export class ContactsService {
    */
   async bulkDelete(ids: string[], user: JwtPayload) {
     const { organizationId, role, sub: userId } = user;
+
+    // Check bulk delete permission
+    await this.permissions.requirePermission(userId, 'bulk.delete');
+
     const where = await this.buildWhereClause(organizationId, role, userId);
 
     const result = await this.prisma.contact.updateMany({
@@ -547,10 +560,8 @@ export class ContactsService {
   async bulkUpdateOwner(ids: string[], ownerId: string, user: JwtPayload) {
     const { organizationId, role, sub: userId } = user;
 
-    // Only ADMIN and MANAGER can reassign contacts
-    if (role === 'REP') {
-      throw new ForbiddenException('You do not have permission to reassign contacts');
-    }
+    // Check bulk reassign permission
+    await this.permissions.requirePermission(userId, 'bulk.reassign');
 
     const where = await this.buildWhereClause(organizationId, role, userId);
 
