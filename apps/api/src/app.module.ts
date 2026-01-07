@@ -22,6 +22,7 @@ import { PendingApprovalsModule } from './pending-approvals/pending-approvals.mo
 import { TeamActivityModule } from './team-activity/team-activity.module';
 import { TeamsModule } from './teams/teams.module';
 import { PermissionsModule } from './permissions';
+import { RolesModule } from './roles';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { PermissionsModule } from './permissions';
     PendingApprovalsModule,
     TeamActivityModule,
     TeamsModule,
+    RolesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
