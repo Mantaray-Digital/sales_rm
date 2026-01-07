@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionsService } from '../permissions';
 import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
 import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { ActivityType, Outcome } from '@prisma/client';
@@ -52,6 +53,7 @@ const USER_ACTIVITY_TYPES: ActivityType[] = ['CALL', 'EMAIL', 'MEETING', 'NOTE']
 export class ActivitiesService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly permissions: PermissionsService,
     @Inject(forwardRef(() => ApprovalRulesService))
     private readonly approvalRulesService: ApprovalRulesService,
     @Inject(forwardRef(() => PendingApprovalsService))
@@ -193,6 +195,13 @@ export class ActivitiesService {
    */
   async deleteWithApproval(id: string, user: JwtPayload) {
     const activity = await this.findOne(id, user.organizationId);
+
+    // Check delete permission
+    await this.permissions.requirePermission(
+      user.sub,
+      'activities.delete',
+      activity.userId,
+    );
 
     // Check if approval is required
     const approvalRule = await this.approvalRulesService.checkApprovalRequired(

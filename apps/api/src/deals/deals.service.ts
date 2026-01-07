@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionsService } from '../permissions';
 import { ApprovalRulesService } from '../approval-rules/approval-rules.service';
 import { PendingApprovalsService } from '../pending-approvals/pending-approvals.service';
 import { CreateDealDto } from './dto/create-deal.dto';
@@ -20,6 +21,7 @@ import { ActivitiesService } from '../activities/activities.service';
 export class DealsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly permissions: PermissionsService,
     private readonly activitiesService: ActivitiesService,
     private readonly approvalRulesService: ApprovalRulesService,
     private readonly pendingApprovalsService: PendingApprovalsService,
@@ -685,6 +687,13 @@ export class DealsService {
       throw new NotFoundException('Deal not found');
     }
 
+    // Check close permission
+    await this.permissions.requirePermission(
+      userId,
+      'deals.close',
+      existingDeal.ownerId,
+    );
+
     if (existingDeal.status !== 'OPEN') {
       throw new BadRequestException('Deal is already closed');
     }
@@ -856,6 +865,13 @@ export class DealsService {
     if (!existingDeal) {
       throw new NotFoundException('Deal not found');
     }
+
+    // Check delete permission
+    await this.permissions.requirePermission(
+      userId,
+      'deals.delete',
+      existingDeal.ownerId,
+    );
 
     // Check if approval is required
     const approvalRule = await this.approvalRulesService.checkApprovalRequired(

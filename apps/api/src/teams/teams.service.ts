@@ -6,6 +6,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionsService } from '../permissions';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import type { UserRole } from '@prisma/client';
 import { randomBytes } from 'crypto';
@@ -45,7 +46,10 @@ export interface UpdateOrganizationDto {
 
 @Injectable()
 export class TeamsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
   // ==================== ORGANIZATION ====================
 
@@ -80,9 +84,7 @@ export class TeamsService {
   }
 
   async updateOrganization(dto: UpdateOrganizationDto, user: JwtPayload) {
-    if (user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can update organization settings');
-    }
+    await this.permissions.requirePermission(user.sub, 'settings.organization');
 
     return this.prisma.organization.update({
       where: { id: user.organizationId },
@@ -160,9 +162,7 @@ export class TeamsService {
   }
 
   async createTeam(dto: CreateTeamDto, user: JwtPayload) {
-    if (user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can create teams');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.manage');
 
     // Verify manager exists in org
     const manager = await this.prisma.user.findFirst({
@@ -189,9 +189,9 @@ export class TeamsService {
   async updateTeam(id: string, dto: UpdateTeamDto, user: JwtPayload) {
     const team = await this.findOneTeam(id, user);
 
-    // Only ADMIN can change manager
-    if (dto.managerId && user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can change team managers');
+    // Only users with team.manage permission can change manager
+    if (dto.managerId) {
+      await this.permissions.requirePermission(user.sub, 'team.manage');
     }
 
     if (dto.managerId) {
@@ -217,9 +217,7 @@ export class TeamsService {
   }
 
   async deleteTeam(id: string, user: JwtPayload) {
-    if (user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can delete teams');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.manage');
 
     await this.findOneTeam(id, user);
 
@@ -310,9 +308,7 @@ export class TeamsService {
   }
 
   async createUser(dto: CreateUserDto, user: JwtPayload) {
-    if (user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can create users');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.manage');
 
     // Check if email already exists
     const existing = await this.prisma.user.findUnique({
@@ -359,9 +355,7 @@ export class TeamsService {
   }
 
   async updateUserRole(userId: string, role: UserRole, user: JwtPayload) {
-    if (user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can change user roles');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.manage');
 
     const targetUser = await this.prisma.user.findFirst({
       where: { id: userId, organizationId: user.organizationId, deletedAt: null },
@@ -384,9 +378,7 @@ export class TeamsService {
   }
 
   async deleteUser(userId: string, user: JwtPayload) {
-    if (user.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can delete users');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.manage');
 
     if (userId === user.sub) {
       throw new BadRequestException('Cannot delete yourself');
@@ -411,9 +403,7 @@ export class TeamsService {
   // ==================== INVITATIONS ====================
 
   async findAllInvitations(user: JwtPayload) {
-    if (user.role === 'REP') {
-      throw new ForbiddenException('Only managers can view invitations');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.invite');
 
     return this.prisma.invitation.findMany({
       where: {
@@ -428,9 +418,7 @@ export class TeamsService {
   }
 
   async createInvitation(dto: InviteUserDto, user: JwtPayload) {
-    if (user.role === 'REP') {
-      throw new ForbiddenException('Only managers can invite users');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.invite');
 
     // Check if user already exists
     const existingUser = await this.prisma.user.findUnique({
@@ -474,9 +462,7 @@ export class TeamsService {
   }
 
   async revokeInvitation(id: string, user: JwtPayload) {
-    if (user.role === 'REP') {
-      throw new ForbiddenException('Only managers can revoke invitations');
-    }
+    await this.permissions.requirePermission(user.sub, 'team.invite');
 
     const invitation = await this.prisma.invitation.findFirst({
       where: {
