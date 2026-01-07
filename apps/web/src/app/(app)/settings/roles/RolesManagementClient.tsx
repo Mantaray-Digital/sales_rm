@@ -214,8 +214,9 @@ export function RolesManagementClient({
   };
 
   const handleDelete = async (role: Role) => {
-    if (role._count.users > 0) {
-      alert(`Cannot delete role "${role.name}" because it has ${role._count.users} users assigned. Reassign users first.`);
+    const userCount = role._count?.users ?? 0;
+    if (userCount > 0) {
+      alert(`Cannot delete role "${role.name}" because it has ${userCount} users assigned. Reassign users first.`);
       return;
     }
     if (!confirm(`Are you sure you want to delete "${role.name}"? This cannot be undone.`)) return;
@@ -292,10 +293,10 @@ export function RolesManagementClient({
                       <div className="flex items-center gap-4 mt-2 text-sm text-zinc-500">
                         <span className="flex items-center gap-1">
                           <Users className="w-4 h-4" />
-                          {role._count.users} user{role._count.users !== 1 ? 's' : ''}
+                          {role._count?.users ?? 0} user{(role._count?.users ?? 0) !== 1 ? 's' : ''}
                         </span>
                         <span>
-                          {role.permissions.length} permission{role.permissions.length !== 1 ? 's' : ''}
+                          {role.permissions?.length ?? 0} permission{(role.permissions?.length ?? 0) !== 1 ? 's' : ''}
                         </span>
                       </div>
                     </div>
@@ -309,9 +310,9 @@ export function RolesManagementClient({
                     </button>
                     <button
                       onClick={() => handleDelete(role)}
-                      disabled={role._count.users > 0}
+                      disabled={(role._count?.users ?? 0) > 0}
                       className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                      title={role._count.users > 0 ? 'Cannot delete role with assigned users' : 'Delete role'}
+                      title={(role._count?.users ?? 0) > 0 ? 'Cannot delete role with assigned users' : 'Delete role'}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
