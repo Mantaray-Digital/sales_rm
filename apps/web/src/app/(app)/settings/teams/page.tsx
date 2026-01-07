@@ -1,5 +1,5 @@
 import { TeamsManagementClient } from './TeamsManagementClient';
-import { getTeams, getOrgUsers, getInvitations } from './actions';
+import { getTeams, getOrgUsers, getInvitations, getRoles } from './actions';
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { Settings } from 'lucide-react';
@@ -14,10 +14,11 @@ export default async function TeamsManagementPage() {
   }
 
   try {
-    const [teams, users, invitations] = await Promise.all([
+    const [teams, users, invitations, roles] = await Promise.all([
       getTeams(),
       getOrgUsers(),
       getInvitations(),
+      getRoles(),
     ]);
 
     return (
@@ -25,6 +26,7 @@ export default async function TeamsManagementPage() {
         initialTeams={teams}
         initialUsers={users}
         initialInvitations={invitations}
+        initialRoles={roles}
         userRole={userRole}
       />
     );

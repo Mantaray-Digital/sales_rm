@@ -61,6 +61,7 @@ model Role {
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   permissions    RolePermission[]
   users          User[]
+  invitations    Invitation[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -1027,6 +1028,7 @@ model Invitation {
   organizationId String
   email          String
   role           UserRole         @default(REP)
+  customRoleId   String?
   teamId         String?
   token          String           @unique
   status         InvitationStatus @default(PENDING)
@@ -1038,6 +1040,7 @@ model Invitation {
 
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   invitedBy      User             @relation("InvitationSender", fields: [invitedById], references: [id])
+  customRole     Role?            @relation(fields: [customRoleId], references: [id])
 
   @@index([organizationId, status])
   @@index([email, status])

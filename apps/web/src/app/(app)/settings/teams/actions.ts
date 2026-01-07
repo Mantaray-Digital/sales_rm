@@ -3,6 +3,12 @@
 import { api } from '@/lib/api-client';
 import { revalidatePath } from 'next/cache';
 
+export interface Role {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
 export interface Team {
   id: string;
   name: string;
@@ -30,6 +36,7 @@ export interface TeamMember {
     email: string;
     avatarUrl: string | null;
     role: 'ADMIN' | 'MANAGER' | 'REP';
+    customRole?: Role | null;
   };
   joinedAt: string;
 }
@@ -40,6 +47,9 @@ export interface OrgUser {
   email: string;
   avatarUrl: string | null;
   role: 'ADMIN' | 'MANAGER' | 'REP';
+  customRoleId: string | null;
+  customRole: Role | null;
+  isOwner: boolean;
   team: { id: string; name: string } | null;
 }
 
@@ -47,6 +57,8 @@ export interface Invitation {
   id: string;
   email: string;
   role: 'MANAGER' | 'REP';
+  customRoleId: string | null;
+  customRole: Role | null;
   teamId: string | null;
   team: { id: string; name: string } | null;
   token: string;
@@ -140,10 +152,10 @@ export async function getOrgUsers(): Promise<OrgUser[]> {
 
 export async function updateUserRole(
   userId: string,
-  role: 'ADMIN' | 'MANAGER' | 'REP'
+  customRoleId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await api.patch(`/users/${userId}/role`, { role });
+    await api.patch(`/users/${userId}/role`, { customRoleId });
     revalidatePath('/settings/teams');
     return { success: true };
   } catch (error) {
@@ -168,7 +180,7 @@ export async function getInvitations(): Promise<Invitation[]> {
 
 export async function createInvitation(data: {
   email: string;
-  role: 'MANAGER' | 'REP';
+  customRoleId?: string;
   teamId?: string;
 }): Promise<{ success: boolean; invitation?: Invitation; error?: string }> {
   try {
@@ -188,4 +200,9 @@ export async function cancelInvitation(id: string): Promise<{ success: boolean; 
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to cancel invitation' };
   }
+}
+
+// Roles
+export async function getRoles(): Promise<Role[]> {
+  return api.get<Role[]>('/roles');
 }

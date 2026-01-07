@@ -11,18 +11,15 @@ import {
   Trash2,
   X,
   Check,
-  Clock,
-  Link2,
   Copy,
   User,
-  Shield,
-  Crown,
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import {
   Team,
   OrgUser,
   Invitation,
+  Role,
   createTeam,
   updateTeam,
   deleteTeam,
@@ -39,26 +36,23 @@ interface TeamsManagementClientProps {
   initialTeams: Team[];
   initialUsers: OrgUser[];
   initialInvitations: Invitation[];
+  initialRoles: Role[];
   userRole: 'ADMIN' | 'MANAGER' | 'REP';
 }
 
 type Tab = 'teams' | 'users' | 'invitations';
 
-const ROLE_BADGES: Record<string, { bg: string; text: string; icon: typeof Shield }> = {
-  ADMIN: { bg: 'bg-purple-100 dark:bg-purple-950/30', text: 'text-purple-600 dark:text-purple-400', icon: Crown },
-  MANAGER: { bg: 'bg-blue-100 dark:bg-blue-950/30', text: 'text-blue-600 dark:text-blue-400', icon: Shield },
-  REP: { bg: 'bg-zinc-100 dark:bg-zinc-800', text: 'text-zinc-600 dark:text-zinc-400', icon: User },
-};
-
 export function TeamsManagementClient({
   initialTeams,
   initialUsers,
   initialInvitations,
+  initialRoles,
   userRole,
 }: TeamsManagementClientProps) {
   const [teams, setTeams] = useState(initialTeams);
   const [users, setUsers] = useState(initialUsers);
   const [invitations, setInvitations] = useState(initialInvitations);
+  const [roles] = useState(initialRoles);
   const [activeTab, setActiveTab] = useState<Tab>('teams');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -71,12 +65,13 @@ export function TeamsManagementClient({
 
   // Form states
   const [teamForm, setTeamForm] = useState({ name: '', description: '', managerId: '' });
-  const [inviteForm, setInviteForm] = useState({ email: '', role: 'REP' as 'MANAGER' | 'REP', teamId: '' });
+  const [inviteForm, setInviteForm] = useState({ email: '', customRoleId: '', teamId: '' });
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const isAdmin = userRole === 'ADMIN';
-  const managers = users.filter((u) => u.role === 'MANAGER' || u.role === 'ADMIN');
+  const managers = users.filter((u) => u.customRole?.name === 'Manager' || u.customRole?.name === 'Admin');
+  const defaultRole = roles.find((r) => r.isDefault);
 
   const openTeamModal = (team?: Team) => {
     if (team) {
@@ -200,12 +195,13 @@ export function TeamsManagementClient({
     }
   };
 
-  const handleUpdateRole = async (userId: string, role: 'ADMIN' | 'MANAGER' | 'REP') => {
+  const handleUpdateRole = async (userId: string, customRoleId: string) => {
     setIsLoading(true);
     try {
-      const result = await updateUserRole(userId, role);
+      const result = await updateUserRole(userId, customRoleId);
       if (!result.success) throw new Error(result.error);
-      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role } : u)));
+      const newRole = roles.find((r) => r.id === customRoleId);
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, customRoleId, customRole: newRole || null } : u)));
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to update role');
     } finally {
@@ -239,13 +235,13 @@ export function TeamsManagementClient({
     try {
       const result = await createInvitation({
         email: inviteForm.email,
-        role: inviteForm.role,
+        customRoleId: inviteForm.customRoleId || defaultRole?.id,
         teamId: inviteForm.teamId || undefined,
       });
       if (!result.success) throw new Error(result.error);
       if (result.invitation) setInvitations((prev) => [...prev, result.invitation!]);
       setShowInviteModal(false);
-      setInviteForm({ email: '', role: 'REP', teamId: '' });
+      setInviteForm({ email: '', customRoleId: '', teamId: '' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send invitation');
     } finally {
@@ -416,7 +412,7 @@ export function TeamsManagementClient({
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Organization Users</h2>
               <button
                 onClick={() => {
-                  setInviteForm({ email: '', role: 'REP', teamId: '' });
+                  setInviteForm({ email: '', customRoleId: '', teamId: '' });
                   setError(null);
                   setShowInviteModal(true);
                 }}
@@ -439,7 +435,6 @@ export function TeamsManagementClient({
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                   {users.map((user) => {
-                    const badge = ROLE_BADGES[user.role];
                     return (
                       <tr key={user.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                         <td className="px-5 py-4">
@@ -452,25 +447,34 @@ export function TeamsManagementClient({
                               )}
                             </div>
                             <div>
-                              <p className="font-medium text-zinc-900 dark:text-zinc-100">{user.name}</p>
+                              <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                                {user.name}
+                                {user.isOwner && (
+                                  <span className="ml-2 px-1.5 py-0.5 text-xs font-medium rounded bg-yellow-100 dark:bg-yellow-950/30 text-yellow-600 dark:text-yellow-400">
+                                    Owner
+                                  </span>
+                                )}
+                              </p>
                               <p className="text-sm text-zinc-500">{user.email}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-5 py-4">
-                          {isAdmin ? (
+                          {isAdmin && !user.isOwner ? (
                             <select
-                              value={user.role}
-                              onChange={(e) => handleUpdateRole(user.id, e.target.value as any)}
-                              className={`px-2 py-1 text-xs font-medium rounded-full border-0 cursor-pointer ${badge.bg} ${badge.text}`}
+                              value={user.customRoleId || ''}
+                              onChange={(e) => handleUpdateRole(user.id, e.target.value)}
+                              className="px-2 py-1 text-xs font-medium rounded-full border-0 cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
                             >
-                              <option value="REP">REP</option>
-                              <option value="MANAGER">MANAGER</option>
-                              <option value="ADMIN">ADMIN</option>
+                              {roles.map((role) => (
+                                <option key={role.id} value={role.id}>
+                                  {role.name}
+                                </option>
+                              ))}
                             </select>
                           ) : (
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${badge.bg} ${badge.text}`}>
-                              {user.role}
+                            <span className="px-2 py-1 text-xs font-medium rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                              {user.customRole?.name || 'No role'}
                             </span>
                           )}
                         </td>
@@ -478,7 +482,7 @@ export function TeamsManagementClient({
                           <span className="text-sm text-zinc-600 dark:text-zinc-400">{user.team?.name || '—'}</span>
                         </td>
                         <td className="px-5 py-4 text-right">
-                          {isAdmin && user.role !== 'ADMIN' && (
+                          {isAdmin && !user.isOwner && (
                             <button
                               onClick={() => handleRemoveUser(user)}
                               className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg"
@@ -503,7 +507,7 @@ export function TeamsManagementClient({
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Pending Invitations</h2>
               <button
                 onClick={() => {
-                  setInviteForm({ email: '', role: 'REP', teamId: '' });
+                  setInviteForm({ email: '', customRoleId: '', teamId: '' });
                   setError(null);
                   setShowInviteModal(true);
                 }}
@@ -533,7 +537,6 @@ export function TeamsManagementClient({
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                     {invitations.map((inv) => {
-                      const badge = ROLE_BADGES[inv.role];
                       const isPending = inv.status === 'PENDING';
                       return (
                         <tr key={inv.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
@@ -544,8 +547,8 @@ export function TeamsManagementClient({
                             </p>
                           </td>
                           <td className="px-5 py-4">
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${badge.bg} ${badge.text}`}>
-                              {inv.role}
+                            <span className="px-2 py-1 text-xs font-medium rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                              {inv.customRole?.name || 'No role'}
                             </span>
                           </td>
                           <td className="px-5 py-4">
@@ -697,12 +700,16 @@ export function TeamsManagementClient({
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Role</label>
                 <select
-                  value={inviteForm.role}
-                  onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value as 'MANAGER' | 'REP' })}
+                  value={inviteForm.customRoleId}
+                  onChange={(e) => setInviteForm({ ...inviteForm, customRoleId: e.target.value })}
                   className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
                 >
-                  <option value="REP">Sales Rep</option>
-                  <option value="MANAGER">Manager</option>
+                  <option value="">Select a role</option>
+                  {roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>

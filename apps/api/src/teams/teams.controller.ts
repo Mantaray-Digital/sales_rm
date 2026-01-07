@@ -21,8 +21,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { IsString, IsOptional, IsEnum, MinLength } from 'class-validator';
-import type { UserRole } from '@prisma/client';
+import { IsString, IsOptional, MinLength } from 'class-validator';
 
 class CreateTeamBodyDto implements CreateTeamDto {
   @IsString()
@@ -52,8 +51,8 @@ class InviteUserBodyDto implements InviteUserDto {
   email: string;
 
   @IsOptional()
-  @IsEnum(['ADMIN', 'MANAGER', 'REP'])
-  role?: UserRole;
+  @IsString()
+  customRoleId?: string;
 
   @IsOptional()
   @IsString()
@@ -72,8 +71,8 @@ class CreateUserBodyDto implements CreateUserDto {
   password: string;
 
   @IsOptional()
-  @IsEnum(['ADMIN', 'MANAGER', 'REP'])
-  role?: UserRole;
+  @IsString()
+  customRoleId?: string;
 
   @IsOptional()
   @IsString()
@@ -81,8 +80,8 @@ class CreateUserBodyDto implements CreateUserDto {
 }
 
 class UpdateRoleDto {
-  @IsEnum(['ADMIN', 'MANAGER', 'REP'])
-  role: UserRole;
+  @IsString()
+  customRoleId: string;
 }
 
 class AcceptInvitationDto {
@@ -214,7 +213,7 @@ export class TeamsController {
     @Body() dto: UpdateRoleDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.teamsService.updateUserRole(userId, dto.role, user);
+    return this.teamsService.updateUserRole(userId, dto.customRoleId, user);
   }
 
   @Delete('users/:id')

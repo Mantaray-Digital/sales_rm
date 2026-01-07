@@ -8,7 +8,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PermissionsService } from '../permissions';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import type { UserRole } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 
@@ -24,7 +23,7 @@ export interface UpdateTeamDto {
 
 export interface InviteUserDto {
   email: string;
-  role?: UserRole;
+  customRoleId?: string;
   teamId?: string;
 }
 
@@ -32,7 +31,7 @@ export interface CreateUserDto {
   email: string;
   name: string;
   password: string;
-  role?: UserRole;
+  customRoleId?: string;
   teamId?: string;
 }
 
@@ -299,9 +298,12 @@ export class TeamsService {
         role: true,
         avatarUrl: true,
         teamId: true,
+        customRoleId: true,
+        isOwner: true,
         lastLoginAt: true,
         createdAt: true,
         team: { select: { id: true, name: true } },
+        customRole: { select: { id: true, name: true } },
       },
       orderBy: { name: 'asc' },
     });
@@ -334,13 +336,23 @@ export class TeamsService {
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
 
+    // Get default role if no customRoleId provided
+    let customRoleId = dto.customRoleId;
+    if (!customRoleId) {
+      const defaultRole = await this.prisma.role.findFirst({
+        where: { organizationId: user.organizationId, isDefault: true },
+      });
+      customRoleId = defaultRole?.id;
+    }
+
     return this.prisma.user.create({
       data: {
         organizationId: user.organizationId,
         email: dto.email,
         name: dto.name,
         passwordHash,
-        role: dto.role || 'REP',
+        role: 'REP', // Legacy field - kept for backwards compatibility
+        customRoleId,
         teamId: dto.teamId,
       },
       select: {
@@ -349,12 +361,14 @@ export class TeamsService {
         email: true,
         role: true,
         teamId: true,
+        customRoleId: true,
+        customRole: { select: { id: true, name: true } },
         createdAt: true,
       },
     });
   }
 
-  async updateUserRole(userId: string, role: UserRole, user: JwtPayload) {
+  async updateUserRole(userId: string, customRoleId: string, user: JwtPayload) {
     await this.permissions.requirePermission(user.sub, 'team.manage');
 
     const targetUser = await this.prisma.user.findFirst({
@@ -365,15 +379,36 @@ export class TeamsService {
       throw new NotFoundException('User not found');
     }
 
-    // Can't demote yourself
+    // Verify role belongs to org
+    const role = await this.prisma.role.findFirst({
+      where: { id: customRoleId, organizationId: user.organizationId },
+    });
+
+    if (!role) {
+      throw new BadRequestException('Role not found');
+    }
+
+    // Can't change your own role
     if (userId === user.sub) {
       throw new BadRequestException('Cannot change your own role');
     }
 
+    // Can't change owner's role
+    if (targetUser.isOwner) {
+      throw new BadRequestException('Cannot change the owner\'s role');
+    }
+
     return this.prisma.user.update({
       where: { id: userId },
-      data: { role },
-      select: { id: true, name: true, email: true, role: true },
+      data: { customRoleId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        customRoleId: true,
+        customRole: { select: { id: true, name: true } },
+      },
     });
   }
 
@@ -412,6 +447,7 @@ export class TeamsService {
       },
       include: {
         invitedBy: { select: { id: true, name: true } },
+        customRole: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -445,11 +481,21 @@ export class TeamsService {
     // Generate token
     const token = randomBytes(32).toString('hex');
 
+    // Get default role if no customRoleId provided
+    let customRoleId = dto.customRoleId;
+    if (!customRoleId) {
+      const defaultRole = await this.prisma.role.findFirst({
+        where: { organizationId: user.organizationId, isDefault: true },
+      });
+      customRoleId = defaultRole?.id;
+    }
+
     return this.prisma.invitation.create({
       data: {
         organizationId: user.organizationId,
         email: dto.email,
-        role: dto.role || 'REP',
+        role: 'REP', // Legacy field
+        customRoleId,
         teamId: dto.teamId,
         token,
         invitedById: user.sub,
@@ -457,6 +503,7 @@ export class TeamsService {
       },
       include: {
         invitedBy: { select: { id: true, name: true } },
+        customRole: { select: { id: true, name: true } },
       },
     });
   }
@@ -511,6 +558,15 @@ export class TeamsService {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
+    // Get customRoleId - use from invitation or fall back to default role
+    let customRoleId = invitation.customRoleId;
+    if (!customRoleId) {
+      const defaultRole = await this.prisma.role.findFirst({
+        where: { organizationId: invitation.organizationId, isDefault: true },
+      });
+      customRoleId = defaultRole?.id;
+    }
+
     // Create user and update invitation in transaction
     const [newUser] = await this.prisma.$transaction([
       this.prisma.user.create({
@@ -519,7 +575,8 @@ export class TeamsService {
           email: invitation.email,
           name,
           passwordHash,
-          role: invitation.role,
+          role: 'REP', // Legacy field
+          customRoleId,
           teamId: invitation.teamId,
         },
         select: {
@@ -527,6 +584,7 @@ export class TeamsService {
           name: true,
           email: true,
           role: true,
+          customRoleId: true,
           organizationId: true,
         },
       }),
@@ -552,6 +610,7 @@ export class TeamsService {
       include: {
         organization: { select: { name: true } },
         invitedBy: { select: { name: true } },
+        customRole: { select: { id: true, name: true } },
       },
     });
 
@@ -562,6 +621,7 @@ export class TeamsService {
     return {
       email: invitation.email,
       role: invitation.role,
+      customRole: invitation.customRole,
       organizationName: invitation.organization.name,
       invitedBy: invitation.invitedBy.name,
     };
