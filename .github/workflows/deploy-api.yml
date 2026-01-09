@@ -16,6 +16,7 @@ on:
 
 env:
   RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+  RAILWAY_PROJECT_ID: 4cfba332-0cc5-4e9f-8fc6-5baff1bb544d
 
 jobs:
   deploy-preview:
@@ -32,9 +33,6 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
-      - name: Link to Railway Project
-        run: railway link -w 77dfe704-7709-426d-af43-6c31545e6966 -p salesrm-api
-
       - name: Create or use PR Environment
         id: env
         run: |
@@ -42,7 +40,7 @@ jobs:
           echo "Creating environment: $ENV_NAME"
 
           # Try to create the environment
-          if railway environment new "$ENV_NAME"; then
+          if railway environment new "$ENV_NAME" 2>&1; then
             echo "Created new environment: $ENV_NAME"
           else
             echo "Environment may already exist, continuing..."
@@ -52,6 +50,7 @@ jobs:
 
       - name: Deploy to Railway
         id: deploy
+        working-directory: apps/api
         run: |
           ENV_NAME="${{ steps.env.outputs.name }}"
           echo "Deploying to environment: $ENV_NAME"
@@ -130,9 +129,6 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
-      - name: Link to Railway Project
-        run: railway link -w 77dfe704-7709-426d-af43-6c31545e6966 -p salesrm-api
-
       - name: Delete PR Environment
         run: |
           ENV_NAME="pr-${{ github.event.pull_request.number }}"
@@ -152,10 +148,8 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
-      - name: Link to Railway Project
-        run: railway link -w 77dfe704-7709-426d-af43-6c31545e6966 -p salesrm-api -e production
-
       - name: Deploy to Railway Production
+        working-directory: apps/api
         run: |
-          railway up --detach
+          railway up -e production -s salesrm-api --detach
           echo "Deployed to production"
