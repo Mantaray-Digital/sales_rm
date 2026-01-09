@@ -1,15 +1,34 @@
-name: Railway PR Preview Comment
+name: Deploy API to Railway
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
 
 jobs:
-  comment-preview-url:
-    name: Comment Preview URL
+  deploy-preview:
+    name: Deploy PR Preview
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    environment:
+      name: pr-${{ github.event.pull_request.number }}
+      url: https://salesrm-api-pr-${{ github.event.pull_request.number }}.up.railway.app
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
     steps:
-      - name: Comment on PR with Railway Preview URL
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        id: deploy
+        working-directory: apps/api
+        run: |
+          ENV_NAME="pr-${{ github.event.pull_request.number }}"
+          railway up --service=salesrm-api --environment="$ENV_NAME" --detach
+          echo "Deployed to environment: $ENV_NAME"
+
+      - name: Comment on PR
         uses: actions/github-script@v7
         with:
           script: |
@@ -21,12 +40,9 @@ jobs:
               '',
               `**API:** ${apiUrl}`,
               '',
-              '> Railway deploys automatically on PR. The preview environment will be ready shortly.',
-              '',
               `_Updated: ${new Date().toISOString()}_`
             ].join('\n');
 
-            // Check for existing comment
             const comments = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -52,3 +68,34 @@ jobs:
                 body
               });
             }
+
+  cleanup:
+    name: Cleanup PR Preview
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - name: Delete Environment
+        run: |
+          railway environment delete "pr-${{ github.event.pull_request.number }}" --yes || echo "Environment may not exist"
+
+  deploy-production:
+    name: Deploy to Production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    environment:
+      name: production
+      url: https://salesrm-api-production.up.railway.app
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        working-directory: apps/api
+        run: |
+          railway up --service=salesrm-api --environment=production --detach
+          echo "Deployed to production"
