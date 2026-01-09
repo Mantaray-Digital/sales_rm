@@ -21,16 +21,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Link Project
+        working-directory: apps/api
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+        run: |
+          echo "Railway CLI version:"
+          railway version || echo "Could not get version"
+
+          echo "Linking project..."
+          railway link 4cfba332-0cc5-4e9f-8fc6-5baff1bb544d salesrm-api || \
+            railway link --project 4cfba332-0cc5-4e9f-8fc6-5baff1bb544d || \
+            echo "Link command failed, trying status..."
+
+          echo "Railway status:"
+          railway status || echo "Status failed"
+
       - name: Deploy
         id: deploy
         working-directory: apps/api
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
-          echo "Current directory: $(pwd)"
-          echo "Listing files:"
-          ls -la
-          echo "Railway.json content:"
-          cat railway.json || echo "railway.json not found"
-
           ENV_NAME="pr-${{ github.event.pull_request.number }}"
           echo "Deploying to environment: $ENV_NAME"
           railway up --service=salesrm-api --environment="$ENV_NAME" --detach
