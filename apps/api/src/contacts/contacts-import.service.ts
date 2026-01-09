@@ -36,7 +36,7 @@ export class ContactsImportService {
     const parseResult = Papa.parse<CSVRow>(csvContent, {
       header: true,
       skipEmptyLines: true,
-      transformHeader: (header) => header.trim().toLowerCase(),
+      transformHeader: (header: string) => header.trim().toLowerCase(),
     });
 
     const result: ImportResult = {
