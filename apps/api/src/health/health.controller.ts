@@ -5,26 +5,41 @@ import { PrismaService } from '../prisma/prisma.service';
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Simple liveness check - no dependencies, always returns 200
+  @Get('live')
+  getLive() {
+    return { status: 'ok' };
+  }
+
+  // Readiness check - verifies database connection
+  @Get('ready')
+  async getReady() {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { status: 'ok', database: 'connected' };
+    } catch {
+      return { status: 'degraded', database: 'disconnected' };
+    }
+  }
+
+  // Full health check with database warmup
   @Get()
   async getHealth() {
     let dbConnected = false;
     let dbWarm = false;
-    
+
     try {
-      // Test database connection with a simple query
       await this.prisma.$queryRaw`SELECT 1`;
       dbConnected = true;
-      
-      // Warm up database connection pool by running a few queries
-      // This helps prevent cold start delays on subsequent requests
+
       await Promise.all([
         this.prisma.$queryRaw`SELECT NOW()`,
         this.prisma.deal.count(),
         this.prisma.contact.count(),
       ]);
-      
+
       dbWarm = true;
-    } catch (error) {
+    } catch {
       dbConnected = false;
       dbWarm = false;
     }
