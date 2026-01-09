@@ -32,30 +32,35 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
-      - name: Create PR Environment
-        id: create-env
+      - name: Link to Railway Project
         run: |
-          # Create environment for this PR if it doesn't exist
-          railway environment create pr-${{ github.event.pull_request.number }} 2>/dev/null || true
-          echo "environment=pr-${{ github.event.pull_request.number }}" >> $GITHUB_OUTPUT
+          cd apps/api
+          railway link -p salesrm-api
+
+      - name: Create PR Environment
+        run: |
+          railway environment new pr-${{ github.event.pull_request.number }} 2>/dev/null || echo "Environment may already exist"
 
       - name: Deploy to Railway
         id: deploy
         run: |
           cd apps/api
-          railway up --environment pr-${{ github.event.pull_request.number }} --detach
+          railway up -e pr-${{ github.event.pull_request.number }} -s salesrm-api --detach
 
-          # Get the deployment URL
-          DEPLOY_URL=$(railway domain --environment pr-${{ github.event.pull_request.number }} --json 2>/dev/null | jq -r '.domain // empty')
+          # Wait for deployment to start
+          sleep 5
 
-          if [ -z "$DEPLOY_URL" ]; then
-            # Generate a domain if none exists
-            railway domain --environment pr-${{ github.event.pull_request.number }}
-            DEPLOY_URL=$(railway domain --environment pr-${{ github.event.pull_request.number }} --json | jq -r '.domain')
+          # Get or create domain
+          DOMAIN=$(railway domain -e pr-${{ github.event.pull_request.number }} -s salesrm-api 2>/dev/null || true)
+
+          if [ -z "$DOMAIN" ]; then
+            echo "Creating domain..."
+            railway domain -e pr-${{ github.event.pull_request.number }} -s salesrm-api
+            DOMAIN=$(railway domain -e pr-${{ github.event.pull_request.number }} -s salesrm-api)
           fi
 
-          echo "url=https://$DEPLOY_URL" >> $GITHUB_OUTPUT
-          echo "Deployed to: https://$DEPLOY_URL"
+          echo "url=https://$DOMAIN" >> $GITHUB_OUTPUT
+          echo "Deployed to: https://$DOMAIN"
 
       - name: Comment PR with deployment URL
         uses: actions/github-script@v7
@@ -64,7 +69,6 @@ jobs:
             const url = '${{ steps.deploy.outputs.url }}';
             const prNumber = context.payload.pull_request.number;
 
-            // Find existing comment
             const comments = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -78,11 +82,11 @@ jobs:
 
             const body = `## 🚂 Railway Preview Deployment
 
-            | App | URL |
-            |-----|-----|
-            | API | ${url} |
+| App | URL |
+|-----|-----|
+| API | ${url} |
 
-            *Updated: ${new Date().toISOString()}*`;
+*Updated: ${new Date().toISOString()}*`;
 
             if (botComment) {
               await github.rest.issues.updateComment({
@@ -105,13 +109,20 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
+      - name: Link to Railway Project
+        run: |
+          cd apps/api
+          railway link -p salesrm-api
+
       - name: Delete PR Environment
         run: |
-          railway environment delete pr-${{ github.event.pull_request.number }} --yes 2>/dev/null || true
-          echo "Cleaned up PR environment: pr-${{ github.event.pull_request.number }}"
+          railway environment delete pr-${{ github.event.pull_request.number }} --yes 2>/dev/null || echo "Environment may not exist"
 
   deploy-production:
     name: Deploy to Production
@@ -127,8 +138,13 @@ jobs:
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
+      - name: Link to Railway Project
+        run: |
+          cd apps/api
+          railway link -p salesrm-api -e production -s salesrm-api
+
       - name: Deploy to Railway Production
         run: |
           cd apps/api
-          railway up --environment production --detach
+          railway up --detach
           echo "Deployed to production"
