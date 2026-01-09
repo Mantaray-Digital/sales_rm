@@ -27,7 +27,7 @@ jobs:
       - name: Deploy
         id: deploy
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
           cd apps/api
           ENV_NAME="pr-${{ github.event.pull_request.number }}"
@@ -35,7 +35,7 @@ jobs:
           echo "Deploying to environment: $ENV_NAME"
           echo "Project ID: $RAILWAY_PROJECT_ID"
 
-          # Deploy - Railway CLI uses RAILWAY_TOKEN and RAILWAY_PROJECT_ID env vars
+          # Deploy using API token for account-level access
           railway up --service salesrm-api --environment "$ENV_NAME" --detach || {
             echo "Deploy failed, environment may not exist. Creating..."
             railway environment "$ENV_NAME" || true
@@ -87,7 +87,7 @@ jobs:
 
       - name: Delete Environment
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
           echo "Cleaning up environment: pr-${{ github.event.pull_request.number }}"
           railway environment delete "pr-${{ github.event.pull_request.number }}" --yes || echo "Environment may not exist"
@@ -108,7 +108,7 @@ jobs:
 
       - name: Deploy
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
           cd apps/api
           railway up --service salesrm-api --environment production --detach
