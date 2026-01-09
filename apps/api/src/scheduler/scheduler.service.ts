@@ -14,7 +14,7 @@ export class SchedulerService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron(CronExpression.EVERY_HOUR, { name: 'processTaskEscalations' })
   async processTaskEscalations() {
     this.logger.log('Processing task escalations...');
 
@@ -155,7 +155,7 @@ export class SchedulerService {
     this.logger.log(`Escalated task ${task.id} to level ${level}`);
   }
 
-  @Cron(CronExpression.EVERY_DAY_AT_8AM)
+  @Cron(CronExpression.EVERY_DAY_AT_8AM, { name: 'sendDueSoonReminders' })
   async sendDueSoonReminders() {
     this.logger.log('Sending due soon reminders...');
 
@@ -202,7 +202,7 @@ export class SchedulerService {
     this.logger.log(`Sent ${tasksDueSoon.length} due soon reminders`);
   }
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron(CronExpression.EVERY_HOUR, { name: 'sendOverdueNotifications' })
   async sendOverdueNotifications() {
     this.logger.log('Processing overdue notifications...');
 
@@ -227,7 +227,7 @@ export class SchedulerService {
     this.logger.log(`Notified ${tasksNewlyOverdue.length} newly overdue tasks`);
   }
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron(CronExpression.EVERY_HOUR, { name: 'processTimedTriggerRules' })
   async processTimedTriggerRules() {
     this.logger.log('Processing time-based trigger rules...');
 
@@ -245,7 +245,7 @@ export class SchedulerService {
     this.logger.log(`Found ${timeBasedRules.length} time-based rules to evaluate`);
   }
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron(CronExpression.EVERY_HOUR, { name: 'cleanupSnoozedTasks' })
   async cleanupSnoozedTasks() {
     this.logger.log('Cleaning up snoozed tasks...');
 
