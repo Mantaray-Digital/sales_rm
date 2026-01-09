@@ -25,7 +25,14 @@ jobs:
         id: deploy
         working-directory: apps/api
         run: |
+          echo "Current directory: $(pwd)"
+          echo "Listing files:"
+          ls -la
+          echo "Railway.json content:"
+          cat railway.json || echo "railway.json not found"
+
           ENV_NAME="pr-${{ github.event.pull_request.number }}"
+          echo "Deploying to environment: $ENV_NAME"
           railway up --service=salesrm-api --environment="$ENV_NAME" --detach
           echo "Deployed to environment: $ENV_NAME"
 
