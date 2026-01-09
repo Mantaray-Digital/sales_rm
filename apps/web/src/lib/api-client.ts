@@ -8,8 +8,31 @@ export class AuthError extends Error {
   }
 }
 
+function getApiBaseUrl(): string {
+  // Explicit override takes precedence
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+
+  // Vercel preview environment → Railway preview environment
+  if (
+    process.env.VERCEL_ENV === 'preview' &&
+    process.env.VERCEL_GIT_PULL_REQUEST_ID
+  ) {
+    return `https://salesrm-api-pr-${process.env.VERCEL_GIT_PULL_REQUEST_ID}.up.railway.app/api/v1`;
+  }
+
+  // Vercel production
+  if (process.env.VERCEL_ENV === 'production') {
+    return 'https://salesrm-api-production.up.railway.app/api/v1';
+  }
+
+  // Local development fallback
+  return 'http://localhost:3002/api/v1';
+}
+
 class ApiClient {
-  private baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1';
+  private baseUrl = getApiBaseUrl();
 
   private async getHeaders() {
     const session = await auth();
