@@ -3,19 +3,10 @@ name: Deploy API to Railway
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-    paths:
-      - 'apps/api/**'
-      - 'package.json'
-      - 'package-lock.json'
   push:
     branches: [main]
-    paths:
-      - 'apps/api/**'
-      - 'package.json'
-      - 'package-lock.json'
 
 env:
-  RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
   RAILWAY_PROJECT_ID: 4cfba332-0cc5-4e9f-8fc6-5baff1bb544d
 
 jobs:
@@ -30,109 +21,76 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Railway CLI
+      - name: Install Railway
         run: npm install -g @railway/cli
 
-      - name: Create or use PR Environment
-        id: env
-        run: |
-          ENV_NAME="pr-${{ github.event.pull_request.number }}"
-          echo "Creating environment: $ENV_NAME"
-
-          # Try to create the environment
-          if railway environment new "$ENV_NAME" 2>&1; then
-            echo "Created new environment: $ENV_NAME"
-          else
-            echo "Environment may already exist, continuing..."
-          fi
-
-          echo "name=$ENV_NAME" >> $GITHUB_OUTPUT
-
-      - name: Deploy to Railway
+      - name: Deploy
         id: deploy
-        working-directory: apps/api
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
-          ENV_NAME="${{ steps.env.outputs.name }}"
+          cd apps/api
+          ENV_NAME="pr-${{ github.event.pull_request.number }}"
+
           echo "Deploying to environment: $ENV_NAME"
+          echo "Project ID: $RAILWAY_PROJECT_ID"
 
-          # Deploy the API
-          railway up -e "$ENV_NAME" -s salesrm-api --detach
+          # Deploy - Railway CLI uses RAILWAY_TOKEN and RAILWAY_PROJECT_ID env vars
+          railway up --service salesrm-api --environment "$ENV_NAME" --detach || {
+            echo "Deploy failed, environment may not exist. Creating..."
+            railway environment "$ENV_NAME" || true
+            railway up --service salesrm-api --environment "$ENV_NAME" --detach
+          }
 
-          # Wait for deployment to register
-          sleep 10
+          # Get URL (Railway generates domain automatically)
+          URL="https://salesrm-api-${ENV_NAME}.up.railway.app"
+          echo "url=$URL" >> $GITHUB_OUTPUT
+          echo "Deployed to: $URL"
 
-          # Generate domain for this environment
-          echo "Setting up domain..."
-          DOMAIN=$(railway domain -e "$ENV_NAME" -s salesrm-api 2>&1) || true
-
-          # Extract just the domain from output
-          if [[ "$DOMAIN" == *".railway.app"* ]]; then
-            DOMAIN=$(echo "$DOMAIN" | grep -oE '[a-zA-Z0-9-]+\.up\.railway\.app' | head -1)
-          fi
-
-          if [ -z "$DOMAIN" ]; then
-            DOMAIN="salesrm-api-$ENV_NAME.up.railway.app"
-          fi
-
-          echo "url=https://$DOMAIN" >> $GITHUB_OUTPUT
-          echo "Deployed to: https://$DOMAIN"
-
-      - name: Comment PR with deployment URL
+      - name: Comment on PR
         uses: actions/github-script@v7
         with:
           script: |
             const url = '${{ steps.deploy.outputs.url }}';
-            const prNumber = context.payload.pull_request.number;
+            const body = `## Railway Preview\n\nAPI: ${url}\n\n_Updated: ${new Date().toISOString()}_`;
 
             const comments = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: prNumber,
+              issue_number: context.issue.number,
             });
 
-            const botComment = comments.data.find(comment =>
-              comment.user.type === 'Bot' &&
-              comment.body.includes('Railway Preview Deployment')
-            );
-
-            const body = [
-              '## Railway Preview Deployment',
-              '',
-              '| App | URL |',
-              '|-----|-----|',
-              `| API | ${url} |`,
-              '',
-              `*Updated: ${new Date().toISOString()}*`
-            ].join('\n');
-
-            if (botComment) {
+            const existing = comments.data.find(c => c.body.includes('Railway Preview'));
+            if (existing) {
               await github.rest.issues.updateComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                comment_id: botComment.id,
-                body: body
+                comment_id: existing.id,
+                body
               });
             } else {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: prNumber,
-                body: body
+                issue_number: context.issue.number,
+                body
               });
             }
 
-  cleanup-preview:
+  cleanup:
     name: Cleanup PR Preview
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
-      - name: Install Railway CLI
+      - name: Install Railway
         run: npm install -g @railway/cli
 
-      - name: Delete PR Environment
+      - name: Delete Environment
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
-          ENV_NAME="pr-${{ github.event.pull_request.number }}"
-          railway environment delete "$ENV_NAME" --yes || echo "Environment may not exist"
+          echo "Cleaning up environment: pr-${{ github.event.pull_request.number }}"
+          railway environment delete "pr-${{ github.event.pull_request.number }}" --yes || echo "Environment may not exist"
 
   deploy-production:
     name: Deploy to Production
@@ -145,11 +103,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Railway CLI
+      - name: Install Railway
         run: npm install -g @railway/cli
 
-      - name: Deploy to Railway Production
-        working-directory: apps/api
+      - name: Deploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         run: |
-          railway up -e production -s salesrm-api --detach
+          cd apps/api
+          railway up --service salesrm-api --environment production --detach
           echo "Deployed to production"
