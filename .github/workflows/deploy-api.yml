@@ -80,13 +80,15 @@ jobs:
               comment.body.includes('Railway Preview Deployment')
             );
 
-            const body = `## 🚂 Railway Preview Deployment
-
-| App | URL |
-|-----|-----|
-| API | ${url} |
-
-*Updated: ${new Date().toISOString()}*`;
+            const body = [
+              '## Railway Preview Deployment',
+              '',
+              '| App | URL |',
+              '|-----|-----|',
+              `| API | ${url} |`,
+              '',
+              `*Updated: ${new Date().toISOString()}*`
+            ].join('\n');
 
             if (botComment) {
               await github.rest.issues.updateComment({
