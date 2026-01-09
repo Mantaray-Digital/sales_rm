@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ContactsAccountsProps } from '@/../product/sections/contacts-accounts/types';
+import { ContactsAccountsProps } from '@/components/sections/contacts-accounts/types';
 
 // Mock the ContactsAccounts component
 jest.mock('@/components/sections/contacts-accounts/ContactsAccounts', () => ({

@@ -1,31 +1,64 @@
 import { DashboardClient } from './DashboardClient';
-import { api } from '@/lib/api-client';
-import { auth } from '@/auth';
-import type { DashboardProps } from '@/../product/sections/dashboard/types';
+import { useDashboard } from '@/hooks/useDashboard';
+import { Skeleton } from '@/components/ui/Skeleton';
 
-type DashboardStats = Pick<
-  DashboardProps,
-  'pipelineMetrics' | 'performanceMetrics' | 'dealStages' | 'deals' | 'tasks' | 'activities' | 'atRiskAlerts'
->;
+export default function DashboardPage() {
+  const { data, isLoading, error } = useDashboard();
 
-export default async function DashboardPage() {
-  try {
-    // Debug: Check session
-    const session = await auth();
-    console.log('Dashboard - Session:', {
-      hasSession: !!session,
-      hasUser: !!session?.user,
-      hasAccessToken: !!session?.accessToken,
-      user: session?.user?.email,
-    });
+  // Show loading skeleton
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Skeleton variant="text" width="200px" height="2.5rem" />
+          <Skeleton variant="text" width="400px" height="1rem" className="mt-2" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} variant="card" height="120px" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-    const stats = await api.get<DashboardStats>('/dashboard/stats');
+  // Show error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+        <div className="max-w-md mx-auto px-6 py-12 text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
+            <svg
+              className="w-8 h-8 text-red-600 dark:text-red-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+            Failed to Load Dashboard
+          </h2>
+          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
+            {error instanceof Error ? error.message : 'An error occurred'}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
-    // Check for empty state
+  // Check for empty state
+  if (data) {
     const isEmpty =
-      stats.pipelineMetrics.dealCount === 0 &&
-      stats.tasks.length === 0 &&
-      stats.activities.length === 0;
+      data.pipelineMetrics.dealCount === 0 &&
+      data.tasks.length === 0 &&
+      data.activities.length === 0;
 
     if (isEmpty) {
       return (
@@ -102,44 +135,17 @@ export default async function DashboardPage() {
 
     return (
       <DashboardClient
-        pipelineMetrics={stats.pipelineMetrics}
-        performanceMetrics={stats.performanceMetrics}
-        dealStages={stats.dealStages}
-        deals={stats.deals}
-        tasks={stats.tasks}
-        activities={stats.activities}
-        atRiskAlerts={stats.atRiskAlerts}
+        pipelineMetrics={data.pipelineMetrics}
+        performanceMetrics={data.performanceMetrics}
+        dealStages={data.dealStages}
+        deals={data.deals}
+        tasks={data.tasks}
+        activities={data.activities}
+        atRiskAlerts={data.atRiskAlerts}
         timePeriod="month"
       />
     );
-  } catch (error) {
-    console.error('Failed to load dashboard:', error);
-    return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
-        <div className="max-w-md mx-auto px-6 py-12 text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
-            <svg
-              className="w-8 h-8 text-red-600 dark:text-red-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-            Failed to Load Dashboard
-          </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            {error instanceof Error ? error.message : 'An error occurred'}
-          </p>
-        </div>
-      </div>
-    );
   }
+
+  return null;
 }

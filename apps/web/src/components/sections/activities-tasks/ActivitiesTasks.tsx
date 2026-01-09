@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ActivitiesTasksProps, Activity, Task } from '@/../product/sections/activities-tasks/types'
+import type { ActivitiesTasksProps, Activity, Task } from '@/components/sections/activities-tasks/types'
 import {
   Search,
   Filter,

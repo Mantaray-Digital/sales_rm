@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AnalyticsReportingProps, TimePeriod } from '@/../product/sections/analytics-reporting/types'
+import type { AnalyticsReportingProps, TimePeriod } from '@/components/sections/analytics-reporting/types'
 import {
   TrendingUp,
   TrendingDown,

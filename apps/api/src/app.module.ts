@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
+import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ContactsModule } from './contacts/contacts.module';
@@ -30,6 +31,7 @@ import { RolesModule } from './roles';
       isGlobal: true,
     }),
     PrismaModule,
+    HealthModule,
     PermissionsModule,
     AuthModule,
     DashboardModule,
