@@ -57,14 +57,14 @@ jobs:
           echo "Deploying to environment: $ENV_NAME"
 
           # Deploy the API
-          railway up -e "$ENV_NAME" --detach
+          railway up -e "$ENV_NAME" -s salesrm-api --detach
 
           # Wait for deployment to register
           sleep 10
 
           # Generate domain for this environment
           echo "Setting up domain..."
-          DOMAIN=$(railway domain -e "$ENV_NAME" 2>&1) || true
+          DOMAIN=$(railway domain -e "$ENV_NAME" -s salesrm-api 2>&1) || true
 
           # Extract just the domain from output
           if [[ "$DOMAIN" == *".railway.app"* ]]; then
