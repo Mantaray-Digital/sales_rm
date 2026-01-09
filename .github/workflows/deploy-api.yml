@@ -33,7 +33,7 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Link to Railway Project
-        run: railway link -p salesrm-api
+        run: railway link -w 77dfe704-7709-426d-af43-6c31545e6966 -p salesrm-api
 
       - name: Create or use PR Environment
         id: env
@@ -131,7 +131,7 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Link to Railway Project
-        run: railway link -p salesrm-api
+        run: railway link -w 77dfe704-7709-426d-af43-6c31545e6966 -p salesrm-api
 
       - name: Delete PR Environment
         run: |
@@ -153,7 +153,7 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Link to Railway Project
-        run: railway link -p salesrm-api -e production
+        run: railway link -w 77dfe704-7709-426d-af43-6c31545e6966 -p salesrm-api -e production
 
       - name: Deploy to Railway Production
         run: |
