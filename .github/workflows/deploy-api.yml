@@ -33,30 +33,46 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Link to Railway Project
-        run: |
-          cd apps/api
-          railway link -p salesrm-api
+        run: railway link -p salesrm-api
 
-      - name: Create PR Environment
+      - name: Create or use PR Environment
+        id: env
         run: |
-          railway environment new pr-${{ github.event.pull_request.number }} 2>/dev/null || echo "Environment may already exist"
+          ENV_NAME="pr-${{ github.event.pull_request.number }}"
+          echo "Creating environment: $ENV_NAME"
+
+          # Try to create the environment
+          if railway environment new "$ENV_NAME"; then
+            echo "Created new environment: $ENV_NAME"
+          else
+            echo "Environment may already exist, continuing..."
+          fi
+
+          echo "name=$ENV_NAME" >> $GITHUB_OUTPUT
 
       - name: Deploy to Railway
         id: deploy
         run: |
-          cd apps/api
-          railway up -e pr-${{ github.event.pull_request.number }} -s salesrm-api --detach
+          ENV_NAME="${{ steps.env.outputs.name }}"
+          echo "Deploying to environment: $ENV_NAME"
 
-          # Wait for deployment to start
-          sleep 5
+          # Deploy the API
+          railway up -e "$ENV_NAME" --detach
 
-          # Get or create domain
-          DOMAIN=$(railway domain -e pr-${{ github.event.pull_request.number }} -s salesrm-api 2>/dev/null || true)
+          # Wait for deployment to register
+          sleep 10
+
+          # Generate domain for this environment
+          echo "Setting up domain..."
+          DOMAIN=$(railway domain -e "$ENV_NAME" 2>&1) || true
+
+          # Extract just the domain from output
+          if [[ "$DOMAIN" == *".railway.app"* ]]; then
+            DOMAIN=$(echo "$DOMAIN" | grep -oE '[a-zA-Z0-9-]+\.up\.railway\.app' | head -1)
+          fi
 
           if [ -z "$DOMAIN" ]; then
-            echo "Creating domain..."
-            railway domain -e pr-${{ github.event.pull_request.number }} -s salesrm-api
-            DOMAIN=$(railway domain -e pr-${{ github.event.pull_request.number }} -s salesrm-api)
+            DOMAIN="salesrm-api-$ENV_NAME.up.railway.app"
           fi
 
           echo "url=https://$DOMAIN" >> $GITHUB_OUTPUT
@@ -111,20 +127,16 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
       - name: Link to Railway Project
-        run: |
-          cd apps/api
-          railway link -p salesrm-api
+        run: railway link -p salesrm-api
 
       - name: Delete PR Environment
         run: |
-          railway environment delete pr-${{ github.event.pull_request.number }} --yes 2>/dev/null || echo "Environment may not exist"
+          ENV_NAME="pr-${{ github.event.pull_request.number }}"
+          railway environment delete "$ENV_NAME" --yes || echo "Environment may not exist"
 
   deploy-production:
     name: Deploy to Production
@@ -141,12 +153,9 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Link to Railway Project
-        run: |
-          cd apps/api
-          railway link -p salesrm-api -e production -s salesrm-api
+        run: railway link -p salesrm-api -e production
 
       - name: Deploy to Railway Production
         run: |
-          cd apps/api
           railway up --detach
           echo "Deployed to production"
