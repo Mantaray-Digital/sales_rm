@@ -2,23 +2,47 @@
 
 import { SWRConfig } from 'swr';
 import { ReactNode } from 'react';
-import { api } from '@/lib/api-client';
+import { getSession } from 'next-auth/react';
 
 interface SWRProviderProps {
   children: ReactNode;
 }
 
+function getApiBaseUrl(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+  return 'http://localhost:3001/api/v1';
+}
+
 export function SWRProvider({ children }: SWRProviderProps) {
+  const baseUrl = getApiBaseUrl();
+
   return (
     <SWRConfig
       value={{
         fetcher: async (url: string) => {
-          try {
-            return await api.get(url);
-          } catch (error) {
-            // Re-throw to let SWR handle the error
+          const session = await getSession();
+
+          const headers: HeadersInit = {
+            'Content-Type': 'application/json',
+          };
+
+          if (session?.accessToken) {
+            headers.Authorization = `Bearer ${session.accessToken}`;
+          }
+
+          const res = await fetch(`${baseUrl}${url}`, {
+            method: 'GET',
+            headers,
+          });
+
+          if (!res.ok) {
+            const error = new Error('API request failed');
             throw error;
           }
+
+          return res.json();
         },
         // Global SWR configuration
         revalidateOnFocus: true,
