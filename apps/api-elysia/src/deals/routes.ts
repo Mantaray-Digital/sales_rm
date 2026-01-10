@@ -1,0 +1,275 @@
+import { Elysia, t } from 'elysia';
+import { authPlugin } from '../auth/plugin';
+import { db } from '../db';
+
+const CreateDealSchema = t.Object({
+  name: t.String({ minLength: 1 }),
+  value: t.Optional(t.Number()),
+  stageId: t.String(),
+  contactId: t.Optional(t.String()),
+  accountId: t.Optional(t.String()),
+  expectedCloseDate: t.Optional(t.String()),
+  probability: t.Optional(t.Number()),
+  notes: t.Optional(t.String()),
+});
+
+const UpdateDealSchema = t.Partial(CreateDealSchema);
+
+const MoveDealSchema = t.Object({
+  stageId: t.String(),
+  position: t.Optional(t.Number()),
+});
+
+const CloseDealSchema = t.Object({
+  status: t.Union([t.Literal('WON'), t.Literal('LOST')]),
+  reasonId: t.Optional(t.String()),
+  notes: t.Optional(t.String()),
+});
+
+async function buildWhereClause(organizationId: string, role: string, userId: string) {
+  const baseWhere: any = { organizationId };
+
+  if (role === 'REP') {
+    baseWhere.ownerId = userId;
+  } else if (role === 'MANAGER') {
+    const teams = await db.team.findMany({
+      where: { organizationId, managerId: userId },
+      include: { members: { select: { id: true } } },
+    });
+    const teamMemberIds = teams.flatMap((team) => team.members.map((m) => m.id));
+    baseWhere.ownerId = { in: [...teamMemberIds, userId] };
+  }
+
+  return baseWhere;
+}
+
+export const dealRoutes = new Elysia({ prefix: '/deals' })
+  .use(authPlugin)
+
+  .get('/', async ({ user, query }) => {
+    const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
+
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    if (search) {
+      where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+    }
+    if (status) where.status = status;
+    if (stageId) where.stageId = stageId;
+    if (ownerId) where.ownerId = ownerId;
+
+    const [data, total] = await Promise.all([
+      db.deal.findMany({
+        where,
+        include: {
+          stage: { select: { id: true, name: true, color: true, order: true } },
+          contact: { select: { id: true, name: true } },
+          account: { select: { id: true, name: true } },
+          owner: { select: { id: true, name: true, avatarUrl: true } },
+        },
+        skip: (Number(page) - 1) * Number(limit),
+        take: Number(limit),
+        orderBy: { [sortBy as string]: sortOrder },
+      }),
+      db.deal.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+    };
+  })
+
+  .get('/pipeline', async ({ user }) => {
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const stages = await db.dealStage.findMany({
+      where: { organizationId: user.organizationId },
+      orderBy: { order: 'asc' },
+      include: {
+        deals: {
+          where: { ...where, status: 'OPEN' },
+          include: {
+            contact: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+          orderBy: { position: 'asc' },
+        },
+      },
+    });
+
+    return stages;
+  })
+
+  .get('/won-reasons', async ({ user }) => {
+    return db.dealReason.findMany({
+      where: { organizationId: user.organizationId, type: 'WON' },
+      orderBy: { name: 'asc' },
+    });
+  })
+
+  .get('/lost-reasons', async ({ user }) => {
+    return db.dealReason.findMany({
+      where: { organizationId: user.organizationId, type: 'LOST' },
+      orderBy: { name: 'asc' },
+    });
+  })
+
+  .get('/:id', async ({ user, params, set }) => {
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const deal = await db.deal.findFirst({
+      where: { ...where, id: params.id },
+      include: {
+        stage: true,
+        contact: { select: { id: true, name: true, email: true, phone: true } },
+        account: { select: { id: true, name: true } },
+        owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
+        reason: true,
+        activities: { orderBy: { createdAt: 'desc' }, take: 10 },
+        tasks: { where: { status: { not: 'COMPLETED' } }, orderBy: { dueDate: 'asc' }, take: 5 },
+      },
+    });
+
+    if (!deal) {
+      set.status = 404;
+      throw new Error('Deal not found');
+    }
+
+    return deal;
+  })
+
+  .post('/', async ({ user, body }) => {
+    const deal = await db.deal.create({
+      data: {
+        ...body,
+        organizationId: user.organizationId,
+        ownerId: user.id,
+        createdBy: user.id,
+        updatedBy: user.id,
+        status: 'OPEN',
+      },
+      include: {
+        stage: { select: { id: true, name: true, color: true } },
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+        owner: { select: { id: true, name: true, avatarUrl: true } },
+      },
+    });
+
+    return deal;
+  }, { body: CreateDealSchema })
+
+  .patch('/:id', async ({ user, params, body, set }) => {
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const existing = await db.deal.findFirst({ where: { ...where, id: params.id } });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Deal not found');
+    }
+
+    const deal = await db.deal.update({
+      where: { id: params.id },
+      data: { ...body, updatedBy: user.id },
+      include: {
+        stage: { select: { id: true, name: true, color: true } },
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+        owner: { select: { id: true, name: true, avatarUrl: true } },
+      },
+    });
+
+    return deal;
+  }, { body: UpdateDealSchema })
+
+  .patch('/:id/move', async ({ user, params, body, set }) => {
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const existing = await db.deal.findFirst({ where: { ...where, id: params.id } });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Deal not found');
+    }
+
+    const deal = await db.deal.update({
+      where: { id: params.id },
+      data: { stageId: body.stageId, position: body.position, updatedBy: user.id },
+      include: {
+        stage: { select: { id: true, name: true, color: true } },
+      },
+    });
+
+    return deal;
+  }, { body: MoveDealSchema })
+
+  .post('/:id/close', async ({ user, params, body, set }) => {
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const existing = await db.deal.findFirst({ where: { ...where, id: params.id } });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Deal not found');
+    }
+
+    const deal = await db.deal.update({
+      where: { id: params.id },
+      data: {
+        status: body.status,
+        reasonId: body.reasonId,
+        closedAt: new Date(),
+        updatedBy: user.id,
+      },
+      include: {
+        stage: { select: { id: true, name: true, color: true } },
+        reason: true,
+      },
+    });
+
+    return deal;
+  }, { body: CloseDealSchema })
+
+  .post('/:id/reopen', async ({ user, params, body, set }) => {
+    const { stageId } = body as { stageId: string };
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const existing = await db.deal.findFirst({ where: { ...where, id: params.id } });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Deal not found');
+    }
+
+    const deal = await db.deal.update({
+      where: { id: params.id },
+      data: {
+        status: 'OPEN',
+        stageId,
+        reasonId: null,
+        closedAt: null,
+        updatedBy: user.id,
+      },
+      include: {
+        stage: { select: { id: true, name: true, color: true } },
+      },
+    });
+
+    return deal;
+  }, { body: t.Object({ stageId: t.String() }) })
+
+  .delete('/:id', async ({ user, params, set }) => {
+    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+    const existing = await db.deal.findFirst({ where: { ...where, id: params.id } });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Deal not found');
+    }
+
+    await db.deal.update({
+      where: { id: params.id },
+      data: { deletedAt: new Date(), updatedBy: user.id },
+    });
+
+    return { message: 'Deal deleted successfully' };
+  });

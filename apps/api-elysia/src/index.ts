@@ -1,0 +1,76 @@
+import { Elysia } from 'elysia';
+import { cors } from '@elysiajs/cors';
+import { swagger } from '@elysiajs/swagger';
+
+import { healthRoutes } from './health/routes';
+import { authRoutes } from './auth/routes';
+import { contactRoutes } from './contacts/routes';
+import { dealRoutes } from './deals/routes';
+import { accountRoutes } from './accounts/routes';
+import { activityRoutes } from './activities/routes';
+import { taskRoutes } from './tasks/routes';
+import { teamRoutes } from './teams/routes';
+import { tagRoutes } from './tags/routes';
+import { roleRoutes } from './roles/routes';
+import { dashboardRoutes } from './dashboard/routes';
+import { notificationRoutes } from './notifications/routes';
+import { startScheduler } from './jobs/scheduler';
+
+const app = new Elysia()
+  .use(cors({
+    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    credentials: true,
+  }))
+  .use(swagger({
+    documentation: {
+      info: {
+        title: 'SalesRM API',
+        version: '1.0.0',
+        description: 'SalesRM CRM API - Powered by Elysia & Bun',
+      },
+    },
+  }))
+  .onError(({ code, error, set }) => {
+    console.error(`[${code}]`, error.message);
+
+    if (code === 'VALIDATION') {
+      set.status = 400;
+      return { error: 'Validation error', message: error.message };
+    }
+
+    if (error.message === 'Unauthorized' || error.message === 'Invalid token') {
+      set.status = 401;
+      return { error: 'Unauthorized', message: error.message };
+    }
+
+    if (error.message.includes('not found')) {
+      set.status = 404;
+      return { error: 'Not found', message: error.message };
+    }
+
+    return { error: 'Internal server error', message: error.message };
+  })
+  .group('/api/v1', (app) =>
+    app
+      .use(healthRoutes)
+      .use(authRoutes)
+      .use(contactRoutes)
+      .use(dealRoutes)
+      .use(accountRoutes)
+      .use(activityRoutes)
+      .use(taskRoutes)
+      .use(teamRoutes)
+      .use(tagRoutes)
+      .use(roleRoutes)
+      .use(dashboardRoutes)
+      .use(notificationRoutes)
+  )
+  .listen(process.env.PORT || 3001);
+
+// Start scheduler
+startScheduler();
+
+console.log(`🚀 SalesRM API running on ${app.server?.url}`);
+console.log(`📚 Swagger docs at ${app.server?.url}swagger`);
+
+export type App = typeof app;

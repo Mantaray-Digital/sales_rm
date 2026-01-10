@@ -1,0 +1,129 @@
+import { Elysia, t } from 'elysia';
+import { authPlugin } from '../auth/plugin';
+import { db } from '../db';
+
+const CreateActivitySchema = t.Object({
+  type: t.String(),
+  title: t.String({ minLength: 1 }),
+  description: t.Optional(t.String()),
+  contactId: t.Optional(t.String()),
+  accountId: t.Optional(t.String()),
+  dealId: t.Optional(t.String()),
+  scheduledAt: t.Optional(t.String()),
+  completedAt: t.Optional(t.String()),
+  duration: t.Optional(t.Number()),
+  outcome: t.Optional(t.String()),
+});
+
+const UpdateActivitySchema = t.Partial(CreateActivitySchema);
+
+export const activityRoutes = new Elysia({ prefix: '/activities' })
+  .use(authPlugin)
+
+  .get('/', async ({ user, query }) => {
+    const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', type, contactId, accountId, dealId } = query;
+
+    const where: any = { organizationId: user.organizationId };
+    if (type) where.type = type;
+    if (contactId) where.contactId = contactId;
+    if (accountId) where.accountId = accountId;
+    if (dealId) where.dealId = dealId;
+
+    const [data, total] = await Promise.all([
+      db.activity.findMany({
+        where,
+        include: {
+          contact: { select: { id: true, name: true } },
+          account: { select: { id: true, name: true } },
+          deal: { select: { id: true, name: true } },
+          createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+        },
+        skip: (Number(page) - 1) * Number(limit),
+        take: Number(limit),
+        orderBy: { [sortBy as string]: sortOrder },
+      }),
+      db.activity.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+    };
+  })
+
+  .get('/:id', async ({ user, params, set }) => {
+    const activity = await db.activity.findFirst({
+      where: { id: params.id, organizationId: user.organizationId },
+      include: {
+        contact: { select: { id: true, name: true, email: true, phone: true } },
+        account: { select: { id: true, name: true } },
+        deal: { select: { id: true, name: true, value: true } },
+        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+      },
+    });
+
+    if (!activity) {
+      set.status = 404;
+      throw new Error('Activity not found');
+    }
+
+    return activity;
+  })
+
+  .post('/', async ({ user, body }) => {
+    const activity = await db.activity.create({
+      data: {
+        ...body,
+        organizationId: user.organizationId,
+        createdBy: user.id,
+        updatedBy: user.id,
+      },
+      include: {
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+        deal: { select: { id: true, name: true } },
+        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+      },
+    });
+
+    return activity;
+  }, { body: CreateActivitySchema })
+
+  .patch('/:id', async ({ user, params, body, set }) => {
+    const existing = await db.activity.findFirst({
+      where: { id: params.id, organizationId: user.organizationId },
+    });
+
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Activity not found');
+    }
+
+    const activity = await db.activity.update({
+      where: { id: params.id },
+      data: { ...body, updatedBy: user.id },
+      include: {
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+        deal: { select: { id: true, name: true } },
+        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+      },
+    });
+
+    return activity;
+  }, { body: UpdateActivitySchema })
+
+  .delete('/:id', async ({ user, params, set }) => {
+    const existing = await db.activity.findFirst({
+      where: { id: params.id, organizationId: user.organizationId },
+    });
+
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Activity not found');
+    }
+
+    await db.activity.delete({ where: { id: params.id } });
+
+    return { message: 'Activity deleted successfully' };
+  });
