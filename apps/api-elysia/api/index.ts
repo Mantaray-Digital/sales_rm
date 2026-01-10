@@ -917,69 +917,62 @@ const app = new Elysia()
         try {
         const where: any = { organizationId: user.organizationId, deletedAt: null };
         const now = new Date();
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-        // Fetch all data in parallel
-        const [
-          deals,
-          dealStages,
-          tasks,
-          activities,
-          wonDeals,
-          lostDeals,
-        ] = await Promise.all([
-          db.deal.findMany({
-            where: { ...where, status: 'OPEN' },
-            include: {
-              contact: true,
-              account: true,
-              owner: { select: { id: true, name: true } },
-              stage: { select: { id: true, name: true, probability: true, order: true } },
-            },
-            orderBy: { updatedAt: 'desc' },
-            take: 20,
-          }),
-          db.dealStage.findMany({
-            where: { organizationId: user.organizationId },
-            orderBy: { order: 'asc' },
-          }),
-          db.task.findMany({
-            where: {
-              ...where,
-              status: { not: 'COMPLETED' },
-              OR: [
-                { dueDate: { lte: endOfMonth } },
-                { dueDate: null },
-              ],
-            },
-            include: {
-              deal: { select: { id: true, name: true } },
-              contact: { select: { id: true, name: true } },
-              assignee: { select: { id: true, name: true } },
-            },
-            orderBy: { dueDate: 'asc' },
-            take: 10,
-          }),
-          db.activity.findMany({
-            where,
-            include: {
-              deal: { select: { id: true, name: true } },
-              contact: { select: { id: true, name: true } },
-              user: { select: { id: true, name: true } },
-            },
-            orderBy: { createdAt: 'desc' },
-            take: 10,
-          }),
-          db.deal.findMany({
-            where: { ...where, status: 'WON' },
-            select: { value: true, createdAt: true, actualCloseDate: true },
-          }),
-          db.deal.findMany({
-            where: { ...where, status: 'LOST' },
-            select: { value: true },
-          }),
-        ]);
+        // Fetch data sequentially to avoid connection pool exhaustion
+        const dealStages = await db.dealStage.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { order: 'asc' },
+        });
+
+        const deals = await db.deal.findMany({
+          where: { ...where, status: 'OPEN' },
+          include: {
+            contact: true,
+            account: true,
+            owner: { select: { id: true, name: true } },
+            stage: { select: { id: true, name: true, probability: true, order: true } },
+          },
+          orderBy: { updatedAt: 'desc' },
+          take: 20,
+        });
+
+        const tasks = await db.task.findMany({
+          where: {
+            organizationId: user.organizationId,
+            deletedAt: null,
+            status: { not: 'COMPLETED' },
+            dueDate: { lte: endOfMonth },
+          },
+          include: {
+            deal: { select: { id: true, name: true } },
+            contact: { select: { id: true, name: true } },
+            assignee: { select: { id: true, name: true } },
+          },
+          orderBy: { dueDate: 'asc' },
+          take: 10,
+        });
+
+        const activities = await db.activity.findMany({
+          where,
+          include: {
+            deal: { select: { id: true, name: true } },
+            contact: { select: { id: true, name: true } },
+            user: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        });
+
+        const wonDeals = await db.deal.findMany({
+          where: { ...where, status: 'WON' },
+          select: { value: true, createdAt: true, actualCloseDate: true },
+        });
+
+        const lostDeals = await db.deal.findMany({
+          where: { ...where, status: 'LOST' },
+          select: { value: true },
+        });
 
         // Calculate pipeline metrics
         const totalValue = deals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
