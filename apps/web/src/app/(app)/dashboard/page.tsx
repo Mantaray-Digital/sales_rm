@@ -1,3 +1,5 @@
+'use client';
+
 import { DashboardClient } from './DashboardClient';
 import { useDashboard } from '@/hooks/useDashboard';
 import { Skeleton } from '@/components/ui/Skeleton';
