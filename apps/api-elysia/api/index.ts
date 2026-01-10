@@ -274,19 +274,225 @@ const app = new Elysia()
       })
       .get('/dashboard/stats', async ({ user }: any) => {
         const where: any = { organizationId: user.organizationId };
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-        const [contactCount, dealCount, taskCount, openDealsValue] = await Promise.all([
-          db.contact.count({ where }),
-          db.deal.count({ where }),
-          db.task.count({ where: { ...where, status: { not: 'COMPLETED' } } }),
-          db.deal.aggregate({ where: { ...where, status: 'OPEN' }, _sum: { value: true } }),
+        // Fetch all data in parallel
+        const [
+          deals,
+          dealStages,
+          tasks,
+          activities,
+          wonDeals,
+          lostDeals,
+        ] = await Promise.all([
+          db.deal.findMany({
+            where: { ...where, status: 'OPEN' },
+            include: {
+              contact: { select: { id: true, name: true, company: true } },
+              owner: { select: { id: true, name: true } },
+              stage: { select: { id: true, name: true, probability: true, order: true } },
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 20,
+          }),
+          db.dealStage.findMany({
+            where: { organizationId: user.organizationId },
+            orderBy: { order: 'asc' },
+          }),
+          db.task.findMany({
+            where: {
+              ...where,
+              status: { not: 'COMPLETED' },
+              OR: [
+                { dueDate: { lte: endOfMonth } },
+                { dueDate: null },
+              ],
+            },
+            include: {
+              deal: { select: { id: true, name: true } },
+              contact: { select: { id: true, name: true } },
+              assignee: { select: { id: true, name: true } },
+            },
+            orderBy: { dueDate: 'asc' },
+            take: 10,
+          }),
+          db.activity.findMany({
+            where,
+            include: {
+              deal: { select: { id: true, name: true } },
+              contact: { select: { id: true, name: true } },
+              user: { select: { id: true, name: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+          }),
+          db.deal.findMany({
+            where: { ...where, status: 'WON' },
+            select: { value: true, createdAt: true, actualCloseDate: true },
+          }),
+          db.deal.findMany({
+            where: { ...where, status: 'LOST' },
+            select: { value: true },
+          }),
         ]);
 
+        // Calculate pipeline metrics
+        const totalValue = deals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+        const weightedValue = deals.reduce((sum, d) => {
+          const prob = d.stage?.probability || 0;
+          return sum + (Number(d.value) || 0) * (prob / 100);
+        }, 0);
+
+        // Deals by stage
+        const dealsByStage = dealStages.map(stage => {
+          const stageDeals = deals.filter(d => d.stageId === stage.id);
+          return {
+            stage: stage.name,
+            count: stageDeals.length,
+            value: stageDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0),
+          };
+        });
+
+        // Closing this month
+        const closingThisMonth = deals.filter(d => {
+          if (!d.expectedCloseDate) return false;
+          const closeDate = new Date(d.expectedCloseDate);
+          return closeDate >= startOfMonth && closeDate <= endOfMonth;
+        });
+
+        // Performance metrics
+        const totalWonValue = wonDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+        const totalDeals = wonDeals.length + lostDeals.length;
+        const winRate = totalDeals > 0 ? (wonDeals.length / totalDeals) * 100 : 0;
+        const avgDealSize = wonDeals.length > 0 ? totalWonValue / wonDeals.length : 0;
+
+        // Average sales cycle (days from created to closed for won deals)
+        const salesCycles = wonDeals
+          .filter(d => d.actualCloseDate && d.createdAt)
+          .map(d => {
+            const created = new Date(d.createdAt);
+            const closed = new Date(d.actualCloseDate!);
+            return Math.ceil((closed.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
+          });
+        const avgSalesCycle = salesCycles.length > 0
+          ? salesCycles.reduce((a, b) => a + b, 0) / salesCycles.length
+          : 0;
+
+        // Format deals for frontend
+        const formattedDeals = deals.map(d => ({
+          id: d.id,
+          title: d.name,
+          value: Number(d.value) || 0,
+          stage: d.stage?.name || 'Unknown',
+          probability: d.stage?.probability || 0,
+          temperature: d.temperature?.toLowerCase() || 'warm',
+          priority: d.priority?.toLowerCase() || 'medium',
+          closeDate: d.expectedCloseDate?.toISOString() || '',
+          contact: d.contact?.name || '',
+          account: d.contact?.company || '',
+          owner: d.owner?.name || '',
+          lastActivity: d.lastActivityAt?.toISOString() || d.updatedAt?.toISOString() || '',
+          daysInStage: d.updatedAt
+            ? Math.ceil((now.getTime() - new Date(d.updatedAt).getTime()) / (1000 * 60 * 60 * 24))
+            : 0,
+        }));
+
+        // Format tasks for frontend
+        const formattedTasks = tasks.map(t => ({
+          id: t.id,
+          title: t.title,
+          description: t.description || '',
+          dueDate: t.dueDate?.toISOString() || '',
+          priority: t.priority?.toLowerCase() || 'medium',
+          status: t.status?.toLowerCase().replace('_', '-') || 'pending',
+          linkedTo: t.deal
+            ? { type: 'deal', id: t.deal.id, name: t.deal.name }
+            : t.contact
+              ? { type: 'contact', id: t.contact.id, name: t.contact.name }
+              : { type: 'contact', id: '', name: '' },
+          assignee: t.assignee?.name || '',
+          isOverdue: t.dueDate ? new Date(t.dueDate) < now : false,
+        }));
+
+        // Format activities for frontend
+        const formattedActivities = activities.map(a => ({
+          id: a.id,
+          type: a.type?.toLowerCase() || 'note',
+          title: a.subject || a.type || 'Activity',
+          description: a.notes || '',
+          timestamp: a.createdAt?.toISOString() || '',
+          duration: a.duration || undefined,
+          outcome: a.outcome?.toLowerCase() || undefined,
+          linkedTo: a.deal
+            ? { type: 'deal', id: a.deal.id, name: a.deal.name }
+            : a.contact
+              ? { type: 'contact', id: a.contact.id, name: a.contact.name }
+              : { type: 'contact', id: '', name: '' },
+          contact: a.contact?.name || '',
+          user: a.user?.name || '',
+        }));
+
+        // At-risk alerts (deals with no activity for more than 14 days)
+        const stalledDeals = deals.filter(d => {
+          const lastActivity = d.lastActivityAt || d.updatedAt;
+          if (!lastActivity) return false;
+          const daysSinceActivity = Math.ceil(
+            (now.getTime() - new Date(lastActivity).getTime()) / (1000 * 60 * 60 * 24)
+          );
+          return daysSinceActivity > 14;
+        });
+
+        const atRiskAlerts = stalledDeals.slice(0, 5).map(d => {
+          const lastActivity = d.lastActivityAt || d.updatedAt;
+          const daysStalled = lastActivity
+            ? Math.ceil((now.getTime() - new Date(lastActivity).getTime()) / (1000 * 60 * 60 * 24))
+            : 0;
+          return {
+            id: `stalled-${d.id}`,
+            type: 'stalled-deal',
+            severity: 'medium',
+            title: `${d.name} is stalled`,
+            description: `This deal has had no activity for ${daysStalled} days`,
+            linkedTo: { type: 'deal', id: d.id, name: d.name },
+            daysStalled,
+            suggestedAction: 'Schedule a follow-up call or meeting',
+          };
+        });
+
         return {
-          contacts: contactCount,
-          deals: dealCount,
-          openTasks: taskCount,
-          openDealsValue: openDealsValue._sum.value || 0,
+          pipelineMetrics: {
+            totalValue,
+            weightedValue,
+            dealCount: deals.length,
+            dealsByStage,
+            closingThisMonth: {
+              count: closingThisMonth.length,
+              value: closingThisMonth.reduce((sum, d) => sum + (Number(d.value) || 0), 0),
+            },
+          },
+          performanceMetrics: {
+            winRate: Math.round(winRate * 10) / 10,
+            closeRate: Math.round(winRate * 10) / 10,
+            revenueTarget: 100000,
+            revenueAchieved: totalWonValue,
+            revenueProgress: Math.min(100, Math.round((totalWonValue / 100000) * 100)),
+            dealsWon: wonDeals.length,
+            dealsLost: lostDeals.length,
+            avgDealSize: Math.round(avgDealSize),
+            avgSalesCycle: Math.round(avgSalesCycle),
+          },
+          dealStages: dealStages.map(s => ({
+            id: s.id,
+            name: s.name,
+            probability: s.probability,
+            order: s.order,
+          })),
+          deals: formattedDeals,
+          tasks: formattedTasks,
+          activities: formattedActivities,
+          atRiskAlerts,
         };
       })
       // Playbooks
