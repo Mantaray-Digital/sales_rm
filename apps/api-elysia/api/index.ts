@@ -913,7 +913,8 @@ const app = new Elysia()
         });
         return { data: notifications };
       })
-      .get('/dashboard/stats', async ({ user }: any) => {
+      .get('/dashboard/stats', async ({ user, set }: any) => {
+        try {
         const where: any = { organizationId: user.organizationId, deletedAt: null };
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -1136,6 +1137,11 @@ const app = new Elysia()
           activities: formattedActivities,
           atRiskAlerts,
         };
+        } catch (error: any) {
+          console.error('Dashboard stats error:', error);
+          set.status = 500;
+          return { error: 'Failed to load dashboard', message: error?.message || 'Unknown error' };
+        }
       })
       // Playbooks
       .get('/playbooks', async ({ user }: any) => {
