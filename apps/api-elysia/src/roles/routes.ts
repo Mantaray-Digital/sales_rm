@@ -33,8 +33,8 @@ export const roleRoutes = new Elysia({ prefix: '/roles' })
 
   .get('/permissions', () => {
     return {
-      scoped: SCOPED_PERMISSIONS,
-      admin: ADMIN_PERMISSIONS,
+      scopedPermissions: SCOPED_PERMISSIONS,
+      adminPermissions: ADMIN_PERMISSIONS,
       scopes: SCOPES,
     };
   })

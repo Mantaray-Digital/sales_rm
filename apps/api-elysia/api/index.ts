@@ -6,6 +6,7 @@ import { jwt } from '@elysiajs/jwt';
 import { db } from '../src/db';
 import { healthRoutes } from '../src/health/routes';
 import { authRoutes } from '../src/auth/routes';
+import { SCOPED_PERMISSIONS, ADMIN_PERMISSIONS, SCOPES } from '../src/types/permissions';
 
 interface JwtPayload {
   sub: string;
@@ -63,6 +64,77 @@ const app = new Elysia()
     app
       .use(healthRoutes)
       .use(authRoutes)
+      // Public invitation endpoints
+      .get('/invitations/:token', async ({ params, set }) => {
+        const invitation = await db.invitation.findFirst({
+          where: {
+            token: params.token,
+            acceptedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          include: {
+            organization: { select: { id: true, name: true } },
+            invitedBy: { select: { id: true, name: true } },
+          },
+        });
+
+        if (!invitation) {
+          set.status = 404;
+          throw new Error('Invitation not found or expired');
+        }
+
+        return invitation;
+      })
+      .post('/invitations/:token/accept', async ({ params, body, set }) => {
+        const { password } = body as { password: string };
+
+        const invitation = await db.invitation.findFirst({
+          where: {
+            token: params.token,
+            acceptedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+        });
+
+        if (!invitation) {
+          set.status = 404;
+          throw new Error('Invitation not found or expired');
+        }
+
+        // Check if user already exists
+        const existingUser = await db.user.findUnique({
+          where: { email: invitation.email },
+        });
+
+        if (existingUser) {
+          set.status = 400;
+          throw new Error('User with this email already exists');
+        }
+
+        // Hash password
+        const bcrypt = await import('bcryptjs');
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        // Create user and mark invitation as accepted
+        const [user] = await db.$transaction([
+          db.user.create({
+            data: {
+              email: invitation.email,
+              name: invitation.name,
+              passwordHash,
+              organizationId: invitation.organizationId,
+              customRoleId: invitation.roleId,
+              role: 'REP',
+            },
+          }),
+          db.invitation.update({
+            where: { id: invitation.id },
+            data: { acceptedAt: new Date() },
+          }),
+        ]);
+
+        return { message: 'Invitation accepted', userId: user.id };
+      })
   )
   // Protected routes group with auth derive
   .group('/api/v1', (app) =>
@@ -120,12 +192,24 @@ const app = new Elysia()
         permissions: user.customRole?.permissions || [],
       }))
       .get('/contacts', async ({ user, query }: any) => {
-        const { page = 1, limit = 20 } = query;
+        const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, accountId, leadSourceId, tagId, ownerId } = query;
         const where: any = { organizationId: user.organizationId };
 
         if (user.role === 'REP') {
           where.ownerId = user.id;
         }
+        if (search) {
+          where.OR = [
+            { name: { contains: search, mode: 'insensitive' } },
+            { email: { contains: search, mode: 'insensitive' } },
+            { phone: { contains: search, mode: 'insensitive' } },
+          ];
+        }
+        if (status) where.status = status;
+        if (accountId) where.accountId = accountId;
+        if (leadSourceId) where.leadSourceId = leadSourceId;
+        if (tagId) where.tags = { some: { tagId } };
+        if (ownerId) where.ownerId = ownerId;
 
         const [data, total] = await Promise.all([
           db.contact.findMany({
@@ -134,60 +218,606 @@ const app = new Elysia()
               account: { select: { id: true, name: true } },
               tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
               owner: { select: { id: true, name: true, avatarUrl: true } },
+              leadSource: { select: { id: true, name: true } },
             },
             skip: (Number(page) - 1) * Number(limit),
             take: Number(limit),
-            orderBy: { createdAt: 'desc' },
+            orderBy: { [sortBy as string]: sortOrder },
           }),
           db.contact.count({ where }),
         ]);
 
-        return { data, meta: { total, page: Number(page), limit: Number(limit) } };
+        return { data, meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) } };
+      })
+      .get('/contacts/:id', async ({ user, params, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const contact = await db.contact.findFirst({
+          where,
+          include: {
+            account: { select: { id: true, name: true } },
+            tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+            owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
+            leadSource: { select: { id: true, name: true } },
+            deals: {
+              select: {
+                id: true,
+                name: true,
+                value: true,
+                stage: { select: { id: true, name: true } },
+                status: true,
+              },
+            },
+            activities: { orderBy: { createdAt: 'desc' }, take: 10 },
+            tasks: { where: { status: { not: 'COMPLETED' } }, orderBy: { dueDate: 'asc' }, take: 5 },
+          },
+        });
+
+        if (!contact) {
+          set.status = 404;
+          throw new Error('Contact not found');
+        }
+
+        return contact;
+      })
+      .post('/contacts', async ({ user, body }: any) => {
+        const { tagIds, ...contactData } = body;
+
+        const contact = await db.contact.create({
+          data: {
+            ...contactData,
+            organizationId: user.organizationId,
+            ownerId: user.id,
+            createdBy: user.id,
+            updatedBy: user.id,
+            ...(tagIds?.length && {
+              tags: { create: tagIds.map((tagId: string) => ({ tagId })) },
+            }),
+          },
+          include: {
+            account: { select: { id: true, name: true } },
+            tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        return contact;
+      })
+      .patch('/contacts/:id', async ({ user, params, body, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.contact.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Contact not found');
+        }
+
+        const { tagIds, ...contactData } = body;
+
+        const contact = await db.contact.update({
+          where: { id: params.id },
+          data: {
+            ...contactData,
+            updatedBy: user.id,
+            ...(tagIds && {
+              tags: {
+                deleteMany: {},
+                create: tagIds.map((tagId: string) => ({ tagId })),
+              },
+            }),
+          },
+          include: {
+            account: { select: { id: true, name: true } },
+            tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        return contact;
+      })
+      .delete('/contacts/:id', async ({ user, params, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.contact.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Contact not found');
+        }
+
+        await db.contact.update({
+          where: { id: params.id },
+          data: { deletedAt: new Date(), updatedBy: user.id },
+        });
+
+        return { message: 'Contact deleted successfully' };
+      })
+      .post('/contacts/bulk/delete', async ({ user, body }: any) => {
+        const { ids } = body;
+        const where: any = { organizationId: user.organizationId, id: { in: ids } };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const result = await db.contact.updateMany({
+          where,
+          data: { deletedAt: new Date(), updatedBy: user.id },
+        });
+
+        return { deleted: result.count };
+      })
+      .post('/contacts/bulk/tags', async ({ user, body }: any) => {
+        const { ids, tagIds } = body;
+        const where: any = { organizationId: user.organizationId, id: { in: ids } };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const contacts = await db.contact.findMany({
+          where,
+          select: { id: true },
+        });
+
+        await db.$transaction([
+          db.contactTag.deleteMany({ where: { contactId: { in: ids } } }),
+          db.contactTag.createMany({
+            data: contacts.flatMap((contact: any) =>
+              tagIds.map((tagId: string) => ({ contactId: contact.id, tagId }))
+            ),
+          }),
+        ]);
+
+        return { updated: contacts.length };
+      })
+      .post('/contacts/bulk/owner', async ({ user, body }: any) => {
+        const { ids, ownerId } = body;
+        const where: any = { organizationId: user.organizationId, id: { in: ids } };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const result = await db.contact.updateMany({
+          where,
+          data: { ownerId, updatedBy: user.id },
+        });
+
+        return { updated: result.count };
       })
       .get('/deals', async ({ user, query }: any) => {
-        const { page = 1, limit = 20 } = query;
+        const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
         const where: any = { organizationId: user.organizationId };
 
         if (user.role === 'REP') {
           where.ownerId = user.id;
         }
+        if (search) {
+          where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+        }
+        if (status) where.status = status;
+        if (stageId) where.stageId = stageId;
+        if (ownerId) where.ownerId = ownerId;
 
         const [data, total] = await Promise.all([
           db.deal.findMany({
             where,
             include: {
+              stage: { select: { id: true, name: true, color: true, order: true } },
               contact: { select: { id: true, name: true } },
               account: { select: { id: true, name: true } },
-              stage: { select: { id: true, name: true, color: true } },
               owner: { select: { id: true, name: true, avatarUrl: true } },
             },
             skip: (Number(page) - 1) * Number(limit),
             take: Number(limit),
-            orderBy: { createdAt: 'desc' },
+            orderBy: { [sortBy as string]: sortOrder },
           }),
           db.deal.count({ where }),
         ]);
 
-        return { data, meta: { total, page: Number(page), limit: Number(limit) } };
+        return { data, meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) } };
+      })
+      .get('/deals/pipeline', async ({ user }: any) => {
+        const where: any = { organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const stages = await db.dealStage.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { order: 'asc' },
+          include: {
+            deals: {
+              where: { ...where, status: 'OPEN' },
+              include: {
+                contact: { select: { id: true, name: true } },
+                account: { select: { id: true, name: true } },
+                owner: { select: { id: true, name: true, avatarUrl: true } },
+              },
+              orderBy: { position: 'asc' },
+            },
+          },
+        });
+
+        return stages;
+      })
+      .get('/deals/won-reasons', async ({ user }: any) => {
+        return db.dealReason.findMany({
+          where: { organizationId: user.organizationId, type: 'WON' },
+          orderBy: { name: 'asc' },
+        });
+      })
+      .get('/deals/lost-reasons', async ({ user }: any) => {
+        return db.dealReason.findMany({
+          where: { organizationId: user.organizationId, type: 'LOST' },
+          orderBy: { name: 'asc' },
+        });
+      })
+      .get('/deals/:id', async ({ user, params, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const deal = await db.deal.findFirst({
+          where,
+          include: {
+            stage: true,
+            contact: { select: { id: true, name: true, email: true, phone: true } },
+            account: { select: { id: true, name: true } },
+            owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
+            reason: true,
+            activities: { orderBy: { createdAt: 'desc' }, take: 10 },
+            tasks: { where: { status: { not: 'COMPLETED' } }, orderBy: { dueDate: 'asc' }, take: 5 },
+          },
+        });
+
+        if (!deal) {
+          set.status = 404;
+          throw new Error('Deal not found');
+        }
+
+        return deal;
+      })
+      .post('/deals', async ({ user, body }: any) => {
+        const deal = await db.deal.create({
+          data: {
+            ...body,
+            organizationId: user.organizationId,
+            ownerId: user.id,
+            createdBy: user.id,
+            updatedBy: user.id,
+            status: 'OPEN',
+          },
+          include: {
+            stage: { select: { id: true, name: true, color: true } },
+            contact: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        return deal;
+      })
+      .patch('/deals/:id', async ({ user, params, body, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.deal.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Deal not found');
+        }
+
+        const deal = await db.deal.update({
+          where: { id: params.id },
+          data: { ...body, updatedBy: user.id },
+          include: {
+            stage: { select: { id: true, name: true, color: true } },
+            contact: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        return deal;
+      })
+      .patch('/deals/:id/move', async ({ user, params, body, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.deal.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Deal not found');
+        }
+
+        const deal = await db.deal.update({
+          where: { id: params.id },
+          data: { stageId: body.stageId, position: body.position, updatedBy: user.id },
+          include: {
+            stage: { select: { id: true, name: true, color: true } },
+          },
+        });
+
+        return deal;
+      })
+      .post('/deals/:id/close', async ({ user, params, body, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.deal.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Deal not found');
+        }
+
+        const deal = await db.deal.update({
+          where: { id: params.id },
+          data: {
+            status: body.status,
+            reasonId: body.reasonId,
+            closedAt: new Date(),
+            updatedBy: user.id,
+          },
+          include: {
+            stage: { select: { id: true, name: true, color: true } },
+            reason: true,
+          },
+        });
+
+        return deal;
+      })
+      .post('/deals/:id/reopen', async ({ user, params, body, set }: any) => {
+        const { stageId } = body;
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.deal.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Deal not found');
+        }
+
+        const deal = await db.deal.update({
+          where: { id: params.id },
+          data: {
+            status: 'OPEN',
+            stageId,
+            reasonId: null,
+            closedAt: null,
+            updatedBy: user.id,
+          },
+          include: {
+            stage: { select: { id: true, name: true, color: true } },
+          },
+        });
+
+        return deal;
+      })
+      .delete('/deals/:id', async ({ user, params, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.deal.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Deal not found');
+        }
+
+        await db.deal.update({
+          where: { id: params.id },
+          data: { deletedAt: new Date(), updatedBy: user.id },
+        });
+
+        return { message: 'Deal deleted successfully' };
       })
       .get('/accounts', async ({ user, query }: any) => {
-        const { page = 1, limit = 20 } = query;
-        const where: any = { organizationId: user.organizationId };
+        const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, industry, tagId, ownerId } = query;
+        const where: any = { organizationId: user.organizationId, deletedAt: null };
+
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+        if (search) {
+          where.OR = [
+            { name: { contains: search, mode: 'insensitive' } },
+            { website: { contains: search, mode: 'insensitive' } },
+          ];
+        }
+        if (industry) where.industry = industry;
+        if (tagId) where.tags = { some: { tagId } };
+        if (ownerId) where.ownerId = ownerId;
 
         const [data, total] = await Promise.all([
           db.account.findMany({
             where,
             include: {
+              tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
               owner: { select: { id: true, name: true, avatarUrl: true } },
+              _count: { select: { contacts: true, deals: true } },
             },
             skip: (Number(page) - 1) * Number(limit),
             take: Number(limit),
-            orderBy: { createdAt: 'desc' },
+            orderBy: { [sortBy as string]: sortOrder },
           }),
           db.account.count({ where }),
         ]);
 
-        return { data, meta: { total, page: Number(page), limit: Number(limit) } };
+        return { data, meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) } };
+      })
+      .get('/accounts/:id', async ({ user, params, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id, deletedAt: null };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const account = await db.account.findFirst({
+          where,
+          include: {
+            tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+            owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
+            contacts: { select: { id: true, name: true, email: true, phone: true, title: true } },
+            deals: {
+              select: {
+                id: true,
+                name: true,
+                value: true,
+                status: true,
+                stage: { select: { id: true, name: true } },
+              },
+            },
+          },
+        });
+
+        if (!account) {
+          set.status = 404;
+          throw new Error('Account not found');
+        }
+
+        return account;
+      })
+      .post('/accounts', async ({ user, body }: any) => {
+        const { tagIds, ...accountData } = body;
+
+        const account = await db.account.create({
+          data: {
+            ...accountData,
+            organizationId: user.organizationId,
+            ownerId: user.id,
+            createdBy: user.id,
+            updatedBy: user.id,
+            ...(tagIds?.length && {
+              tags: { create: tagIds.map((tagId: string) => ({ tagId })) },
+            }),
+          },
+          include: {
+            tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        return account;
+      })
+      .patch('/accounts/:id', async ({ user, params, body, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id, deletedAt: null };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.account.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Account not found');
+        }
+
+        const { tagIds, ...accountData } = body;
+
+        const account = await db.account.update({
+          where: { id: params.id },
+          data: {
+            ...accountData,
+            updatedBy: user.id,
+            ...(tagIds && {
+              tags: {
+                deleteMany: {},
+                create: tagIds.map((tagId: string) => ({ tagId })),
+              },
+            }),
+          },
+          include: {
+            tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        return account;
+      })
+      .delete('/accounts/:id', async ({ user, params, set }: any) => {
+        const where: any = { organizationId: user.organizationId, id: params.id, deletedAt: null };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const existing = await db.account.findFirst({ where });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Account not found');
+        }
+
+        await db.account.update({
+          where: { id: params.id },
+          data: { deletedAt: new Date(), updatedBy: user.id },
+        });
+
+        return { message: 'Account deleted successfully' };
+      })
+      .post('/accounts/bulk/delete', async ({ user, body }: any) => {
+        const { ids } = body;
+        const where: any = { organizationId: user.organizationId, id: { in: ids }, deletedAt: null };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const result = await db.account.updateMany({
+          where,
+          data: { deletedAt: new Date(), updatedBy: user.id },
+        });
+
+        return { deleted: result.count };
+      })
+      .post('/accounts/bulk/tags', async ({ user, body }: any) => {
+        const { ids, tagIds } = body;
+        const where: any = { organizationId: user.organizationId, id: { in: ids }, deletedAt: null };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const accounts = await db.account.findMany({
+          where,
+          select: { id: true },
+        });
+
+        await db.$transaction([
+          db.accountTag.deleteMany({ where: { accountId: { in: ids } } }),
+          db.accountTag.createMany({
+            data: accounts.flatMap((account: any) =>
+              tagIds.map((tagId: string) => ({ accountId: account.id, tagId }))
+            ),
+          }),
+        ]);
+
+        return { updated: accounts.length };
+      })
+      .post('/accounts/bulk/owner', async ({ user, body }: any) => {
+        const { ids, ownerId } = body;
+        const where: any = { organizationId: user.organizationId, id: { in: ids }, deletedAt: null };
+        if (user.role === 'REP') {
+          where.ownerId = user.id;
+        }
+
+        const result = await db.account.updateMany({
+          where,
+          data: { ownerId, updatedBy: user.id },
+        });
+
+        return { updated: result.count };
       })
       .get('/tasks', async ({ user, query }: any) => {
         const { page = 1, limit = 20 } = query;
@@ -263,6 +893,13 @@ const app = new Elysia()
           orderBy: { name: 'asc' },
         });
         return { data: roles };
+      })
+      .get('/roles/permissions', () => {
+        return {
+          scopedPermissions: SCOPED_PERMISSIONS,
+          adminPermissions: ADMIN_PERMISSIONS,
+          scopes: SCOPES,
+        };
       })
       .get('/notifications', async ({ user }: any) => {
         const notifications = await db.notification.findMany({
@@ -572,6 +1209,132 @@ const app = new Elysia()
         await db.playbook.delete({ where: { id: params.id } });
         return { message: 'Playbook deleted' };
       })
+      // Playbook Stage Configs
+      .post('/playbooks/:id/stages', async ({ user, params, body, set }: any) => {
+        const playbook = await db.playbook.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!playbook) {
+          set.status = 404;
+          throw new Error('Playbook not found');
+        }
+        const { dealStageId, order, isRequired = true, daysExpected } = body;
+        const stageConfig = await db.playbookStageConfig.create({
+          data: {
+            playbookId: params.id,
+            dealStageId,
+            order,
+            isRequired,
+            daysExpected,
+          },
+          include: {
+            dealStage: { select: { id: true, name: true } },
+          },
+        });
+        return stageConfig;
+      })
+      .patch('/playbooks/stages/:stageId', async ({ user, params, body, set }: any) => {
+        const stageConfig = await db.playbookStageConfig.findFirst({
+          where: { id: params.stageId },
+          include: { playbook: true },
+        });
+        if (!stageConfig || stageConfig.playbook.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Stage config not found');
+        }
+        const updated = await db.playbookStageConfig.update({
+          where: { id: params.stageId },
+          data: body,
+          include: {
+            dealStage: { select: { id: true, name: true } },
+          },
+        });
+        return updated;
+      })
+      .delete('/playbooks/stages/:stageId', async ({ user, params, set }: any) => {
+        const stageConfig = await db.playbookStageConfig.findFirst({
+          where: { id: params.stageId },
+          include: { playbook: true },
+        });
+        if (!stageConfig || stageConfig.playbook.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Stage config not found');
+        }
+        await db.playbookStageConfig.delete({ where: { id: params.stageId } });
+        return { message: 'Stage config deleted' };
+      })
+      // Playbook Steps
+      .post('/playbooks/stages/:stageId/steps', async ({ user, params, body, set }: any) => {
+        const stageConfig = await db.playbookStageConfig.findFirst({
+          where: { id: params.stageId },
+          include: { playbook: true },
+        });
+        if (!stageConfig || stageConfig.playbook.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Stage config not found');
+        }
+        const { name, description, order, isRequired = true, taskTemplateId } = body;
+        const step = await db.playbookStep.create({
+          data: {
+            stageConfigId: params.stageId,
+            name,
+            description,
+            order,
+            isRequired,
+            taskTemplateId,
+          },
+          include: {
+            taskTemplate: { select: { id: true, title: true } },
+          },
+        });
+        return step;
+      })
+      .patch('/playbooks/steps/:stepId', async ({ user, params, body, set }: any) => {
+        const step = await db.playbookStep.findFirst({
+          where: { id: params.stepId },
+          include: { stageConfig: { include: { playbook: true } } },
+        });
+        if (!step || step.stageConfig.playbook.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Step not found');
+        }
+        const updated = await db.playbookStep.update({
+          where: { id: params.stepId },
+          data: body,
+          include: {
+            taskTemplate: { select: { id: true, title: true } },
+          },
+        });
+        return updated;
+      })
+      .delete('/playbooks/steps/:stepId', async ({ user, params, set }: any) => {
+        const step = await db.playbookStep.findFirst({
+          where: { id: params.stepId },
+          include: { stageConfig: { include: { playbook: true } } },
+        });
+        if (!step || step.stageConfig.playbook.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Step not found');
+        }
+        await db.playbookStep.delete({ where: { id: params.stepId } });
+        return { message: 'Step deleted' };
+      })
+      .post('/playbooks/steps/:stepId/reorder', async ({ user, params, body, set }: any) => {
+        const step = await db.playbookStep.findFirst({
+          where: { id: params.stepId },
+          include: { stageConfig: { include: { playbook: true } } },
+        });
+        if (!step || step.stageConfig.playbook.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Step not found');
+        }
+        const { newOrder } = body;
+        const updated = await db.playbookStep.update({
+          where: { id: params.stepId },
+          data: { order: newOrder },
+        });
+        return updated;
+      })
       // Approval Rules
       .get('/approval-rules', async ({ user }: any) => {
         const rules = await db.approvalRule.findMany({
@@ -663,6 +1426,34 @@ const app = new Elysia()
         });
         return { data: approvals };
       })
+      .get('/pending-approvals/count', async ({ user }: any) => {
+        const count = await db.pendingApproval.count({
+          where: {
+            organizationId: user.organizationId,
+            status: 'PENDING',
+            OR: [
+              { approvalRule: { createdById: user.id } },
+              { approvalRule: { team: { managerId: user.id } } },
+            ],
+          },
+        });
+        return { count };
+      })
+      .get('/pending-approvals/:id', async ({ user, params, set }: any) => {
+        const approval = await db.pendingApproval.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: {
+            approvalRule: { select: { id: true, name: true, triggerType: true, threshold: true } },
+            requester: { select: { id: true, name: true, email: true } },
+            approver: { select: { id: true, name: true, email: true } },
+          },
+        });
+        if (!approval) {
+          set.status = 404;
+          throw new Error('Approval not found');
+        }
+        return approval;
+      })
       .post('/pending-approvals/:id/approve', async ({ user, params, body, set }: any) => {
         const approval = await db.pendingApproval.findFirst({
           where: { id: params.id, status: 'PENDING', organizationId: user.organizationId },
@@ -700,6 +1491,17 @@ const app = new Elysia()
           },
         });
         return updated;
+      })
+      .delete('/pending-approvals/:id', async ({ user, params, set }: any) => {
+        const approval = await db.pendingApproval.findFirst({
+          where: { id: params.id, requesterId: user.id, status: 'PENDING', organizationId: user.organizationId },
+        });
+        if (!approval) {
+          set.status = 404;
+          throw new Error('Approval not found or cannot be cancelled');
+        }
+        await db.pendingApproval.delete({ where: { id: params.id } });
+        return { message: 'Approval cancelled' };
       })
       // Escalation Policies
       .get('/escalation-policies', async ({ user }: any) => {
@@ -783,6 +1585,16 @@ const app = new Elysia()
         });
         return { data: rules };
       })
+      .get('/trigger-rules/enabled', async ({ user }: any) => {
+        const rules = await db.triggerRule.findMany({
+          where: { organizationId: user.organizationId, isEnabled: true },
+          include: {
+            taskTemplate: { select: { id: true, title: true, defaultPriority: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        return { data: rules };
+      })
       .get('/trigger-rules/:id', async ({ user, params, set }: any) => {
         const rule = await db.triggerRule.findFirst({
           where: { id: params.id, organizationId: user.organizationId },
@@ -837,6 +1649,38 @@ const app = new Elysia()
         }
         await db.triggerRule.delete({ where: { id: params.id } });
         return { message: 'Trigger rule deleted' };
+      })
+      .patch('/trigger-rules/:id/toggle', async ({ user, params, set }: any) => {
+        const existing = await db.triggerRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Trigger rule not found');
+        }
+        const rule = await db.triggerRule.update({
+          where: { id: params.id },
+          data: { isEnabled: !existing.isEnabled },
+        });
+        return rule;
+      })
+      .post('/trigger-rules/:id/clone', async ({ user, params, set }: any) => {
+        const existing = await db.triggerRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Trigger rule not found');
+        }
+        const { id, createdAt, updatedAt, ...data } = existing;
+        const cloned = await db.triggerRule.create({
+          data: {
+            ...data,
+            name: `${data.name} (Copy)`,
+            createdById: user.id,
+          },
+        });
+        return cloned;
       })
       // Task Templates
       .get('/task-templates', async ({ user }: any) => {

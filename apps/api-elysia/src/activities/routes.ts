@@ -4,13 +4,12 @@ import { db } from '../db';
 
 const CreateActivitySchema = t.Object({
   type: t.String(),
-  title: t.String({ minLength: 1 }),
-  description: t.Optional(t.String()),
+  subject: t.String({ minLength: 1 }),
+  description: t.String(),
   contactId: t.Optional(t.String()),
   accountId: t.Optional(t.String()),
   dealId: t.Optional(t.String()),
-  scheduledAt: t.Optional(t.String()),
-  completedAt: t.Optional(t.String()),
+  occurredAt: t.Optional(t.String()),
   duration: t.Optional(t.Number()),
   outcome: t.Optional(t.String()),
 });
@@ -36,7 +35,7 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
           contact: { select: { id: true, name: true } },
           account: { select: { id: true, name: true } },
           deal: { select: { id: true, name: true } },
-          createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+          user: { select: { id: true, name: true, avatarUrl: true } },
         },
         skip: (Number(page) - 1) * Number(limit),
         take: Number(limit),
@@ -51,6 +50,24 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
     };
   })
 
+  .get('/deal/:dealId', async ({ user, params, query }) => {
+    const { limit = 50 } = query;
+    const activities = await db.activity.findMany({
+      where: {
+        organizationId: user.organizationId,
+        dealId: params.dealId,
+      },
+      include: {
+        contact: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true, avatarUrl: true } },
+      },
+      orderBy: { occurredAt: 'desc' },
+      take: Number(limit),
+    });
+
+    return { data: activities };
+  })
+
   .get('/:id', async ({ user, params, set }) => {
     const activity = await db.activity.findFirst({
       where: { id: params.id, organizationId: user.organizationId },
@@ -58,7 +75,7 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
         contact: { select: { id: true, name: true, email: true, phone: true } },
         account: { select: { id: true, name: true } },
         deal: { select: { id: true, name: true, value: true } },
-        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+        user: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
 
@@ -71,18 +88,19 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
   })
 
   .post('/', async ({ user, body }) => {
+    const { occurredAt, ...rest } = body as any;
     const activity = await db.activity.create({
       data: {
-        ...body,
+        ...rest,
         organizationId: user.organizationId,
-        createdBy: user.id,
-        updatedBy: user.id,
+        userId: user.id,
+        occurredAt: occurredAt ? new Date(occurredAt) : new Date(),
       },
       include: {
         contact: { select: { id: true, name: true } },
         account: { select: { id: true, name: true } },
         deal: { select: { id: true, name: true } },
-        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+        user: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
 
@@ -99,14 +117,19 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
       throw new Error('Activity not found');
     }
 
+    const { occurredAt, ...rest } = body as any;
     const activity = await db.activity.update({
       where: { id: params.id },
-      data: { ...body, updatedBy: user.id },
+      data: {
+        ...rest,
+        ...(occurredAt && { occurredAt: new Date(occurredAt) }),
+        editedAt: new Date(),
+      },
       include: {
         contact: { select: { id: true, name: true } },
         account: { select: { id: true, name: true } },
         deal: { select: { id: true, name: true } },
-        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+        user: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
 
