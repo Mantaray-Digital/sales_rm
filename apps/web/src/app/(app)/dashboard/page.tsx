@@ -55,12 +55,12 @@ export default function DashboardPage() {
     );
   }
 
-  // Check for empty state
-  if (data) {
+  // Check for empty state - with null safety
+  if (data && data.pipelineMetrics) {
     const isEmpty =
-      data.pipelineMetrics.dealCount === 0 &&
-      data.tasks.length === 0 &&
-      data.activities.length === 0;
+      (data.pipelineMetrics?.dealCount ?? 0) === 0 &&
+      (data.tasks?.length ?? 0) === 0 &&
+      (data.activities?.length ?? 0) === 0;
 
     if (isEmpty) {
       return (
@@ -139,15 +139,28 @@ export default function DashboardPage() {
       <DashboardClient
         pipelineMetrics={data.pipelineMetrics}
         performanceMetrics={data.performanceMetrics}
-        dealStages={data.dealStages}
-        deals={data.deals}
-        tasks={data.tasks}
-        activities={data.activities}
-        atRiskAlerts={data.atRiskAlerts}
+        dealStages={data.dealStages ?? []}
+        deals={data.deals ?? []}
+        tasks={data.tasks ?? []}
+        activities={data.activities ?? []}
+        atRiskAlerts={data.atRiskAlerts ?? []}
         timePeriod="month"
       />
     );
   }
 
-  return null;
+  // Show loading if data structure is incomplete
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Skeleton variant="text" width="200px" height="2.5rem" />
+        <Skeleton variant="text" width="400px" height="1rem" className="mt-2" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} variant="card" height="120px" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
