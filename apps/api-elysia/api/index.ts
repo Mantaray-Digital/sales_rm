@@ -914,7 +914,7 @@ const app = new Elysia()
         return { data: notifications };
       })
       .get('/dashboard/stats', async ({ user }: any) => {
-        const where: any = { organizationId: user.organizationId };
+        const where: any = { organizationId: user.organizationId, deletedAt: null };
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
@@ -931,8 +931,8 @@ const app = new Elysia()
           db.deal.findMany({
             where: { ...where, status: 'OPEN' },
             include: {
-              contact: { select: { id: true, name: true } },
-              account: { select: { id: true, name: true } },
+              contact: true,
+              account: true,
               owner: { select: { id: true, name: true } },
               stage: { select: { id: true, name: true, probability: true, order: true } },
             },
