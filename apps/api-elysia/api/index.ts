@@ -917,6 +917,7 @@ const app = new Elysia()
         try {
         const where: any = { organizationId: user.organizationId, deletedAt: null };
         const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
         // Fetch data sequentially to avoid connection pool exhaustion
