@@ -14,21 +14,18 @@ function getApiBaseUrl(): string {
     return process.env.NEXT_PUBLIC_API_URL;
   }
 
-  // Vercel preview environment → Railway preview environment
-  if (
-    process.env.VERCEL_ENV === 'preview' &&
-    process.env.VERCEL_GIT_PULL_REQUEST_ID
-  ) {
-    return `https://salesrm-api-pr-${process.env.VERCEL_GIT_PULL_REQUEST_ID}.up.railway.app/api/v1`;
-  }
-
-  // Vercel production
+  // Vercel production - Elysia API
   if (process.env.VERCEL_ENV === 'production') {
-    return 'https://salesrm-api-production.up.railway.app/api/v1';
+    return 'https://api-elysia-black.vercel.app/api/v1';
   }
 
-  // Local development fallback
-  return 'http://localhost:3002/api/v1';
+  // Vercel preview - also use Elysia API
+  if (process.env.VERCEL_ENV === 'preview') {
+    return 'https://api-elysia-black.vercel.app/api/v1';
+  }
+
+  // Local development fallback - Elysia on Bun
+  return 'http://localhost:3001/api/v1';
 }
 
 class ApiClient {
