@@ -12,8 +12,17 @@ if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = db;
 }
 
+// Models that support soft delete (have deletedAt field)
+const SOFT_DELETE_MODELS = ['User', 'Team', 'Contact', 'Activity', 'Task', 'Touchpoint', 'Feedback'];
+
 // Soft delete middleware
 db.$use(async (params, next) => {
+  const hasSoftDelete = SOFT_DELETE_MODELS.includes(params.model || '');
+
+  if (!hasSoftDelete) {
+    return next(params);
+  }
+
   // Soft delete: convert delete to update
   if (params.action === 'delete') {
     params.action = 'update';

@@ -289,6 +289,414 @@ const app = new Elysia()
           openDealsValue: openDealsValue._sum.value || 0,
         };
       })
+      // Playbooks
+      .get('/playbooks', async ({ user }: any) => {
+        const playbooks = await db.playbook.findMany({
+          where: { organizationId: user.organizationId },
+          include: {
+            stageConfigs: {
+              include: {
+                dealStage: { select: { id: true, name: true } },
+                steps: { orderBy: { order: 'asc' } },
+              },
+              orderBy: { order: 'asc' },
+            },
+          },
+          orderBy: { name: 'asc' },
+        });
+        return { data: playbooks };
+      })
+      .get('/playbooks/:id', async ({ user, params, set }: any) => {
+        const playbook = await db.playbook.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: {
+            stageConfigs: {
+              include: {
+                dealStage: { select: { id: true, name: true } },
+                steps: {
+                  include: { taskTemplate: true },
+                  orderBy: { order: 'asc' },
+                },
+              },
+              orderBy: { order: 'asc' },
+            },
+          },
+        });
+        if (!playbook) {
+          set.status = 404;
+          throw new Error('Playbook not found');
+        }
+        return playbook;
+      })
+      .post('/playbooks', async ({ user, body }: any) => {
+        const { name, description, isActive = true } = body;
+        const playbook = await db.playbook.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            description,
+            isActive,
+            createdById: user.id,
+          },
+        });
+        return playbook;
+      })
+      .patch('/playbooks/:id', async ({ user, params, body, set }: any) => {
+        const existing = await db.playbook.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Playbook not found');
+        }
+        const playbook = await db.playbook.update({
+          where: { id: params.id },
+          data: body,
+        });
+        return playbook;
+      })
+      .delete('/playbooks/:id', async ({ user, params, set }: any) => {
+        const existing = await db.playbook.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Playbook not found');
+        }
+        await db.playbook.delete({ where: { id: params.id } });
+        return { message: 'Playbook deleted' };
+      })
+      // Approval Rules
+      .get('/approval-rules', async ({ user }: any) => {
+        const rules = await db.approvalRule.findMany({
+          where: { organizationId: user.organizationId },
+          include: {
+            team: { select: { id: true, name: true } },
+            createdBy: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        return { data: rules };
+      })
+      .get('/approval-rules/:id', async ({ user, params, set }: any) => {
+        const rule = await db.approvalRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: {
+            team: { select: { id: true, name: true } },
+            createdBy: { select: { id: true, name: true } },
+            pendingApprovals: {
+              where: { status: 'PENDING' },
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+            },
+          },
+        });
+        if (!rule) {
+          set.status = 404;
+          throw new Error('Approval rule not found');
+        }
+        return rule;
+      })
+      .post('/approval-rules', async ({ user, body }: any) => {
+        const { name, entityType, actionType, conditions, teamId, isEnabled = true } = body;
+        const rule = await db.approvalRule.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            entityType,
+            actionType,
+            conditions,
+            teamId,
+            isEnabled,
+            createdById: user.id,
+          },
+        });
+        return rule;
+      })
+      .patch('/approval-rules/:id', async ({ user, params, body, set }: any) => {
+        const existing = await db.approvalRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Approval rule not found');
+        }
+        const rule = await db.approvalRule.update({
+          where: { id: params.id },
+          data: body,
+        });
+        return rule;
+      })
+      .delete('/approval-rules/:id', async ({ user, params, set }: any) => {
+        const existing = await db.approvalRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Approval rule not found');
+        }
+        await db.approvalRule.delete({ where: { id: params.id } });
+        return { message: 'Approval rule deleted' };
+      })
+      // Pending Approvals
+      .get('/pending-approvals', async ({ user }: any) => {
+        const approvals = await db.pendingApproval.findMany({
+          where: {
+            approvalRule: { organizationId: user.organizationId },
+            OR: [
+              { requestedById: user.id },
+              { approvalRule: { createdById: user.id } },
+              { approvalRule: { team: { managerId: user.id } } },
+            ],
+          },
+          include: {
+            approvalRule: { select: { id: true, name: true } },
+            requestedBy: { select: { id: true, name: true } },
+            reviewedBy: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        return { data: approvals };
+      })
+      .post('/pending-approvals/:id/approve', async ({ user, params, body, set }: any) => {
+        const approval = await db.pendingApproval.findFirst({
+          where: { id: params.id, status: 'PENDING' },
+          include: { approvalRule: true },
+        });
+        if (!approval || approval.approvalRule.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Approval not found');
+        }
+        const updated = await db.pendingApproval.update({
+          where: { id: params.id },
+          data: {
+            status: 'APPROVED',
+            reviewedById: user.id,
+            reviewedAt: new Date(),
+            comment: body?.comment,
+          },
+        });
+        return updated;
+      })
+      .post('/pending-approvals/:id/reject', async ({ user, params, body, set }: any) => {
+        const approval = await db.pendingApproval.findFirst({
+          where: { id: params.id, status: 'PENDING' },
+          include: { approvalRule: true },
+        });
+        if (!approval || approval.approvalRule.organizationId !== user.organizationId) {
+          set.status = 404;
+          throw new Error('Approval not found');
+        }
+        const updated = await db.pendingApproval.update({
+          where: { id: params.id },
+          data: {
+            status: 'REJECTED',
+            reviewedById: user.id,
+            reviewedAt: new Date(),
+            comment: body?.comment,
+          },
+        });
+        return updated;
+      })
+      // Escalation Policies
+      .get('/escalation-policies', async ({ user }: any) => {
+        const policies = await db.escalationPolicy.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
+        });
+        return { data: policies };
+      })
+      .get('/escalation-policies/:id', async ({ user, params, set }: any) => {
+        const policy = await db.escalationPolicy.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!policy) {
+          set.status = 404;
+          throw new Error('Escalation policy not found');
+        }
+        return policy;
+      })
+      .post('/escalation-policies', async ({ user, body }: any) => {
+        const { name, thresholds, isDefault = false } = body;
+        if (isDefault) {
+          await db.escalationPolicy.updateMany({
+            where: { organizationId: user.organizationId, isDefault: true },
+            data: { isDefault: false },
+          });
+        }
+        const policy = await db.escalationPolicy.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            thresholds,
+            isDefault,
+          },
+        });
+        return policy;
+      })
+      .patch('/escalation-policies/:id', async ({ user, params, body, set }: any) => {
+        const existing = await db.escalationPolicy.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Escalation policy not found');
+        }
+        if (body.isDefault) {
+          await db.escalationPolicy.updateMany({
+            where: { organizationId: user.organizationId, isDefault: true },
+            data: { isDefault: false },
+          });
+        }
+        const policy = await db.escalationPolicy.update({
+          where: { id: params.id },
+          data: body,
+        });
+        return policy;
+      })
+      .delete('/escalation-policies/:id', async ({ user, params, set }: any) => {
+        const existing = await db.escalationPolicy.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Escalation policy not found');
+        }
+        if (existing.isDefault) {
+          set.status = 400;
+          throw new Error('Cannot delete default escalation policy');
+        }
+        await db.escalationPolicy.delete({ where: { id: params.id } });
+        return { message: 'Escalation policy deleted' };
+      })
+      // Trigger Rules
+      .get('/trigger-rules', async ({ user }: any) => {
+        const rules = await db.triggerRule.findMany({
+          where: { organizationId: user.organizationId },
+          include: {
+            taskTemplate: { select: { id: true, name: true, taskType: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        return { data: rules };
+      })
+      .get('/trigger-rules/:id', async ({ user, params, set }: any) => {
+        const rule = await db.triggerRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: {
+            taskTemplate: true,
+          },
+        });
+        if (!rule) {
+          set.status = 404;
+          throw new Error('Trigger rule not found');
+        }
+        return rule;
+      })
+      .post('/trigger-rules', async ({ user, body }: any) => {
+        const { name, triggerType, conditions, taskTemplateId, priorityOverride, dueOffsetMinutes = 60, isEnabled = true } = body;
+        const rule = await db.triggerRule.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            triggerType,
+            conditions,
+            taskTemplateId,
+            priorityOverride,
+            dueOffsetMinutes,
+            isEnabled,
+            createdById: user.id,
+          },
+        });
+        return rule;
+      })
+      .patch('/trigger-rules/:id', async ({ user, params, body, set }: any) => {
+        const existing = await db.triggerRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Trigger rule not found');
+        }
+        const rule = await db.triggerRule.update({
+          where: { id: params.id },
+          data: body,
+        });
+        return rule;
+      })
+      .delete('/trigger-rules/:id', async ({ user, params, set }: any) => {
+        const existing = await db.triggerRule.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+        if (!existing) {
+          set.status = 404;
+          throw new Error('Trigger rule not found');
+        }
+        await db.triggerRule.delete({ where: { id: params.id } });
+        return { message: 'Trigger rule deleted' };
+      })
+      // Task Templates
+      .get('/task-templates', async ({ user }: any) => {
+        const templates = await db.taskTemplate.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { name: 'asc' },
+        });
+        return { data: templates };
+      })
+      .post('/task-templates', async ({ user, body }: any) => {
+        const { name, taskType, description, priority, defaultDueOffsetMinutes } = body;
+        const template = await db.taskTemplate.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            taskType,
+            description,
+            priority,
+            defaultDueOffsetMinutes,
+          },
+        });
+        return template;
+      })
+      // Lead Sources
+      .get('/lead-sources', async ({ user }: any) => {
+        const sources = await db.leadSource.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { name: 'asc' },
+        });
+        return { data: sources };
+      })
+      .post('/lead-sources', async ({ user, body }: any) => {
+        const { name, description } = body;
+        const source = await db.leadSource.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            description,
+          },
+        });
+        return source;
+      })
+      // Deal Stages
+      .get('/deal-stages', async ({ user }: any) => {
+        const stages = await db.dealStage.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { order: 'asc' },
+        });
+        return { data: stages };
+      })
+      .post('/deal-stages', async ({ user, body }: any) => {
+        const { name, color, probability, order } = body;
+        const stage = await db.dealStage.create({
+          data: {
+            organizationId: user.organizationId,
+            name,
+            color,
+            probability,
+            order,
+          },
+        });
+        return stage;
+      })
   );
 
 export default app;
