@@ -1734,14 +1734,25 @@ const app = new Elysia()
         return { data: stages };
       })
       .post('/deal-stages', async ({ user, body }: any) => {
-        const { name, color, probability, order } = body;
+        const { name, color = '#3b82f6', probability = 50, order } = body;
+
+        // Auto-calculate order if not provided
+        let stageOrder = order;
+        if (stageOrder === undefined) {
+          const lastStage = await db.dealStage.findFirst({
+            where: { organizationId: user.organizationId },
+            orderBy: { order: 'desc' },
+          });
+          stageOrder = (lastStage?.order ?? 0) + 1;
+        }
+
         const stage = await db.dealStage.create({
           data: {
             organizationId: user.organizationId,
             name,
             color,
             probability,
-            order,
+            order: stageOrder,
           },
         });
         return stage;
