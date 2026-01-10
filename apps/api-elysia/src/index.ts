@@ -3,7 +3,7 @@ import { cors } from '@elysiajs/cors';
 import { swagger } from '@elysiajs/swagger';
 
 import { healthRoutes } from './health/routes';
-import { authRoutes } from './auth/routes';
+import { authRoutes, authMeRoutes } from './auth/routes';
 import { contactRoutes } from './contacts/routes';
 import { dealRoutes } from './deals/routes';
 import { accountRoutes } from './accounts/routes';
@@ -31,29 +31,31 @@ const app = new Elysia()
     },
   }))
   .onError(({ code, error, set }) => {
-    console.error(`[${code}]`, error.message);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[${code}]`, message);
 
     if (code === 'VALIDATION') {
       set.status = 400;
-      return { error: 'Validation error', message: error.message };
+      return { error: 'Validation error', message };
     }
 
-    if (error.message === 'Unauthorized' || error.message === 'Invalid token') {
+    if (message === 'Unauthorized' || message === 'Invalid token') {
       set.status = 401;
-      return { error: 'Unauthorized', message: error.message };
+      return { error: 'Unauthorized', message };
     }
 
-    if (error.message.includes('not found')) {
+    if (message.includes('not found')) {
       set.status = 404;
-      return { error: 'Not found', message: error.message };
+      return { error: 'Not found', message };
     }
 
-    return { error: 'Internal server error', message: error.message };
+    return { error: 'Internal server error', message };
   })
   .group('/api/v1', (app) =>
     app
       .use(healthRoutes)
       .use(authRoutes)
+      .use(authMeRoutes)
       .use(contactRoutes)
       .use(dealRoutes)
       .use(accountRoutes)

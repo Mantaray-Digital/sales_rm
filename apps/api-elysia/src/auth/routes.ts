@@ -4,14 +4,14 @@ import { jwtPlugin, authPlugin } from './plugin';
 import { DEFAULT_ROLES, type Scope } from '../types/permissions';
 
 const RegisterSchema = t.Object({
-  email: t.String({ format: 'email' }),
-  password: t.String({ minLength: 8 }),
-  name: t.String({ minLength: 1 }),
+  email: t.String(),
+  password: t.String(),
+  name: t.String(),
   organizationName: t.Optional(t.String()),
 });
 
 const LoginSchema = t.Object({
-  email: t.String({ format: 'email' }),
+  email: t.String(),
   password: t.String(),
 });
 
@@ -253,10 +253,13 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       set.status = 401;
       throw new Error('Invalid refresh token');
     }
-  }, { body: RefreshSchema })
+  }, { body: RefreshSchema });
 
+// Authenticated routes
+export const authMeRoutes = new Elysia({ prefix: '/auth' })
   .use(authPlugin)
-  .get('/me', ({ user }) => {
+  .get('/me', (ctx: any) => {
+    const { user } = ctx;
     return {
       id: user.id,
       email: user.email,

@@ -1,8 +1,14 @@
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
 import { db } from '../db';
 
 export const healthRoutes = new Elysia({ prefix: '/health' })
   .get('/live', () => ({ status: 'ok' }))
+
+  // Debug endpoint to test body parsing
+  .post('/echo', ({ body }) => {
+    console.log('Received body:', body);
+    return { received: body };
+  }, { body: t.Any() })
 
   .get('/ready', async ({ set }) => {
     try {
