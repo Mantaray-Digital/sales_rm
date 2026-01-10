@@ -442,17 +442,16 @@ const app = new Elysia()
       .get('/pending-approvals', async ({ user }: any) => {
         const approvals = await db.pendingApproval.findMany({
           where: {
-            approvalRule: { organizationId: user.organizationId },
+            organizationId: user.organizationId,
             OR: [
-              { requestedById: user.id },
+              { requesterId: user.id },
               { approvalRule: { createdById: user.id } },
               { approvalRule: { team: { managerId: user.id } } },
             ],
           },
           include: {
             approvalRule: { select: { id: true, name: true } },
-            requestedBy: { select: { id: true, name: true } },
-            reviewedBy: { select: { id: true, name: true } },
+            requester: { select: { id: true, name: true } },
           },
           orderBy: { createdAt: 'desc' },
         });
@@ -460,10 +459,9 @@ const app = new Elysia()
       })
       .post('/pending-approvals/:id/approve', async ({ user, params, body, set }: any) => {
         const approval = await db.pendingApproval.findFirst({
-          where: { id: params.id, status: 'PENDING' },
-          include: { approvalRule: true },
+          where: { id: params.id, status: 'PENDING', organizationId: user.organizationId },
         });
-        if (!approval || approval.approvalRule.organizationId !== user.organizationId) {
+        if (!approval) {
           set.status = 404;
           throw new Error('Approval not found');
         }
@@ -471,19 +469,18 @@ const app = new Elysia()
           where: { id: params.id },
           data: {
             status: 'APPROVED',
-            reviewedById: user.id,
+            approverId: user.id,
             reviewedAt: new Date(),
-            comment: body?.comment,
+            reviewNote: body?.note,
           },
         });
         return updated;
       })
       .post('/pending-approvals/:id/reject', async ({ user, params, body, set }: any) => {
         const approval = await db.pendingApproval.findFirst({
-          where: { id: params.id, status: 'PENDING' },
-          include: { approvalRule: true },
+          where: { id: params.id, status: 'PENDING', organizationId: user.organizationId },
         });
-        if (!approval || approval.approvalRule.organizationId !== user.organizationId) {
+        if (!approval) {
           set.status = 404;
           throw new Error('Approval not found');
         }
@@ -491,9 +488,9 @@ const app = new Elysia()
           where: { id: params.id },
           data: {
             status: 'REJECTED',
-            reviewedById: user.id,
+            approverId: user.id,
             reviewedAt: new Date(),
-            comment: body?.comment,
+            reviewNote: body?.note,
           },
         });
         return updated;
@@ -574,7 +571,7 @@ const app = new Elysia()
         const rules = await db.triggerRule.findMany({
           where: { organizationId: user.organizationId },
           include: {
-            taskTemplate: { select: { id: true, name: true, taskType: true } },
+            taskTemplate: { select: { id: true, title: true, defaultPriority: true } },
           },
           orderBy: { createdAt: 'desc' },
         });
@@ -639,20 +636,20 @@ const app = new Elysia()
       .get('/task-templates', async ({ user }: any) => {
         const templates = await db.taskTemplate.findMany({
           where: { organizationId: user.organizationId },
-          orderBy: { name: 'asc' },
+          orderBy: { title: 'asc' },
         });
         return { data: templates };
       })
       .post('/task-templates', async ({ user, body }: any) => {
-        const { name, taskType, description, priority, defaultDueOffsetMinutes } = body;
+        const { title, description, defaultPriority, defaultDuration } = body;
         const template = await db.taskTemplate.create({
           data: {
             organizationId: user.organizationId,
-            name,
-            taskType,
+            title,
             description,
-            priority,
-            defaultDueOffsetMinutes,
+            defaultPriority,
+            defaultDuration,
+            createdById: user.id,
           },
         });
         return template;
@@ -666,12 +663,12 @@ const app = new Elysia()
         return { data: sources };
       })
       .post('/lead-sources', async ({ user, body }: any) => {
-        const { name, description } = body;
+        const { name, type = 'other' } = body;
         const source = await db.leadSource.create({
           data: {
             organizationId: user.organizationId,
             name,
-            description,
+            type,
           },
         });
         return source;
