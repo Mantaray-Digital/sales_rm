@@ -1,9 +1,6 @@
 [build]
-builder = "NIXPACKS"
+builder = "RAILPACK"
 watchPatterns = ["apps/api/**", "package.json", "package-lock.json"]
-
-[build.env]
-NIXPACKS_NODE_VERSION = "20"
 
 [deploy]
 startCommand = "npm run start:prod"
