@@ -2,6 +2,9 @@
 builder = "NIXPACKS"
 watchPatterns = ["apps/api/**", "package.json", "package-lock.json"]
 
+[build.env]
+NIXPACKS_NODE_VERSION = "20"
+
 [deploy]
 startCommand = "npm run start:prod"
 healthcheckPath = "/api/v1/health/live"
