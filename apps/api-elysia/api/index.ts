@@ -86,7 +86,7 @@ const app = new Elysia()
         return invitation;
       })
       .post('/invitations/:token/accept', async ({ params, body, set }) => {
-        const { password } = body as { password: string };
+        const { password, name } = body as { password: string; name: string };
 
         const invitation = await db.invitation.findFirst({
           where: {
@@ -112,24 +112,25 @@ const app = new Elysia()
         }
 
         // Hash password
-        const bcrypt = await import('bcryptjs');
-        const passwordHash = await bcrypt.hash(password, 10);
+        const hasher = await import('bcryptjs');
+        const passwordHash = await hasher.default.hash(password, 10);
 
         // Create user and mark invitation as accepted
         const [user] = await db.$transaction([
           db.user.create({
             data: {
               email: invitation.email,
-              name: invitation.name,
+              name: name || invitation.email.split('@')[0],
               passwordHash,
               organizationId: invitation.organizationId,
-              customRoleId: invitation.roleId,
-              role: 'REP',
+              customRoleId: invitation.customRoleId,
+              teamId: invitation.teamId,
+              role: invitation.role,
             },
           }),
           db.invitation.update({
             where: { id: invitation.id },
-            data: { acceptedAt: new Date() },
+            data: { acceptedAt: new Date(), status: 'ACCEPTED' },
           }),
         ]);
 
@@ -440,7 +441,7 @@ const app = new Elysia()
                 account: { select: { id: true, name: true } },
                 owner: { select: { id: true, name: true, avatarUrl: true } },
               },
-              orderBy: { position: 'asc' },
+              orderBy: { updatedAt: 'desc' },
             },
           },
         });
@@ -448,14 +449,14 @@ const app = new Elysia()
         return stages;
       })
       .get('/deals/won-reasons', async ({ user }: any) => {
-        return db.dealReason.findMany({
-          where: { organizationId: user.organizationId, type: 'WON' },
+        return db.wonReason.findMany({
+          where: { organizationId: user.organizationId },
           orderBy: { name: 'asc' },
         });
       })
       .get('/deals/lost-reasons', async ({ user }: any) => {
-        return db.dealReason.findMany({
-          where: { organizationId: user.organizationId, type: 'LOST' },
+        return db.lostReason.findMany({
+          where: { organizationId: user.organizationId },
           orderBy: { name: 'asc' },
         });
       })
@@ -472,7 +473,8 @@ const app = new Elysia()
             contact: { select: { id: true, name: true, email: true, phone: true } },
             account: { select: { id: true, name: true } },
             owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
-            reason: true,
+            lostReason: true,
+            wonReason: true,
             activities: { orderBy: { createdAt: 'desc' }, take: 10 },
             tasks: { where: { status: { not: 'COMPLETED' } }, orderBy: { dueDate: 'asc' }, take: 5 },
           },
@@ -544,7 +546,7 @@ const app = new Elysia()
 
         const deal = await db.deal.update({
           where: { id: params.id },
-          data: { stageId: body.stageId, position: body.position, updatedBy: user.id },
+          data: { stageId: body.stageId, updatedBy: user.id },
           include: {
             stage: { select: { id: true, name: true, color: true } },
           },
@@ -568,13 +570,14 @@ const app = new Elysia()
           where: { id: params.id },
           data: {
             status: body.status,
-            reasonId: body.reasonId,
-            closedAt: new Date(),
+            ...(body.status === 'WON' ? { wonReasonId: body.reasonId } : { lostReasonId: body.reasonId }),
+            actualCloseDate: new Date(),
             updatedBy: user.id,
           },
           include: {
             stage: { select: { id: true, name: true, color: true } },
-            reason: true,
+            lostReason: true,
+            wonReason: true,
           },
         });
 
@@ -598,8 +601,9 @@ const app = new Elysia()
           data: {
             status: 'OPEN',
             stageId,
-            reasonId: null,
-            closedAt: null,
+            lostReasonId: null,
+            wonReasonId: null,
+            actualCloseDate: null,
             updatedBy: user.id,
           },
           include: {
@@ -927,7 +931,8 @@ const app = new Elysia()
           db.deal.findMany({
             where: { ...where, status: 'OPEN' },
             include: {
-              contact: { select: { id: true, name: true, company: true } },
+              contact: { select: { id: true, name: true } },
+              account: { select: { id: true, name: true } },
               owner: { select: { id: true, name: true } },
               stage: { select: { id: true, name: true, probability: true, order: true } },
             },
@@ -1018,7 +1023,7 @@ const app = new Elysia()
           : 0;
 
         // Format deals for frontend
-        const formattedDeals = deals.map(d => ({
+        const formattedDeals = deals.map((d: any) => ({
           id: d.id,
           title: d.name,
           value: Number(d.value) || 0,
@@ -1028,7 +1033,7 @@ const app = new Elysia()
           priority: d.priority?.toLowerCase() || 'medium',
           closeDate: d.expectedCloseDate?.toISOString() || '',
           contact: d.contact?.name || '',
-          account: d.contact?.company || '',
+          account: d.account?.name || '',
           owner: d.owner?.name || '',
           lastActivity: d.lastActivityAt?.toISOString() || d.updatedAt?.toISOString() || '',
           daysInStage: d.updatedAt
@@ -1054,11 +1059,11 @@ const app = new Elysia()
         }));
 
         // Format activities for frontend
-        const formattedActivities = activities.map(a => ({
+        const formattedActivities = activities.map((a: any) => ({
           id: a.id,
           type: a.type?.toLowerCase() || 'note',
           title: a.subject || a.type || 'Activity',
-          description: a.notes || '',
+          description: a.description || '',
           timestamp: a.createdAt?.toISOString() || '',
           duration: a.duration || undefined,
           outcome: a.outcome?.toLowerCase() || undefined,
@@ -1218,14 +1223,12 @@ const app = new Elysia()
           set.status = 404;
           throw new Error('Playbook not found');
         }
-        const { dealStageId, order, isRequired = true, daysExpected } = body;
+        const { dealStageId, order } = body;
         const stageConfig = await db.playbookStageConfig.create({
           data: {
             playbookId: params.id,
             dealStageId,
             order,
-            isRequired,
-            daysExpected,
           },
           include: {
             dealStage: { select: { id: true, name: true } },
@@ -1273,15 +1276,14 @@ const app = new Elysia()
           set.status = 404;
           throw new Error('Stage config not found');
         }
-        const { name, description, order, isRequired = true, taskTemplateId } = body;
+        const { taskTemplateId, order, dueOffsetMinutes = 60, relativeTo = 'STAGE_ENTRY' } = body;
         const step = await db.playbookStep.create({
           data: {
             stageConfigId: params.stageId,
-            name,
-            description,
-            order,
-            isRequired,
             taskTemplateId,
+            order,
+            dueOffsetMinutes,
+            relativeTo,
           },
           include: {
             taskTemplate: { select: { id: true, title: true } },
@@ -1443,7 +1445,7 @@ const app = new Elysia()
         const approval = await db.pendingApproval.findFirst({
           where: { id: params.id, organizationId: user.organizationId },
           include: {
-            approvalRule: { select: { id: true, name: true, triggerType: true, threshold: true } },
+            approvalRule: { select: { id: true, name: true, entityType: true, actionType: true } },
             requester: { select: { id: true, name: true, email: true } },
             approver: { select: { id: true, name: true, email: true } },
           },
