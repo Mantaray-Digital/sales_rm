@@ -18,11 +18,30 @@ const ReorderStagesSchema = t.Object({
   })),
 });
 
+// Type for the authenticated user from authPlugin
+interface AuthUser {
+  id: string;
+  organizationId: string;
+  role: string;
+}
+
+interface CreateStageBody {
+  name: string;
+  probability?: number;
+  color?: string;
+  order?: number;
+}
+
+interface ReorderStagesBody {
+  stages: { id: string; order: number }[];
+}
+
 export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
   .use(authPlugin)
 
   // List all deal stages for the organization
-  .get('/', async ({ user }) => {
+  .get('/', async (ctx) => {
+    const user = ctx.user as AuthUser;
     const stages = await db.dealStage.findMany({
       where: { organizationId: user.organizationId },
       orderBy: { order: 'asc' },
@@ -35,7 +54,9 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
   })
 
   // Get a single stage
-  .get('/:id', async ({ user, params, set }) => {
+  .get('/:id', async (ctx) => {
+    const user = ctx.user as AuthUser;
+    const { params, set } = ctx;
     const stage = await db.dealStage.findFirst({
       where: { id: params.id, organizationId: user.organizationId },
       include: {
@@ -52,7 +73,10 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
   })
 
   // Create a new stage
-  .post('/', async ({ user, body }) => {
+  .post('/', async (ctx) => {
+    const user = ctx.user as AuthUser;
+    const body = ctx.body as CreateStageBody;
+
     // Get the highest order number
     const lastStage = await db.dealStage.findFirst({
       where: { organizationId: user.organizationId },
@@ -75,7 +99,10 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
   }, { body: CreateStageSchema })
 
   // Update a stage
-  .patch('/:id', async ({ user, params, body, set }) => {
+  .patch('/:id', async (ctx) => {
+    const user = ctx.user as AuthUser;
+    const { params, body, set } = ctx;
+
     const existing = await db.dealStage.findFirst({
       where: { id: params.id, organizationId: user.organizationId },
     });
@@ -87,14 +114,17 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
 
     const stage = await db.dealStage.update({
       where: { id: params.id },
-      data: body,
+      data: body as Partial<CreateStageBody>,
     });
 
     return stage;
   }, { body: UpdateStageSchema })
 
   // Delete a stage
-  .delete('/:id', async ({ user, params, set }) => {
+  .delete('/:id', async (ctx) => {
+    const user = ctx.user as AuthUser;
+    const { params, set } = ctx;
+
     const existing = await db.dealStage.findFirst({
       where: { id: params.id, organizationId: user.organizationId },
       include: { _count: { select: { deals: true } } },
@@ -117,7 +147,10 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
   })
 
   // Reorder stages
-  .post('/reorder', async ({ user, body }) => {
+  .post('/reorder', async (ctx) => {
+    const user = ctx.user as AuthUser;
+    const body = ctx.body as ReorderStagesBody;
+
     // Update all stages with their new order
     await Promise.all(
       body.stages.map((stage) =>

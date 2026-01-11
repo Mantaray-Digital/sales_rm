@@ -28,7 +28,7 @@ export function usePipelineData() {
   const { data: pipelineData, error: pipelineError, isLoading: pipelineLoading } =
     useSWR<any[]>(CACHE_KEYS.pipeline);
 
-  const { data: stagesData, isLoading: stagesLoading } =
+  const { data: stagesData, error: stagesError, isLoading: stagesLoading } =
     useSWR<any[]>(CACHE_KEYS.stages);
 
   const { data: tagsData, isLoading: tagsLoading } =
@@ -48,6 +48,11 @@ export function usePipelineData() {
 
   const { data: closedDealsData, isLoading: closedDealsLoading } =
     useSWR<{ data: any[] }>(CACHE_KEYS.closedDeals);
+
+  // Debug logging for stages
+  if (process.env.NODE_ENV === 'development' || typeof window !== 'undefined') {
+    console.log('[usePipeline] stagesData:', stagesData, 'stagesError:', stagesError, 'stagesLoading:', stagesLoading);
+  }
 
   // Transform data
   const stages = Array.isArray(stagesData) ? stagesData : [];
@@ -142,6 +147,14 @@ export function usePipelineData() {
     contactsLoading || accountsLoading || wonReasonsLoading ||
     lostReasonsLoading || closedDealsLoading;
 
+  // Combine all errors - prioritize showing the first one found
+  const error = pipelineError || stagesError || null;
+
+  // Log stage error if present (helpful for debugging)
+  if (stagesError) {
+    console.error('[usePipeline] Stages fetch error:', stagesError);
+  }
+
   return {
     dealStages,
     deals: allDeals,
@@ -174,7 +187,8 @@ export function usePipelineData() {
     })),
     pipelineMetrics,
     isLoading,
-    error: pipelineError,
+    error,
+    stagesError, // Also expose stages error specifically for debugging
   };
 }
 
