@@ -1,12 +1,52 @@
 'use client';
 
-import { SWRConfig } from 'swr';
-import { SessionProvider } from 'next-auth/react';
-import { ReactNode } from 'react';
+import { SWRConfig, useSWRConfig } from 'swr';
+import { SessionProvider, useSession } from 'next-auth/react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { swrFetcher, AuthError } from '@/lib/api';
 
 interface SWRProviderProps {
   children: ReactNode;
+}
+
+// Component that clears SWR cache when user changes
+function CacheClearer({ children }: { children: ReactNode }) {
+  const { data: session, status } = useSession();
+  const { cache, mutate } = useSWRConfig();
+  const previousUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    const currentUserId = session?.user?.id ?? null;
+    const previousUserId = previousUserIdRef.current;
+
+    // On first load, just set the ref
+    if (previousUserId === undefined) {
+      previousUserIdRef.current = currentUserId;
+      return;
+    }
+
+    // If user changed (including sign out), clear all cached data
+    if (previousUserId !== currentUserId) {
+      console.log('User changed, clearing SWR cache');
+
+      // Clear all cache entries
+      if (cache instanceof Map) {
+        cache.clear();
+      }
+
+      // Trigger revalidation of all keys
+      mutate(() => true, undefined, { revalidate: false });
+
+      previousUserIdRef.current = currentUserId;
+    }
+  }, [session?.user?.id, cache, mutate]);
+
+  // Don't render children until we know auth status to prevent flash of stale data
+  if (status === 'loading') {
+    return null;
+  }
+
+  return <>{children}</>;
 }
 
 export function SWRProvider({ children }: SWRProviderProps) {
@@ -25,7 +65,7 @@ export function SWRProvider({ children }: SWRProviderProps) {
           loadingTimeout: 10000,
           errorRetryCount: 1, // Only retry once on error
           errorRetryInterval: 30000, // Wait 30 seconds before retry
-          keepPreviousData: true, // Show stale data while revalidating
+          keepPreviousData: false, // Don't keep previous data - prevents stale data across sessions
           shouldRetryOnError: (error) => {
             // Don't retry on auth errors
             if (error instanceof AuthError) return false;
@@ -36,7 +76,7 @@ export function SWRProvider({ children }: SWRProviderProps) {
           },
         }}
       >
-        {children}
+        <CacheClearer>{children}</CacheClearer>
       </SWRConfig>
     </SessionProvider>
   );
