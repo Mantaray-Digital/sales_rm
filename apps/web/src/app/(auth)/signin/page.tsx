@@ -1,13 +1,15 @@
 import { redirect } from 'next/navigation';
 import { signIn } from '@/auth';
+import { AuthError } from 'next-auth';
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const callbackUrl = params.callbackUrl || '/dashboard';
+  const error = params.error;
 
   async function handleSignIn(formData: FormData) {
     'use server';
@@ -19,13 +21,15 @@ export default async function SignInPage({
       await signIn('credentials', {
         email,
         password,
-        redirect: false,
+        redirectTo: redirectUrl,
       });
-
-      redirect(redirectUrl);
     } catch (error) {
-      console.error('Sign in error:', error);
-      redirect(redirectUrl);
+      if (error instanceof AuthError) {
+        // Redirect back to signin with error
+        redirect(`/signin?error=CredentialsSignin&callbackUrl=${encodeURIComponent(redirectUrl)}`);
+      }
+      // Re-throw if it's a redirect (which is expected on success)
+      throw error;
     }
   }
 
@@ -35,6 +39,15 @@ export default async function SignInPage({
         <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-6">
           Sign In
         </h1>
+        {error && (
+          <div className="p-3 mb-4 bg-red-100 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg">
+            <p className="text-sm text-red-600 dark:text-red-400">
+              {error === 'CredentialsSignin'
+                ? 'Invalid email or password. Please try again.'
+                : 'An error occurred. Please try again.'}
+            </p>
+          </div>
+        )}
         <form action={handleSignIn} className="space-y-4">
           <input type="hidden" name="callbackUrl" value={callbackUrl} />
           <div>

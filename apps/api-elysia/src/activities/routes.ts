@@ -50,6 +50,26 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
     };
   })
 
+  // Team activity feed - recent activities from all team members
+  .get('/team', async ({ user, query }) => {
+    const { limit = 20 } = query;
+
+    // Get recent activities from the organization
+    const activities = await db.activity.findMany({
+      where: { organizationId: user.organizationId },
+      include: {
+        contact: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true } },
+        deal: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true, avatarUrl: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: Number(limit),
+    });
+
+    return activities;
+  })
+
   .get('/deal/:dealId', async ({ user, params, query }) => {
     const { limit = 50 } = query;
     const activities = await db.activity.findMany({

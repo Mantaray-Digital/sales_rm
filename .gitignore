@@ -74,3 +74,4 @@ logs/
 
 # Spec tools
 .specify/
+test-results/

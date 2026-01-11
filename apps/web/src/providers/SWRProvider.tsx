@@ -1,74 +1,39 @@
 'use client';
 
 import { SWRConfig } from 'swr';
+import { SessionProvider } from 'next-auth/react';
 import { ReactNode } from 'react';
-import { getSession } from 'next-auth/react';
+import { swrFetcher } from '@/lib/api';
 
 interface SWRProviderProps {
   children: ReactNode;
 }
 
-function getApiBaseUrl(): string {
-  if (process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
-  return 'http://localhost:3001/api/v1';
-}
-
 export function SWRProvider({ children }: SWRProviderProps) {
-  const baseUrl = getApiBaseUrl();
-
   return (
-    <SWRConfig
-      value={{
-        fetcher: async (url: string) => {
-          const session = await getSession();
-
-          const headers: HeadersInit = {
-            'Content-Type': 'application/json',
-          };
-
-          if (session?.accessToken) {
-            headers.Authorization = `Bearer ${session.accessToken}`;
-          }
-
-          const res = await fetch(`${baseUrl}${url}`, {
-            method: 'GET',
-            headers,
-          });
-
-          if (!res.ok) {
-            const error = new Error('API request failed');
-            throw error;
-          }
-
-          return res.json();
-        },
-        // Global SWR configuration
-        revalidateOnFocus: true,
-        revalidateOnReconnect: true,
-        revalidateOnMount: true,
-        refreshInterval: 0, // Don't auto-refresh by default
-        dedupingInterval: 2000, // Dedupe requests within 2 seconds
-        focusThrottleInterval: 5000, // Throttle focus revalidation to 5 seconds
-        loadingTimeout: 10000, // Timeout after 10 seconds
-        errorRetryCount: 3, // Retry failed requests 3 times
-        errorRetryInterval: 5000, // Retry every 5 seconds
-        // Use optimistic updates by default
-        keepPreviousData: true,
-        // Cache strategy
-        shouldRetryOnError: true,
-        // Error handling
-        onError: (error) => {
-          console.error('SWR Error:', error);
-        },
-        // Loading states
-        onLoadingSlow: (key, config) => {
-          console.warn('SWR Loading Slow:', key, config);
-        },
-      }}
-    >
-      {children}
-    </SWRConfig>
+    <SessionProvider>
+      <SWRConfig
+        value={{
+          fetcher: swrFetcher,
+          // Global SWR configuration
+          revalidateOnFocus: false, // Don't refetch on window focus
+          revalidateOnReconnect: true,
+          revalidateOnMount: true,
+          refreshInterval: 0, // Don't auto-refresh
+          dedupingInterval: 2000, // Dedupe requests within 2 seconds
+          focusThrottleInterval: 5000,
+          loadingTimeout: 10000,
+          errorRetryCount: 3,
+          errorRetryInterval: 5000,
+          keepPreviousData: true, // Show stale data while revalidating
+          shouldRetryOnError: true,
+          onError: (error) => {
+            console.error('SWR Error:', error);
+          },
+        }}
+      >
+        {children}
+      </SWRConfig>
+    </SessionProvider>
   );
 }

@@ -1,160 +1,38 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { PipelineClient } from './PipelineClient';
-import { api } from '@/lib/api-client';
-import { auth } from '@/auth';
+import { usePipelineData } from '@/hooks/usePipeline';
+import { PipelineSkeleton } from '@/components/sections/pipeline-deals/PipelineSkeleton';
 
-interface PageProps {
-  searchParams: Promise<{ deal?: string }>;
-}
+export default function PipelinePage() {
+  const searchParams = useSearchParams();
+  const { data: session } = useSession();
+  const initialDealId = searchParams.get('deal') || null;
 
-export default async function PipelinePage({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const initialDealId = params.deal || null;
-  try {
-    // Get user session for role check
-    const session = await auth();
-    const userRole = session?.user?.role || 'REP';
-    const isAdmin = userRole === 'ADMIN';
+  const userRole = session?.user?.role || 'REP';
+  const isAdmin = userRole === 'ADMIN';
 
-    // Fetch deals grouped by stage (pipeline view)
-    const [pipelineData, stagesResponse, tagsResponse, contactsResponse, accountsResponse, wonReasonsResponse, lostReasonsResponse, closedDealsResponse] =
-      await Promise.all([
-        api.get<any[]>('/deals/pipeline').catch(() => []),
-        api.get<any[]>('/deal-stages').catch(() => []),
-        api.get<any[]>('/tags').catch(() => []),
-        api.get<{ data: any[] }>('/contacts', { limit: 100 }).catch(() => ({ data: [] })),
-        api.get<{ data: any[] }>('/accounts', { limit: 100 }).catch(() => ({ data: [] })),
-        api.get<any[]>('/reasons/won').catch(() => []),
-        api.get<any[]>('/reasons/lost').catch(() => []),
-        api.get<{ data: any[] }>('/deals', { status: 'WON,LOST', limit: 100 }).catch(() => ({ data: [] })),
-      ]);
+  const {
+    dealStages,
+    deals,
+    closedDeals,
+    contacts,
+    accounts,
+    tags,
+    wonReasons,
+    lostReasons,
+    pipelineMetrics,
+    isLoading,
+    error,
+  } = usePipelineData();
 
-    // Handle various response formats
-    const stages = Array.isArray(stagesResponse) ? stagesResponse : [];
-    const tags = Array.isArray(tagsResponse) ? tagsResponse : [];
-    const contacts = contactsResponse?.data || [];
-    const accounts = accountsResponse?.data || [];
-    const wonReasons = Array.isArray(wonReasonsResponse) ? wonReasonsResponse : [];
-    const lostReasons = Array.isArray(lostReasonsResponse) ? lostReasonsResponse : [];
-    const closedDealsRaw = closedDealsResponse?.data || [];
+  if (isLoading) {
+    return <PipelineSkeleton />;
+  }
 
-    // Transform pipeline data to component format (with color for stage management)
-    const dealStages = stages.map((stage: any) => ({
-      id: stage.id,
-      name: stage.name,
-      probability: stage.probability,
-      order: stage.order,
-      color: stage.color || '#6366f1',
-      isDefault: stage.isDefault || false,
-    }));
-
-    // Flatten deals from pipeline response
-    const pipelineArray = Array.isArray(pipelineData) ? pipelineData : [];
-    const allDeals: any[] = [];
-    let totalValue = 0;
-    let weightedValue = 0;
-
-    pipelineArray.forEach((stageData: any) => {
-      if (stageData.deals && Array.isArray(stageData.deals)) {
-        stageData.deals.forEach((deal: any) => {
-          allDeals.push({
-            id: deal.id,
-            title: deal.name,
-            value: Number(deal.value) || 0,
-            status: 'OPEN', // Active pipeline deals are always OPEN
-            stageId: deal.stageId,
-            probability: deal.probability || 0,
-            weightedValue: Number(deal.weightedValue) || 0,
-            contactId: deal.contactId,
-            contactName: deal.contact?.name || 'Unknown Contact',
-            accountId: deal.accountId,
-            accountName: deal.account?.name || 'Unknown Account',
-            owner: deal.owner?.name || 'Unassigned',
-            tags: [], // TODO: Add deal tags
-            expectedCloseDate: deal.expectedCloseDate,
-            nextActivity: null, // TODO: Get from activities
-            lastContactedAt: deal.lastActivityAt || deal.createdAt,
-            createdAt: deal.createdAt,
-          });
-        });
-        totalValue += stageData.totalValue || 0;
-        weightedValue += stageData.weightedValue || 0;
-      }
-    });
-
-    // Transform closed deals
-    const closedDeals = closedDealsRaw.map((deal: any) => ({
-      id: deal.id,
-      title: deal.name,
-      value: Number(deal.value) || 0,
-      status: deal.status,
-      stageId: deal.stageId,
-      probability: deal.probability || 0,
-      weightedValue: Number(deal.weightedValue) || 0,
-      contactId: deal.contactId,
-      contactName: deal.contact?.name || 'Unknown Contact',
-      accountId: deal.accountId,
-      accountName: deal.account?.name || 'Unknown Account',
-      owner: deal.owner?.name || 'Unassigned',
-      actualCloseDate: deal.actualCloseDate,
-      wonReason: deal.wonReason?.name || null,
-      lostReason: deal.lostReason?.name || null,
-      createdAt: deal.createdAt,
-    }));
-
-    // Calculate metrics
-    const wonDealsCount = closedDeals.filter((d: any) => d.status === 'WON').length;
-    const lostDealsCount = closedDeals.filter((d: any) => d.status === 'LOST').length;
-    const totalClosed = wonDealsCount + lostDealsCount;
-    const winRate = totalClosed > 0 ? Math.round((wonDealsCount / totalClosed) * 100) : 0;
-
-    const pipelineMetrics = {
-      totalValue,
-      weightedValue,
-      dealCount: allDeals.length,
-      activeDeals: allDeals.length,
-      wonDeals: wonDealsCount,
-      lostDeals: lostDealsCount,
-      winRate,
-    };
-
-    return (
-      <PipelineClient
-        dealStages={dealStages}
-        deals={allDeals}
-        closedDeals={closedDeals}
-        contacts={contacts.map((c: any) => ({
-          id: c.id,
-          name: c.name,
-          email: c.email,
-          company: c.account?.name || '',
-        }))}
-        accounts={accounts.map((a: any) => ({
-          id: a.id,
-          name: a.name,
-          industry: a.industry || '',
-        }))}
-        tags={tags.map((t: any) => ({
-          id: t.id,
-          name: t.name,
-          color: t.color,
-        }))}
-        wonReasons={wonReasons.map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          category: r.category || undefined,
-        }))}
-        lostReasons={lostReasons.map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          category: r.category || undefined,
-        }))}
-        pipelineMetrics={pipelineMetrics}
-        isAdmin={isAdmin}
-        initialDealId={initialDealId}
-      />
-    );
-  } catch (error) {
-    console.error('Failed to load pipeline page:', error);
+  if (error) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="max-w-md mx-auto px-6 py-12 text-center">
@@ -183,4 +61,20 @@ export default async function PipelinePage({ searchParams }: PageProps) {
       </div>
     );
   }
+
+  return (
+    <PipelineClient
+      dealStages={dealStages}
+      deals={deals}
+      closedDeals={closedDeals}
+      contacts={contacts}
+      accounts={accounts}
+      tags={tags}
+      wonReasons={wonReasons}
+      lostReasons={lostReasons}
+      pipelineMetrics={pipelineMetrics}
+      isAdmin={isAdmin}
+      initialDealId={initialDealId}
+    />
+  );
 }

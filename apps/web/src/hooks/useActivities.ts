@@ -1,4 +1,5 @@
-import useSWR from 'swr';
+import useSWR, { mutate } from 'swr';
+import { api } from '@/lib/api';
 
 type LinkedTo = {
   type: 'deal' | 'contact' | 'account';
@@ -58,4 +59,50 @@ export function useActivities(params?: {
     error,
     mutate,
   };
+}
+
+// ============ MUTATION FUNCTIONS ============
+
+export async function createActivity(data: {
+  type: string;
+  subject: string;
+  description?: string;
+  contactId?: string;
+  accountId?: string;
+  dealId?: string;
+  occurredAt?: string;
+  duration?: number;
+  outcome?: string;
+}) {
+  try {
+    const result = await api.post('/activities', data);
+    // Invalidate activities cache
+    await mutate((key: string) => typeof key === 'string' && key.startsWith('/activities'), undefined, { revalidate: true });
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error('Create activity error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateActivity(id: string, data: any) {
+  try {
+    const result = await api.patch(`/activities/${id}`, data);
+    await mutate((key: string) => typeof key === 'string' && key.startsWith('/activities'), undefined, { revalidate: true });
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error('Update activity error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteActivity(id: string) {
+  try {
+    await api.delete(`/activities/${id}`);
+    await mutate((key: string) => typeof key === 'string' && key.startsWith('/activities'), undefined, { revalidate: true });
+    return { success: true };
+  } catch (error: any) {
+    console.error('Delete activity error:', error);
+    return { success: false, error: error.message };
+  }
 }

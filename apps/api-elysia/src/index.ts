@@ -6,6 +6,7 @@ import { healthRoutes } from './health/routes';
 import { authRoutes, authMeRoutes } from './auth/routes';
 import { contactRoutes } from './contacts/routes';
 import { dealRoutes } from './deals/routes';
+import { dealStageRoutes } from './deal-stages/routes';
 import { accountRoutes } from './accounts/routes';
 import { activityRoutes } from './activities/routes';
 import { taskRoutes } from './tasks/routes';
@@ -14,6 +15,7 @@ import { tagRoutes } from './tags/routes';
 import { roleRoutes } from './roles/routes';
 import { dashboardRoutes } from './dashboard/routes';
 import { notificationRoutes } from './notifications/routes';
+import { teamActivityRoutes } from './team-activity/routes';
 import { startScheduler } from './jobs/scheduler';
 
 const app = new Elysia()
@@ -58,6 +60,7 @@ const app = new Elysia()
       .use(authMeRoutes)
       .use(contactRoutes)
       .use(dealRoutes)
+      .use(dealStageRoutes)
       .use(accountRoutes)
       .use(activityRoutes)
       .use(taskRoutes)
@@ -66,6 +69,7 @@ const app = new Elysia()
       .use(roleRoutes)
       .use(dashboardRoutes)
       .use(notificationRoutes)
+      .use(teamActivityRoutes)
   )
   .listen(process.env.PORT || 3001);
 

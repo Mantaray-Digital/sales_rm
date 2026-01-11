@@ -116,6 +116,88 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
     });
   })
 
+  // CRUD for won reasons
+  .post('/won-reasons', async ({ user, body }) => {
+    const { name, category } = body as { name: string; category?: string };
+    const reason = await db.dealReason.create({
+      data: {
+        name,
+        category,
+        type: 'WON',
+        organizationId: user.organizationId,
+      },
+    });
+    return reason;
+  })
+
+  .patch('/won-reasons/:id', async ({ user, params, body, set }) => {
+    const existing = await db.dealReason.findFirst({
+      where: { id: params.id, organizationId: user.organizationId, type: 'WON' },
+    });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Won reason not found');
+    }
+    const reason = await db.dealReason.update({
+      where: { id: params.id },
+      data: body as { name?: string; category?: string },
+    });
+    return reason;
+  })
+
+  .delete('/won-reasons/:id', async ({ user, params, set }) => {
+    const existing = await db.dealReason.findFirst({
+      where: { id: params.id, organizationId: user.organizationId, type: 'WON' },
+    });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Won reason not found');
+    }
+    await db.dealReason.delete({ where: { id: params.id } });
+    return { message: 'Won reason deleted successfully' };
+  })
+
+  // CRUD for lost reasons
+  .post('/lost-reasons', async ({ user, body }) => {
+    const { name, category } = body as { name: string; category?: string };
+    const reason = await db.dealReason.create({
+      data: {
+        name,
+        category,
+        type: 'LOST',
+        organizationId: user.organizationId,
+      },
+    });
+    return reason;
+  })
+
+  .patch('/lost-reasons/:id', async ({ user, params, body, set }) => {
+    const existing = await db.dealReason.findFirst({
+      where: { id: params.id, organizationId: user.organizationId, type: 'LOST' },
+    });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Lost reason not found');
+    }
+    const reason = await db.dealReason.update({
+      where: { id: params.id },
+      data: body as { name?: string; category?: string },
+    });
+    return reason;
+  })
+
+  .delete('/lost-reasons/:id', async ({ user, params, set }) => {
+    const existing = await db.dealReason.findFirst({
+      where: { id: params.id, organizationId: user.organizationId, type: 'LOST' },
+    });
+    if (!existing) {
+      set.status = 404;
+      throw new Error('Lost reason not found');
+    }
+    await db.dealReason.delete({ where: { id: params.id } });
+    return { message: 'Lost reason deleted successfully' };
+  })
+
   .get('/:id', async ({ user, params, set }) => {
     const where = await buildWhereClause(user.organizationId, user.role, user.id);
 
