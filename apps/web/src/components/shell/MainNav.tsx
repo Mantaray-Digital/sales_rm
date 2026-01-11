@@ -1,14 +1,14 @@
+import Link from 'next/link'
 import { Search } from 'lucide-react'
 import type { NavigationItem } from './AppShell'
 
 interface MainNavProps {
   items: NavigationItem[]
   isCollapsed: boolean
-  onNavigate?: (href: string) => void
   onSearch?: () => void
 }
 
-export function MainNav({ items, isCollapsed, onNavigate, onSearch }: MainNavProps) {
+export function MainNav({ items, isCollapsed, onSearch }: MainNavProps) {
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
       {/* Command palette / Search */}
@@ -40,9 +40,10 @@ export function MainNav({ items, isCollapsed, onNavigate, onSearch }: MainNavPro
       {items.map((item) => {
         const isActive = item.isActive
         return (
-          <button
+          <Link
             key={item.href}
-            onClick={() => onNavigate?.(item.href)}
+            href={item.href}
+            prefetch={true}
             className={`
               ${isCollapsed ? 'justify-center' : 'justify-start'}
               ${
@@ -84,7 +85,7 @@ export function MainNav({ items, isCollapsed, onNavigate, onSearch }: MainNavPro
                 {item.label}
               </span>
             )}
-          </button>
+          </Link>
         )
       })}
     </nav>

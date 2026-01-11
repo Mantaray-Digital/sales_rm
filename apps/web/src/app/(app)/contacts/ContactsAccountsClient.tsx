@@ -41,12 +41,16 @@ interface ContactsAccountsClientProps {
   activeTab?: 'contacts' | 'accounts';
   viewMode?: 'table' | 'grid';
   initialContactId?: string | null;
+  onDataChange?: () => void;
 }
 
 export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Local tab state for instant switching
+  const [localActiveTab, setLocalActiveTab] = useState<'contacts' | 'accounts'>(props.activeTab || 'contacts');
 
   // Modal states
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -74,14 +78,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     setLocalTags(props.tags);
   }, [props.tags]);
 
-  // Auto-refresh data every 30 seconds to sync changes from other users
-  useEffect(() => {
-    const interval = setInterval(() => {
-      router.refresh();
-    }, 30000); // 30 seconds
-
-    return () => clearInterval(interval);
-  }, [router]);
+  // Note: Auto-refresh removed - SWR handles cache invalidation via onDataChange callback
 
   // Open contact drawer if initialContactId is provided
   useEffect(() => {
@@ -105,6 +102,9 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
 
   const handleSaveContact = async (id: string, updates: any) => {
     const result = await updateContact(id, updates);
+    if (result.success) {
+      props.onDataChange?.();
+    }
     return result;
   };
 
@@ -116,7 +116,9 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     setIsLoading(true);
     try {
       const result = await deleteContact(id);
-      if (!result.success) {
+      if (result.success) {
+        props.onDataChange?.();
+      } else {
         console.error('Failed to delete contact:', result.error);
       }
     } finally {
@@ -245,7 +247,12 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleTabChange = (tab: 'contacts' | 'accounts') => {
-    router.push(`/contacts?tab=${tab}`);
+    // Update local state immediately for instant feedback
+    setLocalActiveTab(tab);
+    // Update URL without triggering navigation (for browser history)
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', tab);
+    window.history.replaceState(null, '', `/contacts?${params.toString()}`);
   };
 
   const handleViewContact = (id: string) => {
@@ -368,6 +375,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     <>
       <ContactsAccounts
         {...props}
+        activeTab={localActiveTab}
         onTabChange={handleTabChange}
         onViewModeChange={handleViewModeChange}
         onViewContact={handleViewContact}
@@ -416,7 +424,13 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       <CreateContactModal
         isOpen={isCreateContactModalOpen}
         onClose={() => setIsCreateContactModalOpen(false)}
-        onCreate={createContact}
+        onCreate={async (data) => {
+          const result = await createContact(data);
+          if (result.success) {
+            props.onDataChange?.();
+          }
+          return result;
+        }}
         accounts={props.accounts}
         tags={props.tags}
         leadSources={props.leadSources}
@@ -462,7 +476,13 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       <CreateAccountModal
         isOpen={isCreateAccountModalOpen}
         onClose={() => setIsCreateAccountModalOpen(false)}
-        onCreate={createAccount}
+        onCreate={async (data) => {
+          const result = await createAccount(data);
+          if (result.success) {
+            props.onDataChange?.();
+          }
+          return result;
+        }}
         tags={props.tags}
       />
 

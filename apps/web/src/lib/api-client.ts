@@ -8,8 +8,28 @@ export class AuthError extends Error {
   }
 }
 
+function getApiBaseUrl(): string {
+  // Explicit override takes precedence
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+
+  // Vercel production - Elysia API
+  if (process.env.VERCEL_ENV === 'production') {
+    return 'https://api-elysia-black.vercel.app/api/v1';
+  }
+
+  // Vercel preview - also use Elysia API
+  if (process.env.VERCEL_ENV === 'preview') {
+    return 'https://api-elysia-black.vercel.app/api/v1';
+  }
+
+  // Local development fallback - Elysia on Bun
+  return 'http://localhost:3001/api/v1';
+}
+
 class ApiClient {
-  private baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1';
+  private baseUrl = getApiBaseUrl();
 
   private async getHeaders() {
     const session = await auth();

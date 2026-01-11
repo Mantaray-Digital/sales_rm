@@ -3,7 +3,7 @@
 import { Dashboard } from '@/components/sections/dashboard/Dashboard';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { completeTask } from './actions';
-import type { DashboardProps } from '@/../product/sections/dashboard/types';
+import type { DashboardProps } from '@/components/sections/dashboard/types';
 
 type DashboardClientProps = Omit<
   DashboardProps,
@@ -43,16 +43,16 @@ export function DashboardClient(props: DashboardClientProps) {
     <Dashboard
       {...props}
       onTimePeriodChange={handleTimePeriodChange}
-      onViewDeal={(dealId) => {
+      onViewDeal={(dealId: string) => {
         router.push(`/pipeline?deal=${dealId}`);
       }}
-      onViewTask={(taskId) => {
+      onViewTask={(taskId: string) => {
         router.push(`/activities?task=${taskId}`);
       }}
-      onViewActivity={(activityId) => {
+      onViewActivity={(activityId: string) => {
         router.push(`/activities?activity=${activityId}`);
       }}
-      onViewAlert={(alertId) => {
+      onViewAlert={(alertId: string) => {
         console.log('View alert:', alertId);
         // TODO: Open alert detail modal or navigate
       }}

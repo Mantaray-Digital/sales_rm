@@ -27,8 +27,8 @@ import {
   updateLostReason,
   deleteLostReason,
   getActivitiesForDeal,
-} from './actions';
-import { createActivity } from '../activities/actions';
+} from '@/hooks/usePipeline';
+import { createActivity } from '@/hooks/useActivities';
 
 interface Reason {
   id: string;
@@ -69,14 +69,7 @@ export function PipelineClient(props: PipelineClientProps) {
   const [closingDealId, setClosingDealId] = useState<string | null>(null);
   const [dealActivities, setDealActivities] = useState<any[]>([]);
 
-  // Auto-refresh data every 30 seconds to sync changes from other users
-  useEffect(() => {
-    const interval = setInterval(() => {
-      router.refresh();
-    }, 30000); // 30 seconds
-
-    return () => clearInterval(interval);
-  }, [router]);
+  // Note: Auto-refresh removed - SWR handles cache invalidation via onDataChange callback
 
   // Fetch activities when a deal is selected
   useEffect(() => {
@@ -108,6 +101,8 @@ export function PipelineClient(props: PipelineClientProps) {
   const handleCreateDealSubmit = async (data: any) => {
     try {
       const result = await createDeal(data);
+      if (result.success) {
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to create deal' };
@@ -120,7 +115,7 @@ export function PipelineClient(props: PipelineClientProps) {
       const result = await updateDeal(id, updates);
       if (result.success) {
         setSelectedDealId(null); // Close drawer on success
-      } else {
+              } else {
         console.error('Failed to update deal:', result.error);
         alert('Failed to update deal: ' + result.error);
       }
@@ -139,7 +134,7 @@ export function PipelineClient(props: PipelineClientProps) {
       const result = await deleteDeal(id);
       if (result.success) {
         setSelectedDealId(null);
-      } else {
+              } else {
         console.error('Failed to delete deal:', result.error);
       }
     } finally {
@@ -151,7 +146,8 @@ export function PipelineClient(props: PipelineClientProps) {
     setIsLoading(true);
     try {
       const result = await moveDeal(dealId, newStageId);
-      if (!result.success) {
+      if (result.success) {
+              } else {
         console.error('Failed to move deal:', result.error);
       }
     } finally {
@@ -169,7 +165,7 @@ export function PipelineClient(props: PipelineClientProps) {
       const result = await bulkDeleteDeals(ids);
       if (result.success) {
         setSelectedIds([]);
-      } else {
+              } else {
         console.error('Failed to bulk delete:', result.error);
       }
     } finally {
@@ -218,6 +214,10 @@ export function PipelineClient(props: PipelineClientProps) {
   };
 
   const handleReopenDeal = async (id: string, stageId?: string) => {
+    if (!stageId) {
+      alert('Please select a stage to reopen the deal');
+      return;
+    }
     setIsLoading(true);
     try {
       const result = await reopenDeal(id, stageId);
@@ -247,7 +247,7 @@ export function PipelineClient(props: PipelineClientProps) {
       if (result.success) {
         setClosingDealId(null);
         setSelectedDealId(null); // Close drawer too
-      }
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to close deal' };
@@ -266,6 +266,8 @@ export function PipelineClient(props: PipelineClientProps) {
   }) => {
     try {
       const result = await createStage(data);
+      if (result.success) {
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to create stage' };
@@ -278,6 +280,8 @@ export function PipelineClient(props: PipelineClientProps) {
   ) => {
     try {
       const result = await updateStage(id, data);
+      if (result.success) {
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to update stage' };
@@ -287,6 +291,8 @@ export function PipelineClient(props: PipelineClientProps) {
   const handleDeleteStage = async (id: string) => {
     try {
       const result = await deleteStage(id);
+      if (result.success) {
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to delete stage' };
@@ -296,6 +302,8 @@ export function PipelineClient(props: PipelineClientProps) {
   const handleSetDefaultStage = async (id: string) => {
     try {
       const result = await setDefaultStage(id);
+      if (result.success) {
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to set default stage' };
@@ -305,6 +313,8 @@ export function PipelineClient(props: PipelineClientProps) {
   const handleReorderStages = async (stages: { id: string; order: number }[]) => {
     try {
       const result = await reorderStages(stages);
+      if (result.success) {
+              }
       return result;
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to reorder stages' };

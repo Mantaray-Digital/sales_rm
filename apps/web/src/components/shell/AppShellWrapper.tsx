@@ -12,7 +12,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 interface AppShellWrapperProps {
   user: User;
@@ -21,7 +21,6 @@ interface AppShellWrapperProps {
 }
 
 export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: AppShellWrapperProps) {
-  const router = useRouter();
   const pathname = usePathname();
 
   const isManagerOrAdmin = user.role === 'Admin' || user.role === 'Manager';
@@ -95,15 +94,10 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
     console.log('Search triggered');
   };
 
-  const handleNavigate = (href: string) => {
-    router.push(href);
-  };
-
   return (
     <AppShell
       navigationItems={navigationItems}
       user={user}
-      onNavigate={handleNavigate}
       onLogout={handleLogout}
       onSearch={handleSearch}
     >

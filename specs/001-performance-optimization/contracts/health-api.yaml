@@ -1,0 +1,65 @@
+openapi: 3.0.3
+info:
+  title: Health Check API
+  description: Health check endpoint for keep-alive and monitoring
+  version: 1.0.0
+
+paths:
+  /api/v1/health:
+    get:
+      summary: Health check endpoint
+      description: |
+        Returns the health status of the API server.
+        Used for:
+        - Keep-alive pings to prevent cold starts
+        - Load balancer health checks
+        - Monitoring and alerting
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+                timestamp: '2026-01-08T12:00:00.000Z'
+                version: '1.0.0'
+                dbConnected: true
+        '503':
+          description: Service is degraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: degraded
+                timestamp: '2026-01-08T12:00:00.000Z'
+                version: '1.0.0'
+                dbConnected: false
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+          description: Overall health status
+        timestamp:
+          type: string
+          format: date-time
+          description: Server timestamp
+        version:
+          type: string
+          description: API version
+        dbConnected:
+          type: boolean
+          description: Database connectivity status

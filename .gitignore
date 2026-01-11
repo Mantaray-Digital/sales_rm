@@ -66,3 +66,12 @@ apps/api/uploads/
 # Logs
 logs/
 *.log
+
+# Claude Code
+.claude/
+**/CLAUDE.md
+.playwright-mcp/
+
+# Spec tools
+.specify/
+test-results/

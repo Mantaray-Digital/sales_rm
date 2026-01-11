@@ -1,6 +1,6 @@
 'use client';
 
-import type { DashboardProps } from '@/../product/sections/dashboard/types'
+import type { DashboardProps } from '@/components/sections/dashboard/types'
 import {
   TrendingUp,
   Target,

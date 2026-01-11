@@ -1,0 +1,11 @@
+[build]
+builder = "RAILPACK"
+watchPatterns = ["apps/api-elysia/**", "package.json"]
+
+[deploy]
+startCommand = "bun run src/index.ts"
+healthcheckPath = "/api/v1/health/live"
+healthcheckTimeout = 60
+healthcheckStartPeriod = 10
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

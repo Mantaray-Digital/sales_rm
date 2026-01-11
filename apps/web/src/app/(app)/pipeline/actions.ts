@@ -156,7 +156,7 @@ export async function setDefaultStage(id: string) {
 // Reasons management actions
 export async function createWonReason(data: { name: string; category?: string }) {
   try {
-    const result = await api.post<{ id: string; name: string; category?: string }>('/reasons/won', data);
+    const result = await api.post<{ id: string; name: string; category?: string }>('/deals/won-reasons', data);
     revalidatePath('/pipeline');
     return { success: true, data: result };
   } catch (error: any) {
@@ -170,7 +170,7 @@ export async function updateWonReason(
   data: { name?: string; category?: string }
 ) {
   try {
-    await api.patch(`/reasons/won/${id}`, data);
+    await api.patch(`/deals/won-reasons/${id}`, data);
     revalidatePath('/pipeline');
     return { success: true };
   } catch (error: any) {
@@ -181,7 +181,7 @@ export async function updateWonReason(
 
 export async function deleteWonReason(id: string) {
   try {
-    await api.delete(`/reasons/won/${id}`);
+    await api.delete(`/deals/won-reasons/${id}`);
     revalidatePath('/pipeline');
     return { success: true };
   } catch (error: any) {
@@ -192,7 +192,7 @@ export async function deleteWonReason(id: string) {
 
 export async function createLostReason(data: { name: string; category?: string }) {
   try {
-    const result = await api.post<{ id: string; name: string; category?: string }>('/reasons/lost', data);
+    const result = await api.post<{ id: string; name: string; category?: string }>('/deals/lost-reasons', data);
     revalidatePath('/pipeline');
     return { success: true, data: result };
   } catch (error: any) {
@@ -206,7 +206,7 @@ export async function updateLostReason(
   data: { name?: string; category?: string }
 ) {
   try {
-    await api.patch(`/reasons/lost/${id}`, data);
+    await api.patch(`/deals/lost-reasons/${id}`, data);
     revalidatePath('/pipeline');
     return { success: true };
   } catch (error: any) {
@@ -217,7 +217,7 @@ export async function updateLostReason(
 
 export async function deleteLostReason(id: string) {
   try {
-    await api.delete(`/reasons/lost/${id}`);
+    await api.delete(`/deals/lost-reasons/${id}`);
     revalidatePath('/pipeline');
     return { success: true };
   } catch (error: any) {

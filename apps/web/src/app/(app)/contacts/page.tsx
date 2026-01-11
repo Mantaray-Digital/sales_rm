@@ -1,64 +1,33 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
 import { ContactsAccountsClient } from './ContactsAccountsClient';
-import { api } from '@/lib/api-client';
+import { useContactsPage } from '@/hooks/useContactsPage';
+import { ContactsSkeleton } from '@/components/sections/contacts-accounts/ContactsSkeleton';
 
-export default async function ContactsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tab?: string; search?: string; status?: string; view?: string; tagId?: string; source?: string; contact?: string }>;
-}) {
-  try {
-    // Await searchParams in Next.js 15
-    const params = await searchParams;
-    const initialContactId = params.contact || null;
+export default function ContactsPage() {
+  const searchParams = useSearchParams();
 
-    // Fetch all required data in parallel
-    const [contactsResponse, accountsResponse, tagsResponse, leadSourcesResponse] =
-      await Promise.all([
-        api.get<{ data: any[] }>('/contacts', {
-          search: params.search,
-          status: params.status,
-          tagId: params.tagId,
-          leadSourceId: params.source,
-        }),
-        api.get<{ data: any[] }>('/accounts', {
-          tagId: params.tagId,
-        }),
-        api.get<any[]>('/tags').catch(() => []), // Tags returns plain array
-        api.get<any[]>('/lead-sources').catch(() => []), // Lead sources returns plain array
-      ]);
+  const tab = searchParams.get('tab') as 'contacts' | 'accounts' | null;
+  const search = searchParams.get('search') || undefined;
+  const status = searchParams.get('status') || undefined;
+  const view = searchParams.get('view') as 'table' | 'grid' | null;
+  const tagId = searchParams.get('tagId') || undefined;
+  const source = searchParams.get('source') || undefined;
+  const initialContactId = searchParams.get('contact') || null;
 
-    // Transform backend data to match component props
-    const contacts = (contactsResponse.data || []).map((contact: any) => ({
-      ...contact,
-      // Flatten tags from junction table format { contactId, tagId, tag } to just { id, name, color }
-      tags: (contact.tags || []).map((t: any) => t.tag),
-      owner: contact.owner?.name || 'Unassigned',
-    }));
-    const accounts = (accountsResponse.data || []).map((account: any) => ({
-      ...account,
-      // Flatten tags from junction table format { accountId, tagId, tag } to just { id, name, color }
-      tags: (account.tags || []).map((t: any) => t.tag),
-      owner: account.owner?.name || 'Unassigned',
-    }));
-    // Tags and lead sources return plain arrays (no { data: [...] } wrapper)
-    const tags = Array.isArray(tagsResponse) ? tagsResponse : [];
-    const leadSources = Array.isArray(leadSourcesResponse) ? leadSourcesResponse : [];
+  const { contacts, accounts, tags, leadSources, isLoading, error, mutateContacts, mutateAccounts } = useContactsPage({
+    search,
+    status,
+    tagId,
+    source,
+  });
 
-    return (
-      <ContactsAccountsClient
-        contacts={contacts}
-        accounts={accounts}
-        tags={tags}
-        leadSources={leadSources}
-        activities={[]} // Will be loaded when viewing detail
-        deals={[]} // Will be loaded when viewing detail
-        activeTab={(params.tab as 'contacts' | 'accounts') || 'contacts'}
-        viewMode={(params.view as 'table' | 'grid') || 'table'}
-        initialContactId={initialContactId}
-      />
-    );
-  } catch (error) {
-    console.error('Failed to load contacts page:', error);
+  if (isLoading) {
+    return <ContactsSkeleton />;
+  }
+
+  if (error) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="max-w-md mx-auto px-6 py-12 text-center">
@@ -87,4 +56,22 @@ export default async function ContactsPage({
       </div>
     );
   }
+
+  return (
+    <ContactsAccountsClient
+      contacts={contacts}
+      accounts={accounts}
+      tags={tags}
+      leadSources={leadSources}
+      activities={[]}
+      deals={[]}
+      activeTab={tab || 'contacts'}
+      viewMode={view || 'table'}
+      initialContactId={initialContactId}
+      onDataChange={() => {
+        mutateContacts();
+        mutateAccounts();
+      }}
+    />
+  );
 }

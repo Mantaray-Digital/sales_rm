@@ -23,7 +23,6 @@ export interface AppShellProps {
   children: React.ReactNode
   navigationItems: NavigationItem[]
   user?: User
-  onNavigate?: (href: string) => void
   onLogout?: () => void
   onSearch?: () => void
 }
@@ -32,7 +31,6 @@ export function AppShell({
   children,
   navigationItems,
   user,
-  onNavigate,
   onLogout,
   onSearch,
 }: AppShellProps) {
@@ -99,7 +97,6 @@ export function AppShell({
         <MainNav
           items={navigationItems}
           isCollapsed={isCollapsed}
-          onNavigate={onNavigate}
           onSearch={onSearch}
         />
 
