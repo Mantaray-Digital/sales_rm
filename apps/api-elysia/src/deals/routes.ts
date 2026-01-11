@@ -54,7 +54,11 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
     if (search) {
       where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
     }
-    if (status) where.status = status;
+    if (status) {
+      // Handle comma-separated status values (e.g., "WON,LOST")
+      const statuses = status.split(',').map((s: string) => s.trim());
+      where.status = statuses.length > 1 ? { in: statuses } : statuses[0];
+    }
     if (stageId) where.stageId = stageId;
     if (ownerId) where.ownerId = ownerId;
 
