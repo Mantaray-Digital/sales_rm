@@ -26,6 +26,16 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   return headers;
 }
 
+// Custom error class for auth errors - SWR won't retry these
+export class AuthError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'AuthError';
+    this.status = status;
+  }
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const errorText = await res.text();
@@ -36,6 +46,12 @@ async function handleResponse<T>(res: Response): Promise<T> {
     } catch {
       errorMessage = errorText || errorMessage;
     }
+
+    // Don't retry on auth errors
+    if (res.status === 401 || res.status === 403) {
+      throw new AuthError(errorMessage, res.status);
+    }
+
     throw new Error(errorMessage);
   }
 
