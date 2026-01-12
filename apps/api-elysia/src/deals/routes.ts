@@ -255,10 +255,31 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
     return deal;
   })
 
-  .post('/', async ({ user, body }) => {
+  .post('/', async ({ user, body, set }) => {
+    const dealData = body as any;
+
+    // Get the stage to use its probability as default
+    const stage = await db.dealStage.findFirst({
+      where: { id: dealData.stageId, organizationId: user.organizationId },
+    });
+
+    if (!stage) {
+      set.status = 400;
+      throw new Error('Invalid stage');
+    }
+
     const deal = await db.deal.create({
       data: {
-        ...body,
+        name: dealData.name,
+        value: dealData.value,
+        stageId: dealData.stageId,
+        contactId: dealData.contactId,
+        accountId: dealData.accountId,
+        expectedCloseDate: dealData.expectedCloseDate ? new Date(dealData.expectedCloseDate) : null,
+        priority: dealData.priority,
+        temperature: dealData.temperature,
+        notes: dealData.notes,
+        probability: dealData.probability ?? stage.probability, // Use stage probability as default
         organizationId: user.organizationId,
         ownerId: user.id,
         createdBy: user.id,

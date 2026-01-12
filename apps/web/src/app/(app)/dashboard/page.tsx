@@ -55,112 +55,55 @@ export default function DashboardPage() {
     );
   }
 
-  // Check for empty state - with null safety
-  if (data && data.pipelineMetrics) {
-    const isEmpty =
-      (data.pipelineMetrics?.dealCount ?? 0) === 0 &&
-      (data.tasks?.length ?? 0) === 0 &&
-      (data.activities?.length ?? 0) === 0;
-
-    if (isEmpty) {
-      return (
-        <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
-          <div className="max-w-2xl mx-auto px-6 py-12 text-center">
-            <div className="mb-8">
-              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-orange-100 dark:bg-orange-950/30 flex items-center justify-center">
-                <svg
-                  className="w-10 h-10 text-orange-600 dark:text-orange-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                  />
-                </svg>
-              </div>
-              <h2 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-3">
-                Welcome to SalesRM!
-              </h2>
-              <p className="text-lg text-zinc-600 dark:text-zinc-400 mb-8">
-                Get started by creating your first contact or deal to begin tracking
-                your sales pipeline.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a
-                href="/contacts"
-                className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-2"
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                Add Contact
-              </a>
-              <a
-                href="/pipeline"
-                className="px-6 py-3 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-2"
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                Create Deal
-              </a>
-            </div>
+  // If no data yet, show skeleton
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Skeleton variant="text" width="200px" height="2.5rem" />
+          <Skeleton variant="text" width="400px" height="1rem" className="mt-2" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} variant="card" height="120px" />
+            ))}
           </div>
         </div>
-      );
-    }
-
-    return (
-      <DashboardClient
-        pipelineMetrics={data.pipelineMetrics}
-        performanceMetrics={data.performanceMetrics}
-        dealStages={data.dealStages ?? []}
-        deals={data.deals ?? []}
-        tasks={data.tasks ?? []}
-        activities={data.activities ?? []}
-        atRiskAlerts={data.atRiskAlerts ?? []}
-        timePeriod="month"
-      />
+      </div>
     );
   }
 
-  // Show loading if data structure is incomplete
+  // Build safe metrics with defaults for empty state
+  const pipelineMetrics = data.pipelineMetrics ?? {
+    totalValue: 0,
+    weightedValue: 0,
+    dealCount: 0,
+    dealsByStage: [],
+    closingThisMonth: { count: 0, value: 0 },
+  };
+
+  const performanceMetrics = data.performanceMetrics ?? {
+    winRate: 0,
+    closeRate: 0,
+    revenueTarget: 100000,
+    revenueAchieved: 0,
+    revenueProgress: 0,
+    dealsWon: 0,
+    dealsLost: 0,
+    avgDealSize: 0,
+    avgSalesCycle: 0,
+  };
+
+  // Always show the dashboard - it will display empty states for each section
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Skeleton variant="text" width="200px" height="2.5rem" />
-        <Skeleton variant="text" width="400px" height="1rem" className="mt-2" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} variant="card" height="120px" />
-          ))}
-        </div>
-      </div>
-    </div>
+    <DashboardClient
+      pipelineMetrics={pipelineMetrics}
+      performanceMetrics={performanceMetrics}
+      dealStages={data.dealStages ?? []}
+      deals={data.deals ?? []}
+      tasks={data.tasks ?? []}
+      activities={data.activities ?? []}
+      atRiskAlerts={data.atRiskAlerts ?? []}
+      timePeriod="month"
+    />
   );
 }
