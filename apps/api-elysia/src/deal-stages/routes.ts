@@ -42,6 +42,8 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
   // List all deal stages for the organization
   .get('/', async (ctx) => {
     const user = ctx.user as AuthUser;
+    console.log('[deal-stages GET /] User:', { id: user.id, organizationId: user.organizationId, role: user.role });
+
     const stages = await db.dealStage.findMany({
       where: { organizationId: user.organizationId },
       orderBy: { order: 'asc' },
@@ -49,6 +51,8 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
         _count: { select: { deals: true } },
       },
     });
+
+    console.log('[deal-stages GET /] Found', stages.length, 'stages:', stages.map(s => ({ id: s.id, name: s.name, order: s.order })));
 
     return stages;
   })

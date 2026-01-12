@@ -49,6 +49,9 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
   .get('/', async ({ user, query }) => {
     const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
 
+    console.log('[deals GET /] Query params:', { page, limit, sortBy, sortOrder, search, status, stageId, ownerId });
+    console.log('[deals GET /] User:', { id: user.id, organizationId: user.organizationId, role: user.role });
+
     const where = await buildWhereClause(user.organizationId, user.role, user.id);
 
     if (search) {
@@ -56,11 +59,16 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
     }
     if (status) {
       // Handle comma-separated status values (e.g., "WON,LOST")
+      console.log('[deals GET /] Raw status:', status, 'type:', typeof status);
       const statuses = status.split(',').map((s: string) => s.trim());
+      console.log('[deals GET /] Parsed statuses:', statuses);
       where.status = statuses.length > 1 ? { in: statuses } : statuses[0];
+      console.log('[deals GET /] where.status set to:', where.status);
     }
     if (stageId) where.stageId = stageId;
     if (ownerId) where.ownerId = ownerId;
+
+    console.log('[deals GET /] Final where clause:', JSON.stringify(where, null, 2));
 
     const [data, total] = await Promise.all([
       db.deal.findMany({
@@ -77,6 +85,8 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
       }),
       db.deal.count({ where }),
     ]);
+
+    console.log('[deals GET /] Found', data.length, 'deals, total:', total);
 
     return {
       data,
