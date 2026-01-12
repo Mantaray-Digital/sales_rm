@@ -1432,25 +1432,44 @@ const app = new Elysia()
             organizationId: user.organizationId,
             createdAt: { gte: startDate },
           },
+          include: {
+            user: {
+              select: { id: true, name: true, avatarUrl: true },
+            },
+          },
         });
+
+        // Build byAction as array
+        const byActionMap = activities.reduce((acc: any, a: any) => {
+          acc[a.action] = (acc[a.action] || 0) + 1;
+          return acc;
+        }, {});
+        const byAction = Object.entries(byActionMap).map(([action, count]) => ({ action, count }));
+
+        // Build byEntityType as array
+        const byEntityTypeMap = activities.reduce((acc: any, a: any) => {
+          acc[a.entityType] = (acc[a.entityType] || 0) + 1;
+          return acc;
+        }, {});
+        const byEntityType = Object.entries(byEntityTypeMap).map(([entityType, count]) => ({ entityType, count }));
+
+        // Build byUser as array with user details
+        const byUserMap = activities.reduce((acc: any, a: any) => {
+          if (!acc[a.userId]) {
+            acc[a.userId] = { user: a.user, count: 0 };
+          }
+          acc[a.userId].count += 1;
+          return acc;
+        }, {});
+        const byUser = Object.values(byUserMap);
 
         const summary = {
           period,
           startDate,
           endDate: now,
-          total: activities.length,
-          byAction: activities.reduce((acc: any, a: any) => {
-            acc[a.action] = (acc[a.action] || 0) + 1;
-            return acc;
-          }, {}),
-          byEntityType: activities.reduce((acc: any, a: any) => {
-            acc[a.entityType] = (acc[a.entityType] || 0) + 1;
-            return acc;
-          }, {}),
-          byUser: activities.reduce((acc: any, a: any) => {
-            acc[a.userId] = (acc[a.userId] || 0) + 1;
-            return acc;
-          }, {}),
+          byAction,
+          byEntityType,
+          byUser,
         };
 
         console.log('[team-activity GET /summary] Summary:', summary);
