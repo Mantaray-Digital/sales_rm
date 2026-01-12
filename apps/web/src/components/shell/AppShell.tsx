@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { MainNav } from './MainNav'
 import { UserMenu } from './UserMenu'
+import { NotificationsDropdown } from './NotificationsDropdown'
 
 export interface NavigationItem {
   label: string
@@ -99,6 +100,11 @@ export function AppShell({
           isCollapsed={isCollapsed}
           onSearch={onSearch}
         />
+
+        {/* Notifications */}
+        <div className="px-3 py-2 border-t border-zinc-200 dark:border-zinc-800">
+          <NotificationsDropdown />
+        </div>
 
         {/* User menu */}
         {user && (
