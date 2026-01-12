@@ -16,7 +16,7 @@ const CACHE_KEYS = {
   stages: '/deal-stages',
   wonReasons: '/deals/won-reasons',
   lostReasons: '/deals/lost-reasons',
-  closedDeals: '/deals?status=WON,LOST&limit=100',
+  closedDeals: '/deals?closed=true&limit=100',
   tags: '/tags',
   contacts: '/contacts?limit=100',
   accounts: '/accounts?limit=100',

@@ -48,9 +48,9 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
 
   .get('/', async ({ user, query, set }) => {
     try {
-      const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
+      const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, closed, stageId, ownerId } = query;
 
-      console.log('[deals GET /] Query params:', { page, limit, sortBy, sortOrder, search, status, stageId, ownerId });
+      console.log('[deals GET /] Query params:', { page, limit, sortBy, sortOrder, search, status, closed, stageId, ownerId });
       console.log('[deals GET /] User:', { id: user.id, organizationId: user.organizationId, role: user.role });
 
       const where = await buildWhereClause(user.organizationId, user.role, user.id);
@@ -58,14 +58,22 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
       if (search) {
         where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
       }
-      if (status) {
-        // Handle comma-separated status values (e.g., "WON,LOST")
-        console.log('[deals GET /] Raw status:', status, 'type:', typeof status);
-        const statuses = status.split(',').map((s: string) => s.trim());
-        console.log('[deals GET /] Parsed statuses:', statuses);
-        where.status = statuses.length > 1 ? { in: statuses } : statuses[0];
-        console.log('[deals GET /] where.status set to:', JSON.stringify(where.status));
+
+      // Handle closed=true parameter (gets both WON and LOST deals)
+      if (closed === 'true') {
+        where.status = { in: ['WON', 'LOST'] };
+        console.log('[deals GET /] Closed filter applied, status:', where.status);
+      } else if (status) {
+        // Handle single status or comma-separated status values
+        if (status.includes(',')) {
+          const statuses = status.split(',').map((s: string) => s.trim());
+          where.status = { in: statuses };
+        } else {
+          where.status = status;
+        }
+        console.log('[deals GET /] Status filter:', where.status);
       }
+
       if (stageId) where.stageId = stageId;
       if (ownerId) where.ownerId = ownerId;
 
