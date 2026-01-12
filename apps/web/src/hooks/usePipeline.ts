@@ -154,9 +154,11 @@ export function usePipelineData() {
     winRate,
   };
 
-  const isLoading = pipelineLoading || stagesLoading || tagsLoading ||
-    contactsLoading || accountsLoading || wonReasonsLoading ||
-    lostReasonsLoading || closedDealsLoading;
+  // Only show loading on initial load (when we have no data yet)
+  // This prevents full page flash on revalidation
+  const hasData = pipelineData || stagesData || contactsData || accountsData;
+  const isInitialLoading = !hasData && (pipelineLoading || stagesLoading || contactsLoading || accountsLoading);
+  const isLoading = isInitialLoading;
 
   // Combine all errors - prioritize showing the first one found
   const error = pipelineError || stagesError || null;
