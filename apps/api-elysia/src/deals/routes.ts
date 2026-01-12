@@ -46,52 +46,59 @@ async function buildWhereClause(organizationId: string, role: string, userId: st
 export const dealRoutes = new Elysia({ prefix: '/deals' })
   .use(authPlugin)
 
-  .get('/', async ({ user, query }) => {
-    const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
+  .get('/', async ({ user, query, set }) => {
+    try {
+      const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
 
-    console.log('[deals GET /] Query params:', { page, limit, sortBy, sortOrder, search, status, stageId, ownerId });
-    console.log('[deals GET /] User:', { id: user.id, organizationId: user.organizationId, role: user.role });
+      console.log('[deals GET /] Query params:', { page, limit, sortBy, sortOrder, search, status, stageId, ownerId });
+      console.log('[deals GET /] User:', { id: user.id, organizationId: user.organizationId, role: user.role });
 
-    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+      const where = await buildWhereClause(user.organizationId, user.role, user.id);
 
-    if (search) {
-      where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+      if (search) {
+        where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+      }
+      if (status) {
+        // Handle comma-separated status values (e.g., "WON,LOST")
+        console.log('[deals GET /] Raw status:', status, 'type:', typeof status);
+        const statuses = status.split(',').map((s: string) => s.trim());
+        console.log('[deals GET /] Parsed statuses:', statuses);
+        where.status = statuses.length > 1 ? { in: statuses } : statuses[0];
+        console.log('[deals GET /] where.status set to:', JSON.stringify(where.status));
+      }
+      if (stageId) where.stageId = stageId;
+      if (ownerId) where.ownerId = ownerId;
+
+      console.log('[deals GET /] Final where clause:', JSON.stringify(where, null, 2));
+
+      const [data, total] = await Promise.all([
+        db.deal.findMany({
+          where,
+          include: {
+            stage: { select: { id: true, name: true, color: true, order: true } },
+            contact: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+          skip: (Number(page) - 1) * Number(limit),
+          take: Number(limit),
+          orderBy: { [sortBy as string]: sortOrder },
+        }),
+        db.deal.count({ where }),
+      ]);
+
+      console.log('[deals GET /] Found', data.length, 'deals, total:', total);
+
+      return {
+        data,
+        meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+      };
+    } catch (error: any) {
+      console.error('[deals GET /] ERROR:', error.message);
+      console.error('[deals GET /] Stack:', error.stack);
+      set.status = 500;
+      return { error: 'Internal server error', message: error.message };
     }
-    if (status) {
-      // Handle comma-separated status values (e.g., "WON,LOST")
-      console.log('[deals GET /] Raw status:', status, 'type:', typeof status);
-      const statuses = status.split(',').map((s: string) => s.trim());
-      console.log('[deals GET /] Parsed statuses:', statuses);
-      where.status = statuses.length > 1 ? { in: statuses } : statuses[0];
-      console.log('[deals GET /] where.status set to:', where.status);
-    }
-    if (stageId) where.stageId = stageId;
-    if (ownerId) where.ownerId = ownerId;
-
-    console.log('[deals GET /] Final where clause:', JSON.stringify(where, null, 2));
-
-    const [data, total] = await Promise.all([
-      db.deal.findMany({
-        where,
-        include: {
-          stage: { select: { id: true, name: true, color: true, order: true } },
-          contact: { select: { id: true, name: true } },
-          account: { select: { id: true, name: true } },
-          owner: { select: { id: true, name: true, avatarUrl: true } },
-        },
-        skip: (Number(page) - 1) * Number(limit),
-        take: Number(limit),
-        orderBy: { [sortBy as string]: sortOrder },
-      }),
-      db.deal.count({ where }),
-    ]);
-
-    console.log('[deals GET /] Found', data.length, 'deals, total:', total);
-
-    return {
-      data,
-      meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
-    };
   })
 
   .get('/pipeline', async ({ user }) => {
@@ -117,17 +124,21 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
   })
 
   .get('/won-reasons', async ({ user }) => {
-    return db.dealReason.findMany({
+    const reasons = await db.dealReason.findMany({
       where: { organizationId: user.organizationId, type: 'WON' },
       orderBy: { name: 'asc' },
     });
+    // Return in standardized format: { data: [...] }
+    return { data: reasons };
   })
 
   .get('/lost-reasons', async ({ user }) => {
-    return db.dealReason.findMany({
+    const reasons = await db.dealReason.findMany({
       where: { organizationId: user.organizationId, type: 'LOST' },
       orderBy: { name: 'asc' },
     });
+    // Return in standardized format: { data: [...] }
+    return { data: reasons };
   })
 
   // CRUD for won reasons

@@ -54,7 +54,8 @@ export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
 
     console.log('[deal-stages GET /] Found', stages.length, 'stages:', stages.map(s => ({ id: s.id, name: s.name, order: s.order })));
 
-    return stages;
+    // Return in standardized format: { data: [...] }
+    return { data: stages };
   })
 
   // Get a single stage

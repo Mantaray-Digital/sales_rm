@@ -19,10 +19,13 @@ export const tagRoutes = new Elysia({ prefix: '/tags' })
     const where: any = { organizationId: user.organizationId };
     if (entityType) where.entityType = entityType;
 
-    return db.tag.findMany({
+    const tags = await db.tag.findMany({
       where,
       orderBy: { name: 'asc' },
     });
+
+    // Return in standardized format: { data: [...] }
+    return { data: tags };
   })
 
   .get('/:id', async ({ user, params, set }) => {

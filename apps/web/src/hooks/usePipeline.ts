@@ -29,7 +29,7 @@ export function usePipelineData() {
     useSWR<any[]>(CACHE_KEYS.pipeline);
 
   const { data: stagesData, error: stagesError, isLoading: stagesLoading } =
-    useSWR<any[]>(CACHE_KEYS.stages);
+    useSWR<any[] | { data: any[] }>(CACHE_KEYS.stages);
 
   const { data: tagsData, isLoading: tagsLoading } =
     useSWR<any[]>(CACHE_KEYS.tags);
@@ -54,13 +54,24 @@ export function usePipelineData() {
     console.log('[usePipeline] stagesData:', stagesData, 'stagesError:', stagesError, 'stagesLoading:', stagesLoading);
   }
 
-  // Transform data
-  const stages = Array.isArray(stagesData) ? stagesData : [];
-  const tags = Array.isArray(tagsData) ? tagsData : [];
-  const contacts = contactsData?.data || [];
-  const accounts = accountsData?.data || [];
-  const wonReasons = Array.isArray(wonReasonsData) ? wonReasonsData : [];
-  const lostReasons = Array.isArray(lostReasonsData) ? lostReasonsData : [];
+  // Transform data - handle both array and { data: [...] } formats
+  const stages = Array.isArray(stagesData)
+    ? stagesData
+    : (stagesData && 'data' in stagesData && Array.isArray(stagesData.data))
+      ? stagesData.data
+      : [];
+  // Handle both array and { data: [...] } formats for all data sources
+  const extractArray = (data: any): any[] => {
+    if (Array.isArray(data)) return data;
+    if (data && 'data' in data && Array.isArray(data.data)) return data.data;
+    return [];
+  };
+
+  const tags = extractArray(tagsData);
+  const contacts = extractArray(contactsData);
+  const accounts = extractArray(accountsData);
+  const wonReasons = extractArray(wonReasonsData);
+  const lostReasons = extractArray(lostReasonsData);
   const closedDealsRaw = closedDealsData?.data || [];
 
   // Transform pipeline data
