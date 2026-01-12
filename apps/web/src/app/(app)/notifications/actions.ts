@@ -63,7 +63,7 @@ export async function getNotifications(params?: {
 
 // Get unread count
 export async function getUnreadCount(): Promise<number> {
-  const result = await api.get<{ count: number }>('/notifications/unread-count');
+  const result = await api.get<{ count: number }>('/notifications/count');
   return result.count;
 }
 
@@ -90,7 +90,7 @@ export async function markAllAsRead(): Promise<{
   count?: number;
 }> {
   try {
-    const result = await api.post<{ count: number }>('/notifications/mark-all-read', {});
+    const result = await api.post<{ count: number }>('/notifications/read-all', {});
     revalidatePath('/notifications');
     return { success: true, count: result.count };
   } catch (error) {

@@ -6,7 +6,7 @@ import { api, swrFetcher } from '@/lib/api';
 // Cache keys for easy invalidation
 const CACHE_KEYS = {
   notifications: '/notifications',
-  unreadCount: '/notifications/unread-count',
+  unreadCount: '/notifications/count',
 };
 
 // Types
@@ -134,7 +134,7 @@ export async function markAsRead(id: string): Promise<{ success: boolean; error?
 // Mark all notifications as read
 export async function markAllAsRead(): Promise<{ success: boolean; error?: string; count?: number }> {
   try {
-    const result = await api.post<{ count: number }>('/notifications/mark-all-read');
+    const result = await api.post<{ count: number }>('/notifications/read-all');
     await refreshNotifications();
     return { success: true, count: result.count };
   } catch (error: any) {
