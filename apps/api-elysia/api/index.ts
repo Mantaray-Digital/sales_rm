@@ -1757,6 +1757,110 @@ const app = new Elysia()
         });
         return stage;
       })
+      .patch('/deal-stages/:id', async ({ user, params, body, set }: any) => {
+        console.log('[deal-stages PATCH /:id] Updating stage:', params.id, body);
+
+        const existing = await db.dealStage.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          console.log('[deal-stages PATCH /:id] Stage not found:', params.id);
+          set.status = 404;
+          return { error: 'Deal stage not found' };
+        }
+
+        const { name, color, probability, order } = body;
+        const stage = await db.dealStage.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(color !== undefined && { color }),
+            ...(probability !== undefined && { probability }),
+            ...(order !== undefined && { order }),
+          },
+        });
+
+        console.log('[deal-stages PATCH /:id] Stage updated:', stage);
+        return stage;
+      })
+      .patch('/deal-stages/:id/default', async ({ user, params, set }: any) => {
+        console.log('[deal-stages PATCH /:id/default] Setting default stage:', params.id);
+
+        const existing = await db.dealStage.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          set.status = 404;
+          return { error: 'Deal stage not found' };
+        }
+
+        // Remove default from all stages in this org
+        await db.dealStage.updateMany({
+          where: { organizationId: user.organizationId },
+          data: { isDefault: false },
+        });
+
+        // Set the new default
+        const stage = await db.dealStage.update({
+          where: { id: params.id },
+          data: { isDefault: true },
+        });
+
+        return stage;
+      })
+      .post('/deal-stages/reorder', async ({ user, body }: any) => {
+        console.log('[deal-stages POST /reorder] Reordering stages:', body);
+
+        const { stages } = body as { stages: { id: string; order: number }[] };
+
+        // Update all stages in a transaction
+        await db.$transaction(
+          stages.map((stage) =>
+            db.dealStage.updateMany({
+              where: { id: stage.id, organizationId: user.organizationId },
+              data: { order: stage.order },
+            })
+          )
+        );
+
+        // Return updated stages
+        const updatedStages = await db.dealStage.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { order: 'asc' },
+        });
+
+        return { data: updatedStages };
+      })
+      .delete('/deal-stages/:id', async ({ user, params, set }: any) => {
+        console.log('[deal-stages DELETE /:id] Deleting stage:', params.id);
+
+        const existing = await db.dealStage.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          console.log('[deal-stages DELETE /:id] Stage not found:', params.id);
+          set.status = 404;
+          return { error: 'Deal stage not found' };
+        }
+
+        // Check if stage has deals
+        const dealsCount = await db.deal.count({
+          where: { stageId: params.id },
+        });
+
+        if (dealsCount > 0) {
+          console.log('[deal-stages DELETE /:id] Stage has deals:', dealsCount);
+          set.status = 400;
+          return { error: `Cannot delete stage with ${dealsCount} deals. Move or delete the deals first.` };
+        }
+
+        await db.dealStage.delete({ where: { id: params.id } });
+        console.log('[deal-stages DELETE /:id] Stage deleted successfully');
+        return { message: 'Deal stage deleted successfully' };
+      })
   );
 
 export default app;
