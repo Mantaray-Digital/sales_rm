@@ -1213,9 +1213,8 @@ const app = new Elysia()
         if (dealId) where.dealId = dealId;
         if (contactId) where.contactId = contactId;
         if (accountId) where.accountId = accountId;
-        if (includeSystem !== 'true') {
-          where.type = { not: 'SYSTEM' };
-        }
+        // Note: 'SYSTEM' is not a valid ActivityType enum value, so we skip this filter
+        // The ActivityType enum values are: CALL, EMAIL, MEETING, NOTE, STAGE_CHANGE, VALUE_CHANGE, DEAL_WON, DEAL_LOST, DEAL_CREATED, STATUS_CHANGE, DEAL_REOPENED
         if (includeDeleted !== 'true') {
           where.deletedAt = null;
         }
