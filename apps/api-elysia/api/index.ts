@@ -462,10 +462,10 @@ const app = new Elysia()
           return { error: 'Only admins can create won reasons' };
         }
 
-        const { name, description } = body;
+        const { name, category } = body;
 
         const reason = await db.wonReason.create({
-          data: { name, description, organizationId: user.organizationId },
+          data: { name, category, organizationId: user.organizationId },
         });
 
         console.log('[deals/won-reasons POST] Won reason created:', reason);
@@ -488,13 +488,13 @@ const app = new Elysia()
           return { error: 'Won reason not found' };
         }
 
-        const { name, description } = body;
+        const { name, category } = body;
 
         const updated = await db.wonReason.update({
           where: { id: params.id },
           data: {
             ...(name !== undefined && { name }),
-            ...(description !== undefined && { description }),
+            ...(category !== undefined && { category }),
           },
         });
 
@@ -536,10 +536,10 @@ const app = new Elysia()
           return { error: 'Only admins can create lost reasons' };
         }
 
-        const { name, description } = body;
+        const { name, category } = body;
 
         const reason = await db.lostReason.create({
-          data: { name, description, organizationId: user.organizationId },
+          data: { name, category, organizationId: user.organizationId },
         });
 
         console.log('[deals/lost-reasons POST] Lost reason created:', reason);
@@ -562,13 +562,13 @@ const app = new Elysia()
           return { error: 'Lost reason not found' };
         }
 
-        const { name, description } = body;
+        const { name, category } = body;
 
         const updated = await db.lostReason.update({
           where: { id: params.id },
           data: {
             ...(name !== undefined && { name }),
-            ...(description !== undefined && { description }),
+            ...(category !== undefined && { category }),
           },
         });
 
@@ -1060,7 +1060,7 @@ const app = new Elysia()
             accountId,
             organizationId: user.organizationId,
             createdById: user.id,
-            status: 'OPEN',
+            status: 'TODO',
           },
           include: {
             assignee: { select: { id: true, name: true, avatarUrl: true } },
@@ -1188,7 +1188,7 @@ const app = new Elysia()
           where: { id: params.id },
           data: {
             dueDate: new Date(until),
-            snoozedAt: new Date(),
+            snoozedUntil: new Date(),
           },
           include: {
             assignee: { select: { id: true, name: true, avatarUrl: true } },
@@ -1227,7 +1227,7 @@ const app = new Elysia()
               contact: { select: { id: true, name: true } },
               deal: { select: { id: true, name: true } },
               account: { select: { id: true, name: true } },
-              createdBy: { select: { id: true, name: true, avatarUrl: true } },
+              user: { select: { id: true, name: true, avatarUrl: true } },
             },
             skip: (Number(page) - 1) * Number(limit),
             take: Number(limit),
@@ -1249,7 +1249,7 @@ const app = new Elysia()
           include: {
             contact: { select: { id: true, name: true } },
             account: { select: { id: true, name: true } },
-            createdBy: { select: { id: true, name: true, avatarUrl: true } },
+            user: { select: { id: true, name: true, avatarUrl: true } },
           },
           orderBy: { createdAt: 'desc' },
         });
@@ -1262,7 +1262,7 @@ const app = new Elysia()
 
         const where: any = { id: params.id, organizationId: user.organizationId };
         if (user.role === 'REP') {
-          where.createdBy = user.id;
+          where.userId = user.id;
         }
 
         const activity = await db.activity.findFirst({
@@ -1271,7 +1271,7 @@ const app = new Elysia()
             contact: { select: { id: true, name: true, email: true, phone: true } },
             deal: { select: { id: true, name: true, value: true, stage: { select: { id: true, name: true } } } },
             account: { select: { id: true, name: true, website: true } },
-            createdBy: { select: { id: true, name: true, avatarUrl: true } },
+            user: { select: { id: true, name: true, avatarUrl: true } },
           },
         });
 
@@ -1287,19 +1287,21 @@ const app = new Elysia()
       .post('/activities', async ({ user, body }: any) => {
         console.log('[activities POST] Creating activity:', body);
 
-        const { type, title, description, dealId, contactId, accountId, metadata } = body;
+        const { type, subject, description, dealId, contactId, accountId, outcome, duration, occurredAt } = body;
 
         const activity = await db.activity.create({
           data: {
             type,
-            title,
+            subject,
             description,
             dealId,
             contactId,
             accountId,
-            metadata,
+            outcome,
+            duration,
+            occurredAt: occurredAt ? new Date(occurredAt) : new Date(),
+            userId: user.id,
             organizationId: user.organizationId,
-            createdById: user.id,
           },
           include: {
             contact: { select: { id: true, name: true } },
@@ -1316,7 +1318,7 @@ const app = new Elysia()
 
         const where: any = { id: params.id, organizationId: user.organizationId };
         if (user.role === 'REP') {
-          where.createdBy = user.id;
+          where.userId = user.id;
         }
 
         const existing = await db.activity.findFirst({ where });
@@ -1326,14 +1328,16 @@ const app = new Elysia()
           return { error: 'Activity not found' };
         }
 
-        const { title, description, metadata } = body;
+        const { subject, description, outcome, duration, occurredAt } = body;
 
         const activity = await db.activity.update({
           where: { id: params.id },
           data: {
-            ...(title !== undefined && { title }),
+            ...(subject !== undefined && { subject }),
             ...(description !== undefined && { description }),
-            ...(metadata !== undefined && { metadata }),
+            ...(outcome !== undefined && { outcome }),
+            ...(duration !== undefined && { duration }),
+            ...(occurredAt !== undefined && { occurredAt: occurredAt ? new Date(occurredAt) : undefined }),
           },
           include: {
             contact: { select: { id: true, name: true } },
@@ -1350,7 +1354,7 @@ const app = new Elysia()
 
         const where: any = { id: params.id, organizationId: user.organizationId };
         if (user.role === 'REP') {
-          where.createdBy = user.id;
+          where.userId = user.id;
         }
 
         const existing = await db.activity.findFirst({ where });
@@ -1383,7 +1387,7 @@ const app = new Elysia()
         if (dateTo) where.createdAt = { ...where.createdAt, lte: new Date(dateTo) };
 
         const [data, total] = await Promise.all([
-          db.teamActivity.findMany({
+          db.auditLog.findMany({
             where,
             include: {
               user: { select: { id: true, name: true, avatarUrl: true } },
@@ -1392,7 +1396,7 @@ const app = new Elysia()
             take: Number(limit),
             orderBy: { createdAt: 'desc' },
           }),
-          db.teamActivity.count({ where }),
+          db.auditLog.count({ where }),
         ]);
 
         console.log('[team-activity GET] Found', total, 'activities');
@@ -1424,7 +1428,7 @@ const app = new Elysia()
             startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
         }
 
-        const activities = await db.teamActivity.findMany({
+        const activities = await db.auditLog.findMany({
           where: {
             organizationId: user.organizationId,
             createdAt: { gte: startDate },
@@ -1743,7 +1747,6 @@ const app = new Elysia()
             teamId: true,
             team: { select: { id: true, name: true } },
             customRoleId: true,
-            isActive: true,
             createdAt: true,
           },
           orderBy: { name: 'asc' },
@@ -1783,7 +1786,7 @@ const app = new Elysia()
             customRoleId,
             teamId,
             organizationId: user.organizationId,
-            role: customRoleId ? 'CUSTOM' : 'REP',
+            role: 'REP',
           },
           select: {
             id: true,
@@ -1828,7 +1831,7 @@ const app = new Elysia()
           where: { id: params.id },
           data: {
             customRoleId,
-            role: customRoleId ? 'CUSTOM' : 'REP',
+            role: 'REP',
           },
           select: {
             id: true,
@@ -1936,7 +1939,7 @@ const app = new Elysia()
             customRoleId,
             teamId,
             organizationId: user.organizationId,
-            role: customRoleId ? 'CUSTOM' : 'REP',
+            role: 'REP',
             invitedById: user.id,
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
           },
@@ -2636,17 +2639,17 @@ const app = new Elysia()
             description: playbook.description,
             organizationId: user.organizationId,
             isActive: playbook.isActive,
+            createdById: user.id,
             stageConfigs: {
               create: playbook.stageConfigs.map((config: any) => ({
                 dealStageId: config.dealStageId,
                 order: config.order,
                 steps: {
                   create: config.steps.map((step: any) => ({
-                    title: step.title,
-                    description: step.description,
+                    taskTemplateId: step.taskTemplateId,
                     order: step.order,
-                    isRequired: step.isRequired,
-                    daysUntilDue: step.daysUntilDue,
+                    dueOffsetMinutes: step.dueOffsetMinutes,
+                    relativeTo: step.relativeTo || 'STAGE_ENTRY',
                   })),
                 },
               })),
