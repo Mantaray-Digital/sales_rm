@@ -49,10 +49,10 @@ export function TeamsManagementClient({
   initialRoles,
   userRole,
 }: TeamsManagementClientProps) {
-  const [teams, setTeams] = useState(initialTeams);
-  const [users, setUsers] = useState(initialUsers);
-  const [invitations, setInvitations] = useState(initialInvitations);
-  const [roles] = useState(initialRoles);
+  const [teams, setTeams] = useState(Array.isArray(initialTeams) ? initialTeams : []);
+  const [users, setUsers] = useState(Array.isArray(initialUsers) ? initialUsers : []);
+  const [invitations, setInvitations] = useState(Array.isArray(initialInvitations) ? initialInvitations : []);
+  const [roles] = useState(Array.isArray(initialRoles) ? initialRoles : []);
   const [activeTab, setActiveTab] = useState<Tab>('teams');
   const [isLoading, setIsLoading] = useState(false);
 
