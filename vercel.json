@@ -3,5 +3,9 @@
   "outputDirectory": "apps/web/.next",
   "installCommand": "npm install",
   "framework": null,
-  "ignoreCommand": null
+  "ignoreCommand": null,
+  "regions": ["iad1"],
+  "features": {
+    "legacyNodeBuild": false
+  }
 }
