@@ -16,7 +16,7 @@ const CACHE_KEYS = {
   stages: '/deal-stages',
   wonReasons: '/deals/won-reasons',
   lostReasons: '/deals/lost-reasons',
-  closedDeals: '/deals?status=WON,LOST&limit=100',
+  closedDeals: '/deals?closed=true&limit=100',
   tags: '/tags',
   contacts: '/contacts?limit=100',
   accounts: '/accounts?limit=100',
@@ -28,8 +28,8 @@ export function usePipelineData() {
   const { data: pipelineData, error: pipelineError, isLoading: pipelineLoading } =
     useSWR<any[]>(CACHE_KEYS.pipeline);
 
-  const { data: stagesData, isLoading: stagesLoading } =
-    useSWR<any[]>(CACHE_KEYS.stages);
+  const { data: stagesData, error: stagesError, isLoading: stagesLoading } =
+    useSWR<any[] | { data: any[] }>(CACHE_KEYS.stages);
 
   const { data: tagsData, isLoading: tagsLoading } =
     useSWR<any[]>(CACHE_KEYS.tags);
@@ -49,13 +49,29 @@ export function usePipelineData() {
   const { data: closedDealsData, isLoading: closedDealsLoading } =
     useSWR<{ data: any[] }>(CACHE_KEYS.closedDeals);
 
-  // Transform data
-  const stages = Array.isArray(stagesData) ? stagesData : [];
-  const tags = Array.isArray(tagsData) ? tagsData : [];
-  const contacts = contactsData?.data || [];
-  const accounts = accountsData?.data || [];
-  const wonReasons = Array.isArray(wonReasonsData) ? wonReasonsData : [];
-  const lostReasons = Array.isArray(lostReasonsData) ? lostReasonsData : [];
+  // Debug logging for stages
+  if (process.env.NODE_ENV === 'development' || typeof window !== 'undefined') {
+    console.log('[usePipeline] stagesData:', stagesData, 'stagesError:', stagesError, 'stagesLoading:', stagesLoading);
+  }
+
+  // Transform data - handle both array and { data: [...] } formats
+  const stages = Array.isArray(stagesData)
+    ? stagesData
+    : (stagesData && 'data' in stagesData && Array.isArray(stagesData.data))
+      ? stagesData.data
+      : [];
+  // Handle both array and { data: [...] } formats for all data sources
+  const extractArray = (data: any): any[] => {
+    if (Array.isArray(data)) return data;
+    if (data && 'data' in data && Array.isArray(data.data)) return data.data;
+    return [];
+  };
+
+  const tags = extractArray(tagsData);
+  const contacts = extractArray(contactsData);
+  const accounts = extractArray(accountsData);
+  const wonReasons = extractArray(wonReasonsData);
+  const lostReasons = extractArray(lostReasonsData);
   const closedDealsRaw = closedDealsData?.data || [];
 
   // Transform pipeline data
@@ -138,9 +154,19 @@ export function usePipelineData() {
     winRate,
   };
 
-  const isLoading = pipelineLoading || stagesLoading || tagsLoading ||
-    contactsLoading || accountsLoading || wonReasonsLoading ||
-    lostReasonsLoading || closedDealsLoading;
+  // Only show loading on initial load (when we have no data yet)
+  // This prevents full page flash on revalidation
+  const hasData = pipelineData || stagesData || contactsData || accountsData;
+  const isInitialLoading = !hasData && (pipelineLoading || stagesLoading || contactsLoading || accountsLoading);
+  const isLoading = isInitialLoading;
+
+  // Combine all errors - prioritize showing the first one found
+  const error = pipelineError || stagesError || null;
+
+  // Log stage error if present (helpful for debugging)
+  if (stagesError) {
+    console.error('[usePipeline] Stages fetch error:', stagesError);
+  }
 
   return {
     dealStages,
@@ -174,7 +200,8 @@ export function usePipelineData() {
     })),
     pipelineMetrics,
     isLoading,
-    error: pipelineError,
+    error,
+    stagesError, // Also expose stages error specifically for debugging
   };
 }
 

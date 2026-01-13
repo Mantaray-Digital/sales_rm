@@ -46,38 +46,67 @@ async function buildWhereClause(organizationId: string, role: string, userId: st
 export const dealRoutes = new Elysia({ prefix: '/deals' })
   .use(authPlugin)
 
-  .get('/', async ({ user, query }) => {
-    const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
+  .get('/', async ({ user, query, set }) => {
+    try {
+      const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, closed, stageId, ownerId } = query;
 
-    const where = await buildWhereClause(user.organizationId, user.role, user.id);
+      console.log('[deals GET /] Query params:', { page, limit, sortBy, sortOrder, search, status, closed, stageId, ownerId });
+      console.log('[deals GET /] User:', { id: user.id, organizationId: user.organizationId, role: user.role });
 
-    if (search) {
-      where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+      const where = await buildWhereClause(user.organizationId, user.role, user.id);
+
+      if (search) {
+        where.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+      }
+
+      // Handle closed=true parameter (gets both WON and LOST deals)
+      if (closed === 'true') {
+        where.status = { in: ['WON', 'LOST'] };
+        console.log('[deals GET /] Closed filter applied, status:', where.status);
+      } else if (status) {
+        // Handle single status or comma-separated status values
+        if (status.includes(',')) {
+          const statuses = status.split(',').map((s: string) => s.trim());
+          where.status = { in: statuses };
+        } else {
+          where.status = status;
+        }
+        console.log('[deals GET /] Status filter:', where.status);
+      }
+
+      if (stageId) where.stageId = stageId;
+      if (ownerId) where.ownerId = ownerId;
+
+      console.log('[deals GET /] Final where clause:', JSON.stringify(where, null, 2));
+
+      const [data, total] = await Promise.all([
+        db.deal.findMany({
+          where,
+          include: {
+            stage: { select: { id: true, name: true, color: true, order: true } },
+            contact: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+          },
+          skip: (Number(page) - 1) * Number(limit),
+          take: Number(limit),
+          orderBy: { [sortBy as string]: sortOrder },
+        }),
+        db.deal.count({ where }),
+      ]);
+
+      console.log('[deals GET /] Found', data.length, 'deals, total:', total);
+
+      return {
+        data,
+        meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+      };
+    } catch (error: any) {
+      console.error('[deals GET /] ERROR:', error.message);
+      console.error('[deals GET /] Stack:', error.stack);
+      set.status = 500;
+      return { error: 'Internal server error', message: error.message };
     }
-    if (status) where.status = status;
-    if (stageId) where.stageId = stageId;
-    if (ownerId) where.ownerId = ownerId;
-
-    const [data, total] = await Promise.all([
-      db.deal.findMany({
-        where,
-        include: {
-          stage: { select: { id: true, name: true, color: true, order: true } },
-          contact: { select: { id: true, name: true } },
-          account: { select: { id: true, name: true } },
-          owner: { select: { id: true, name: true, avatarUrl: true } },
-        },
-        skip: (Number(page) - 1) * Number(limit),
-        take: Number(limit),
-        orderBy: { [sortBy as string]: sortOrder },
-      }),
-      db.deal.count({ where }),
-    ]);
-
-    return {
-      data,
-      meta: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
-    };
   })
 
   .get('/pipeline', async ({ user }) => {
@@ -103,17 +132,21 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
   })
 
   .get('/won-reasons', async ({ user }) => {
-    return db.dealReason.findMany({
+    const reasons = await db.dealReason.findMany({
       where: { organizationId: user.organizationId, type: 'WON' },
       orderBy: { name: 'asc' },
     });
+    // Return in standardized format: { data: [...] }
+    return { data: reasons };
   })
 
   .get('/lost-reasons', async ({ user }) => {
-    return db.dealReason.findMany({
+    const reasons = await db.dealReason.findMany({
       where: { organizationId: user.organizationId, type: 'LOST' },
       orderBy: { name: 'asc' },
     });
+    // Return in standardized format: { data: [...] }
+    return { data: reasons };
   })
 
   // CRUD for won reasons
@@ -222,10 +255,31 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
     return deal;
   })
 
-  .post('/', async ({ user, body }) => {
+  .post('/', async ({ user, body, set }) => {
+    const dealData = body as any;
+
+    // Get the stage to use its probability as default
+    const stage = await db.dealStage.findFirst({
+      where: { id: dealData.stageId, organizationId: user.organizationId },
+    });
+
+    if (!stage) {
+      set.status = 400;
+      throw new Error('Invalid stage');
+    }
+
     const deal = await db.deal.create({
       data: {
-        ...body,
+        name: dealData.name,
+        value: dealData.value,
+        stageId: dealData.stageId,
+        contactId: dealData.contactId,
+        accountId: dealData.accountId,
+        expectedCloseDate: dealData.expectedCloseDate ? new Date(dealData.expectedCloseDate) : null,
+        priority: dealData.priority,
+        temperature: dealData.temperature,
+        notes: dealData.notes,
+        probability: dealData.probability ?? stage.probability, // Use stage probability as default
         organizationId: user.organizationId,
         ownerId: user.id,
         createdBy: user.id,

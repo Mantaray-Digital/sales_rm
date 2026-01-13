@@ -454,11 +454,147 @@ const app = new Elysia()
           orderBy: { name: 'asc' },
         });
       })
+      .post('/deals/won-reasons', async ({ user, body, set }: any) => {
+        console.log('[deals/won-reasons POST] Creating won reason:', body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can create won reasons' };
+        }
+
+        const { name, category } = body;
+
+        const reason = await db.wonReason.create({
+          data: { name, category, organizationId: user.organizationId },
+        });
+
+        console.log('[deals/won-reasons POST] Won reason created:', reason);
+        return reason;
+      })
+      .patch('/deals/won-reasons/:id', async ({ user, params, body, set }: any) => {
+        console.log('[deals/won-reasons PATCH /:id] Updating won reason:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can update won reasons' };
+        }
+
+        const reason = await db.wonReason.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!reason) {
+          set.status = 404;
+          return { error: 'Won reason not found' };
+        }
+
+        const { name, category } = body;
+
+        const updated = await db.wonReason.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(category !== undefined && { category }),
+          },
+        });
+
+        console.log('[deals/won-reasons PATCH /:id] Won reason updated:', updated);
+        return updated;
+      })
+      .delete('/deals/won-reasons/:id', async ({ user, params, set }: any) => {
+        console.log('[deals/won-reasons DELETE /:id] Deleting won reason:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can delete won reasons' };
+        }
+
+        const reason = await db.wonReason.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!reason) {
+          set.status = 404;
+          return { error: 'Won reason not found' };
+        }
+
+        await db.wonReason.delete({ where: { id: params.id } });
+        console.log('[deals/won-reasons DELETE /:id] Won reason deleted successfully');
+        return { message: 'Won reason deleted successfully' };
+      })
       .get('/deals/lost-reasons', async ({ user }: any) => {
         return db.lostReason.findMany({
           where: { organizationId: user.organizationId },
           orderBy: { name: 'asc' },
         });
+      })
+      .post('/deals/lost-reasons', async ({ user, body, set }: any) => {
+        console.log('[deals/lost-reasons POST] Creating lost reason:', body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can create lost reasons' };
+        }
+
+        const { name, category } = body;
+
+        const reason = await db.lostReason.create({
+          data: { name, category, organizationId: user.organizationId },
+        });
+
+        console.log('[deals/lost-reasons POST] Lost reason created:', reason);
+        return reason;
+      })
+      .patch('/deals/lost-reasons/:id', async ({ user, params, body, set }: any) => {
+        console.log('[deals/lost-reasons PATCH /:id] Updating lost reason:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can update lost reasons' };
+        }
+
+        const reason = await db.lostReason.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!reason) {
+          set.status = 404;
+          return { error: 'Lost reason not found' };
+        }
+
+        const { name, category } = body;
+
+        const updated = await db.lostReason.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(category !== undefined && { category }),
+          },
+        });
+
+        console.log('[deals/lost-reasons PATCH /:id] Lost reason updated:', updated);
+        return updated;
+      })
+      .delete('/deals/lost-reasons/:id', async ({ user, params, set }: any) => {
+        console.log('[deals/lost-reasons DELETE /:id] Deleting lost reason:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can delete lost reasons' };
+        }
+
+        const reason = await db.lostReason.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!reason) {
+          set.status = 404;
+          return { error: 'Lost reason not found' };
+        }
+
+        await db.lostReason.delete({ where: { id: params.id } });
+        console.log('[deals/lost-reasons DELETE /:id] Lost reason deleted successfully');
+        return { message: 'Lost reason deleted successfully' };
       })
       .get('/deals/:id', async ({ user, params, set }: any) => {
         const where: any = { organizationId: user.organizationId, id: params.id };
@@ -824,12 +960,19 @@ const app = new Elysia()
         return { updated: result.count };
       })
       .get('/tasks', async ({ user, query }: any) => {
-        const { page = 1, limit = 20 } = query;
+        const { page = 1, limit = 20, status, priority, assigneeId, dealId, contactId, accountId } = query;
         const where: any = { organizationId: user.organizationId };
 
         if (user.role === 'REP') {
           where.assigneeId = user.id;
         }
+
+        if (status) where.status = status;
+        if (priority) where.priority = priority;
+        if (assigneeId) where.assigneeId = assigneeId;
+        if (dealId) where.dealId = dealId;
+        if (contactId) where.contactId = contactId;
+        if (accountId) where.accountId = accountId;
 
         const [data, total] = await Promise.all([
           db.task.findMany({
@@ -838,6 +981,7 @@ const app = new Elysia()
               assignee: { select: { id: true, name: true, avatarUrl: true } },
               contact: { select: { id: true, name: true } },
               deal: { select: { id: true, name: true } },
+              account: { select: { id: true, name: true } },
             },
             skip: (Number(page) - 1) * Number(limit),
             take: Number(limit),
@@ -848,12 +992,231 @@ const app = new Elysia()
 
         return { data, meta: { total, page: Number(page), limit: Number(limit) } };
       })
+      .get('/tasks/my', async ({ user }: any) => {
+        console.log('[tasks GET /my] Fetching my tasks');
+
+        const tasks = await db.task.findMany({
+          where: {
+            assigneeId: user.id,
+            organizationId: user.organizationId,
+            status: { not: 'COMPLETED' },
+          },
+          include: {
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true, value: true } },
+            account: { select: { id: true, name: true } },
+          },
+          orderBy: [
+            { priority: 'desc' },
+            { dueDate: 'asc' },
+          ],
+        });
+
+        console.log('[tasks GET /my] Found', tasks.length, 'tasks');
+        return { data: tasks };
+      })
+      .get('/tasks/:id', async ({ user, params, set }: any) => {
+        console.log('[tasks GET /:id] Fetching task:', params.id);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.assigneeId = user.id;
+        }
+
+        const task = await db.task.findFirst({
+          where,
+          include: {
+            assignee: { select: { id: true, name: true, email: true, avatarUrl: true } },
+            contact: { select: { id: true, name: true, email: true, phone: true } },
+            deal: { select: { id: true, name: true, value: true, stage: { select: { id: true, name: true } } } },
+            account: { select: { id: true, name: true, website: true } },
+            createdBy: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        if (!task) {
+          console.log('[tasks GET /:id] Task not found:', params.id);
+          set.status = 404;
+          return { error: 'Task not found' };
+        }
+
+        console.log('[tasks GET /:id] Task found:', task);
+        return task;
+      })
+      .post('/tasks', async ({ user, body }: any) => {
+        console.log('[tasks POST] Creating task:', body);
+
+        const { title, description, dueDate, priority = 'MEDIUM', assigneeId, dealId, contactId, accountId } = body;
+
+        const task = await db.task.create({
+          data: {
+            title,
+            description,
+            dueDate: dueDate ? new Date(dueDate) : null,
+            priority,
+            assigneeId: assigneeId || user.id,
+            dealId,
+            contactId,
+            accountId,
+            organizationId: user.organizationId,
+            createdById: user.id,
+            status: 'TODO',
+          },
+          include: {
+            assignee: { select: { id: true, name: true, avatarUrl: true } },
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+          },
+        });
+
+        console.log('[tasks POST] Task created:', task);
+        return task;
+      })
+      .patch('/tasks/:id', async ({ user, params, body, set }: any) => {
+        console.log('[tasks PATCH /:id] Updating task:', params.id, body);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.assigneeId = user.id;
+        }
+
+        const existing = await db.task.findFirst({ where });
+        if (!existing) {
+          console.log('[tasks PATCH /:id] Task not found:', params.id);
+          set.status = 404;
+          return { error: 'Task not found' };
+        }
+
+        const { title, description, dueDate, priority, assigneeId, status } = body;
+
+        const task = await db.task.update({
+          where: { id: params.id },
+          data: {
+            ...(title !== undefined && { title }),
+            ...(description !== undefined && { description }),
+            ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
+            ...(priority !== undefined && { priority }),
+            ...(assigneeId !== undefined && { assigneeId }),
+            ...(status !== undefined && { status }),
+          },
+          include: {
+            assignee: { select: { id: true, name: true, avatarUrl: true } },
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+          },
+        });
+
+        console.log('[tasks PATCH /:id] Task updated:', task);
+        return task;
+      })
+      .delete('/tasks/:id', async ({ user, params, set }: any) => {
+        console.log('[tasks DELETE /:id] Deleting task:', params.id);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.assigneeId = user.id;
+        }
+
+        const existing = await db.task.findFirst({ where });
+        if (!existing) {
+          console.log('[tasks DELETE /:id] Task not found:', params.id);
+          set.status = 404;
+          return { error: 'Task not found' };
+        }
+
+        await db.task.delete({ where: { id: params.id } });
+        console.log('[tasks DELETE /:id] Task deleted successfully');
+        return { message: 'Task deleted successfully' };
+      })
+      .post('/tasks/:id/complete', async ({ user, params, set }: any) => {
+        console.log('[tasks POST /:id/complete] Completing task:', params.id);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.assigneeId = user.id;
+        }
+
+        const existing = await db.task.findFirst({ where });
+        if (!existing) {
+          console.log('[tasks POST /:id/complete] Task not found:', params.id);
+          set.status = 404;
+          return { error: 'Task not found' };
+        }
+
+        const task = await db.task.update({
+          where: { id: params.id },
+          data: {
+            status: 'COMPLETED',
+            completedAt: new Date(),
+          },
+          include: {
+            assignee: { select: { id: true, name: true, avatarUrl: true } },
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+          },
+        });
+
+        console.log('[tasks POST /:id/complete] Task completed:', task);
+        return task;
+      })
+      .post('/tasks/:id/snooze', async ({ user, params, body, set }: any) => {
+        console.log('[tasks POST /:id/snooze] Snoozing task:', params.id);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.assigneeId = user.id;
+        }
+
+        const existing = await db.task.findFirst({ where });
+        if (!existing) {
+          console.log('[tasks POST /:id/snooze] Task not found:', params.id);
+          set.status = 404;
+          return { error: 'Task not found' };
+        }
+
+        const { until } = body;
+
+        if (!until) {
+          set.status = 400;
+          return { error: 'until date is required' };
+        }
+
+        const task = await db.task.update({
+          where: { id: params.id },
+          data: {
+            dueDate: new Date(until),
+            snoozedUntil: new Date(),
+          },
+          include: {
+            assignee: { select: { id: true, name: true, avatarUrl: true } },
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+          },
+        });
+
+        console.log('[tasks POST /:id/snooze] Task snoozed:', task);
+        return task;
+      })
       .get('/activities', async ({ user, query }: any) => {
-        const { page = 1, limit = 20 } = query;
+        const { page = 1, limit = 20, type, dealId, contactId, accountId, includeSystem, includeDeleted } = query;
         const where: any = { organizationId: user.organizationId };
 
         if (user.role === 'REP') {
           where.createdBy = user.id;
+        }
+
+        if (type) where.type = type;
+        if (dealId) where.dealId = dealId;
+        if (contactId) where.contactId = contactId;
+        if (accountId) where.accountId = accountId;
+        // Note: 'SYSTEM' is not a valid ActivityType enum value, so we skip this filter
+        // The ActivityType enum values are: CALL, EMAIL, MEETING, NOTE, STAGE_CHANGE, VALUE_CHANGE, DEAL_WON, DEAL_LOST, DEAL_CREATED, STATUS_CHANGE, DEAL_REOPENED
+        if (includeDeleted !== 'true') {
+          where.deletedAt = null;
         }
 
         const [data, total] = await Promise.all([
@@ -862,6 +1225,8 @@ const app = new Elysia()
             include: {
               contact: { select: { id: true, name: true } },
               deal: { select: { id: true, name: true } },
+              account: { select: { id: true, name: true } },
+              user: { select: { id: true, name: true, avatarUrl: true } },
             },
             skip: (Number(page) - 1) * Number(limit),
             take: Number(limit),
@@ -872,6 +1237,310 @@ const app = new Elysia()
 
         return { data, meta: { total, page: Number(page), limit: Number(limit) } };
       })
+      .get('/activities/deal/:dealId', async ({ user, params }: any) => {
+        console.log('[activities GET /deal/:dealId] Fetching activities for deal:', params.dealId);
+
+        const activities = await db.activity.findMany({
+          where: {
+            dealId: params.dealId,
+            organizationId: user.organizationId,
+          },
+          include: {
+            contact: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+            user: { select: { id: true, name: true, avatarUrl: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+
+        console.log('[activities GET /deal/:dealId] Found', activities.length, 'activities');
+        return { data: activities };
+      })
+      .get('/activities/:id', async ({ user, params, set }: any) => {
+        console.log('[activities GET /:id] Fetching activity:', params.id);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.userId = user.id;
+        }
+
+        const activity = await db.activity.findFirst({
+          where,
+          include: {
+            contact: { select: { id: true, name: true, email: true, phone: true } },
+            deal: { select: { id: true, name: true, value: true, stage: { select: { id: true, name: true } } } },
+            account: { select: { id: true, name: true, website: true } },
+            user: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        if (!activity) {
+          console.log('[activities GET /:id] Activity not found:', params.id);
+          set.status = 404;
+          return { error: 'Activity not found' };
+        }
+
+        console.log('[activities GET /:id] Activity found:', activity);
+        return activity;
+      })
+      .post('/activities', async ({ user, body }: any) => {
+        console.log('[activities POST] Creating activity:', body);
+
+        const { type, subject, description, dealId, contactId, accountId, outcome, duration, occurredAt } = body;
+
+        const activity = await db.activity.create({
+          data: {
+            type,
+            subject,
+            description,
+            dealId,
+            contactId,
+            accountId,
+            outcome,
+            duration,
+            occurredAt: occurredAt ? new Date(occurredAt) : new Date(),
+            userId: user.id,
+            organizationId: user.organizationId,
+          },
+          include: {
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+          },
+        });
+
+        console.log('[activities POST] Activity created:', activity);
+        return activity;
+      })
+      .patch('/activities/:id', async ({ user, params, body, set }: any) => {
+        console.log('[activities PATCH /:id] Updating activity:', params.id, body);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.userId = user.id;
+        }
+
+        const existing = await db.activity.findFirst({ where });
+        if (!existing) {
+          console.log('[activities PATCH /:id] Activity not found:', params.id);
+          set.status = 404;
+          return { error: 'Activity not found' };
+        }
+
+        const { subject, description, outcome, duration, occurredAt } = body;
+
+        const activity = await db.activity.update({
+          where: { id: params.id },
+          data: {
+            ...(subject !== undefined && { subject }),
+            ...(description !== undefined && { description }),
+            ...(outcome !== undefined && { outcome }),
+            ...(duration !== undefined && { duration }),
+            ...(occurredAt !== undefined && { occurredAt: occurredAt ? new Date(occurredAt) : undefined }),
+          },
+          include: {
+            contact: { select: { id: true, name: true } },
+            deal: { select: { id: true, name: true } },
+            account: { select: { id: true, name: true } },
+          },
+        });
+
+        console.log('[activities PATCH /:id] Activity updated:', activity);
+        return activity;
+      })
+      .delete('/activities/:id', async ({ user, params, set }: any) => {
+        console.log('[activities DELETE /:id] Deleting activity:', params.id);
+
+        const where: any = { id: params.id, organizationId: user.organizationId };
+        if (user.role === 'REP') {
+          where.userId = user.id;
+        }
+
+        const existing = await db.activity.findFirst({ where });
+        if (!existing) {
+          console.log('[activities DELETE /:id] Activity not found:', params.id);
+          set.status = 404;
+          return { error: 'Activity not found' };
+        }
+
+        await db.activity.delete({ where: { id: params.id } });
+        console.log('[activities DELETE /:id] Activity deleted successfully');
+        return { message: 'Activity deleted successfully' };
+      })
+      // ==================== TEAM ACTIVITY ====================
+      .get('/team-activity', async ({ user, query, set }: any) => {
+        console.log('[team-activity GET] Fetching team activity');
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can access team activity' };
+        }
+
+        const { page = 1, limit = 20, userId, entityType, action, dateFrom, dateTo } = query;
+        const where: any = { organizationId: user.organizationId };
+
+        if (userId) where.userId = userId;
+        if (entityType) where.entityType = entityType;
+        if (action) where.action = action;
+        if (dateFrom) where.createdAt = { ...where.createdAt, gte: new Date(dateFrom) };
+        if (dateTo) where.createdAt = { ...where.createdAt, lte: new Date(dateTo) };
+
+        const [data, total] = await Promise.all([
+          db.auditLog.findMany({
+            where,
+            include: {
+              user: { select: { id: true, name: true, avatarUrl: true } },
+            },
+            skip: (Number(page) - 1) * Number(limit),
+            take: Number(limit),
+            orderBy: { createdAt: 'desc' },
+          }),
+          db.auditLog.count({ where }),
+        ]);
+
+        console.log('[team-activity GET] Found', total, 'activities');
+        return { data, meta: { total, page: Number(page), limit: Number(limit) } };
+      })
+      .get('/team-activity/summary', async ({ user, query, set }: any) => {
+        console.log('[team-activity GET /summary] Fetching activity summary');
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can access activity summary' };
+        }
+
+        const { period = 'week' } = query;
+        const now = new Date();
+        let startDate: Date;
+
+        switch (period) {
+          case 'day':
+            startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            break;
+          case 'week':
+            startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            break;
+          case 'month':
+            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            break;
+          default:
+            startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        }
+
+        const activities = await db.auditLog.findMany({
+          where: {
+            organizationId: user.organizationId,
+            createdAt: { gte: startDate },
+          },
+          include: {
+            user: {
+              select: { id: true, name: true, avatarUrl: true },
+            },
+          },
+        });
+
+        // Build byAction as array
+        const byActionMap = activities.reduce((acc: any, a: any) => {
+          acc[a.action] = (acc[a.action] || 0) + 1;
+          return acc;
+        }, {});
+        const byAction = Object.entries(byActionMap).map(([action, count]) => ({ action, count }));
+
+        // Build byEntityType as array
+        const byEntityTypeMap = activities.reduce((acc: any, a: any) => {
+          acc[a.entityType] = (acc[a.entityType] || 0) + 1;
+          return acc;
+        }, {});
+        const byEntityType = Object.entries(byEntityTypeMap).map(([entityType, count]) => ({ entityType, count }));
+
+        // Build byUser as array with user details
+        const byUserMap = activities.reduce((acc: any, a: any) => {
+          if (!acc[a.userId]) {
+            acc[a.userId] = { user: a.user, count: 0 };
+          }
+          acc[a.userId].count += 1;
+          return acc;
+        }, {});
+        const byUser = Object.values(byUserMap);
+
+        const summary = {
+          period,
+          startDate,
+          endDate: now,
+          byAction,
+          byEntityType,
+          byUser,
+        };
+
+        console.log('[team-activity GET /summary] Summary:', summary);
+        return summary;
+      })
+      .get('/team-activity/members', async ({ user, set }: any) => {
+        console.log('[team-activity GET /members] Fetching team members');
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can access team members' };
+        }
+
+        const members = await db.user.findMany({
+          where: { organizationId: user.organizationId, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            avatarUrl: true,
+            role: true,
+            teamId: true,
+            team: { select: { id: true, name: true } },
+          },
+          orderBy: { name: 'asc' },
+        });
+
+        console.log('[team-activity GET /members] Found', members.length, 'members');
+        return { data: members };
+      })
+      // ==================== ORGANIZATION ====================
+      .get('/organization', async ({ user }: any) => {
+        console.log('[organization GET] Fetching organization');
+
+        const organization = await db.organization.findUnique({
+          where: { id: user.organizationId },
+        });
+
+        if (!organization) {
+          console.log('[organization GET] Organization not found:', user.organizationId);
+          return { error: 'Organization not found' };
+        }
+
+        console.log('[organization GET] Organization found:', organization);
+        return organization;
+      })
+      .patch('/organization', async ({ user, body, set }: any) => {
+        console.log('[organization PATCH] Updating organization:', body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can update organization' };
+        }
+
+        const { name, timezone, currency, dateFormat, logoUrl } = body;
+
+        const organization = await db.organization.update({
+          where: { id: user.organizationId },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(timezone !== undefined && { timezone }),
+            ...(currency !== undefined && { currency }),
+            ...(dateFormat !== undefined && { dateFormat }),
+            ...(logoUrl !== undefined && { logoUrl }),
+          },
+        });
+
+        console.log('[organization PATCH] Organization updated:', organization);
+        return organization;
+      })
+      // ==================== TEAMS ====================
       .get('/teams', async ({ user }: any) => {
         const teams = await db.team.findMany({
           where: { organizationId: user.organizationId },
@@ -883,12 +1552,549 @@ const app = new Elysia()
         });
         return { data: teams };
       })
+      .get('/teams/:id', async ({ user, params, set }: any) => {
+        console.log('[teams GET /:id] Fetching team:', params.id);
+
+        const team = await db.team.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: {
+            manager: { select: { id: true, name: true, email: true, avatarUrl: true } },
+            members: { select: { id: true, name: true, email: true, avatarUrl: true } },
+          },
+        });
+
+        if (!team) {
+          console.log('[teams GET /:id] Team not found:', params.id);
+          set.status = 404;
+          return { error: 'Team not found' };
+        }
+
+        console.log('[teams GET /:id] Team found:', team);
+        return team;
+      })
+      .post('/teams', async ({ user, body, set }: any) => {
+        console.log('[teams POST] Creating team:', body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can create teams' };
+        }
+
+        const { name, managerId } = body;
+
+        // Verify manager exists and belongs to org
+        const manager = await db.user.findFirst({
+          where: { id: managerId, organizationId: user.organizationId },
+        });
+
+        if (!manager) {
+          console.log('[teams POST] Manager not found:', managerId);
+          return { error: 'Manager not found in your organization' };
+        }
+
+        const team = await db.team.create({
+          data: {
+            name,
+            managerId,
+            organizationId: user.organizationId,
+          },
+          include: {
+            manager: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        console.log('[teams POST] Team created:', team);
+        return team;
+      })
+      .patch('/teams/:id', async ({ user, params, body, set }: any) => {
+        console.log('[teams PATCH /:id] Updating team:', params.id, body);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can update teams' };
+        }
+
+        const team = await db.team.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!team) {
+          console.log('[teams PATCH /:id] Team not found:', params.id);
+          set.status = 404;
+          return { error: 'Team not found' };
+        }
+
+        // Managers can only update their own team
+        if (user.role === 'MANAGER' && user.teamId !== params.id) {
+          set.status = 403;
+          return { error: 'You can only update your own team' };
+        }
+
+        const { name, managerId } = body;
+
+        const updated = await db.team.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(managerId !== undefined && { managerId }),
+          },
+          include: {
+            manager: { select: { id: true, name: true, avatarUrl: true } },
+          },
+        });
+
+        console.log('[teams PATCH /:id] Team updated:', updated);
+        return updated;
+      })
+      .delete('/teams/:id', async ({ user, params, set }: any) => {
+        console.log('[teams DELETE /:id] Deleting team:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can delete teams' };
+        }
+
+        const team = await db.team.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: { members: true },
+        });
+
+        if (!team) {
+          console.log('[teams DELETE /:id] Team not found:', params.id);
+          set.status = 404;
+          return { error: 'Team not found' };
+        }
+
+        if (team.members.length > 0) {
+          return { error: 'Cannot delete team with members. Please reassign members first.' };
+        }
+
+        await db.team.delete({ where: { id: params.id } });
+        console.log('[teams DELETE /:id] Team deleted successfully');
+        return { message: 'Team deleted successfully' };
+      })
+      .post('/teams/:id/members', async ({ user, params, body, set }: any) => {
+        console.log('[teams POST /:id/members] Adding member to team:', params.id);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can add members' };
+        }
+
+        const team = await db.team.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!team) {
+          console.log('[teams POST /:id/members] Team not found:', params.id);
+          set.status = 404;
+          return { error: 'Team not found' };
+        }
+
+        const { userId } = body;
+
+        const userMember = await db.user.findFirst({
+          where: { id: userId, organizationId: user.organizationId },
+        });
+
+        if (!userMember) {
+          return { error: 'User not found in your organization' };
+        }
+
+        const updated = await db.user.update({
+          where: { id: userId },
+          data: { teamId: params.id },
+          select: { id: true, name: true, email: true, avatarUrl: true },
+        });
+
+        console.log('[teams POST /:id/members] Member added:', updated);
+        return updated;
+      })
+      .delete('/teams/:id/members/:userId', async ({ user, params, set }: any) => {
+        console.log('[teams DELETE /:id/members/:userId] Removing member from team:', params.userId);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can remove members' };
+        }
+
+        const team = await db.team.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!team) {
+          console.log('[teams DELETE /:id/members/:userId] Team not found:', params.id);
+          set.status = 404;
+          return { error: 'Team not found' };
+        }
+
+        const userMember = await db.user.findFirst({
+          where: { id: params.userId, organizationId: user.organizationId },
+        });
+
+        if (!userMember) {
+          set.status = 404;
+          return { error: 'User not found' };
+        }
+
+        await db.user.update({
+          where: { id: params.userId },
+          data: { teamId: null },
+        });
+
+        console.log('[teams DELETE /:id/members/:userId] Member removed successfully');
+        return { message: 'Member removed successfully' };
+      })
+      // ==================== USERS ====================
+      .get('/users', async ({ user, set }: any) => {
+        console.log('[users GET] Fetching users');
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can list users' };
+        }
+
+        const users = await db.user.findMany({
+          where: { organizationId: user.organizationId, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            avatarUrl: true,
+            teamId: true,
+            team: { select: { id: true, name: true } },
+            customRoleId: true,
+            createdAt: true,
+          },
+          orderBy: { name: 'asc' },
+        });
+
+        console.log('[users GET] Found', users.length, 'users');
+        return { data: users };
+      })
+      .post('/users', async ({ user, body, set }: any) => {
+        console.log('[users POST] Creating user:', body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can create users' };
+        }
+
+        const { email, name, password, customRoleId, teamId } = body;
+
+        // Check if user already exists
+        const existing = await db.user.findFirst({
+          where: { email },
+        });
+
+        if (existing) {
+          return { error: 'A user with this email already exists' };
+        }
+
+        // Hash password
+        const hasher = await import('bcryptjs');
+        const passwordHash = await hasher.default.hash(password, 10);
+
+        const newUser = await db.user.create({
+          data: {
+            email,
+            name,
+            passwordHash,
+            customRoleId,
+            teamId,
+            organizationId: user.organizationId,
+            role: 'REP',
+          },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            avatarUrl: true,
+            teamId: true,
+            customRoleId: true,
+            createdAt: true,
+          },
+        });
+
+        console.log('[users POST] User created:', newUser);
+        return newUser;
+      })
+      .patch('/users/:id/role', async ({ user, params, body, set }: any) => {
+        console.log('[users PATCH /:id/role] Updating user role:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can update user roles' };
+        }
+
+        const targetUser = await db.user.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!targetUser) {
+          console.log('[users PATCH /:id/role] User not found:', params.id);
+          set.status = 404;
+          return { error: 'User not found' };
+        }
+
+        if (targetUser.id === user.id) {
+          return { error: 'You cannot change your own role' };
+        }
+
+        const { customRoleId } = body;
+
+        const updated = await db.user.update({
+          where: { id: params.id },
+          data: {
+            customRoleId,
+            role: 'REP',
+          },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            customRoleId: true,
+          },
+        });
+
+        console.log('[users PATCH /:id/role] Role updated:', updated);
+        return updated;
+      })
+      .delete('/users/:id', async ({ user, params, set }: any) => {
+        console.log('[users DELETE /:id] Deleting user:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can delete users' };
+        }
+
+        const targetUser = await db.user.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!targetUser) {
+          console.log('[users DELETE /:id] User not found:', params.id);
+          set.status = 404;
+          return { error: 'User not found' };
+        }
+
+        if (targetUser.id === user.id) {
+          return { error: 'You cannot delete your own account' };
+        }
+
+        // Soft delete
+        await db.user.update({
+          where: { id: params.id },
+          data: { deletedAt: new Date() },
+        });
+
+        console.log('[users DELETE /:id] User deleted successfully');
+        return { message: 'User deleted successfully' };
+      })
+      // ==================== INVITATIONS ====================
+      .get('/invitations', async ({ user, set }: any) => {
+        console.log('[invitations GET] Fetching invitations');
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can list invitations' };
+        }
+
+        const invitations = await db.invitation.findMany({
+          where: {
+            organizationId: user.organizationId,
+            status: 'PENDING',
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+
+        console.log('[invitations GET] Found', invitations.length, 'invitations');
+        return { data: invitations };
+      })
+      .post('/invitations', async ({ user, body, set }: any) => {
+        console.log('[invitations POST] Creating invitation:', body);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can create invitations' };
+        }
+
+        const { email, customRoleId, teamId } = body;
+
+        // Check if user already exists
+        const existingUser = await db.user.findFirst({
+          where: { email },
+        });
+
+        if (existingUser) {
+          return { error: 'A user with this email already exists' };
+        }
+
+        // Check for pending invitation
+        const existingInvitation = await db.invitation.findFirst({
+          where: {
+            email,
+            organizationId: user.organizationId,
+            status: 'PENDING',
+          },
+        });
+
+        if (existingInvitation) {
+          return { error: 'A pending invitation for this email already exists' };
+        }
+
+        // Generate token
+        const crypto = await import('crypto');
+        const token = crypto.randomBytes(32).toString('hex');
+
+        const invitation = await db.invitation.create({
+          data: {
+            email,
+            token,
+            customRoleId,
+            teamId,
+            organizationId: user.organizationId,
+            role: 'REP',
+            invitedById: user.id,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          },
+        });
+
+        console.log('[invitations POST] Invitation created:', invitation);
+        // TODO: Send email with invitation link
+        return invitation;
+      })
+      .delete('/invitations/:id', async ({ user, params, set }: any) => {
+        console.log('[invitations DELETE /:id] Revoking invitation:', params.id);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can revoke invitations' };
+        }
+
+        const invitation = await db.invitation.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!invitation) {
+          console.log('[invitations DELETE /:id] Invitation not found:', params.id);
+          set.status = 404;
+          return { error: 'Invitation not found' };
+        }
+
+        await db.invitation.delete({ where: { id: params.id } });
+        console.log('[invitations DELETE /:id] Invitation revoked successfully');
+        return { message: 'Invitation revoked successfully' };
+      })
       .get('/tags', async ({ user }: any) => {
         const tags = await db.tag.findMany({
           where: { organizationId: user.organizationId },
           orderBy: { name: 'asc' },
         });
         return { data: tags };
+      })
+      .get('/tags/:id', async ({ user, params, set }: any) => {
+        console.log('[tags GET /:id] Fetching tag:', params.id);
+
+        const tag = await db.tag.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!tag) {
+          console.log('[tags GET /:id] Tag not found:', params.id);
+          set.status = 404;
+          return { error: 'Tag not found' };
+        }
+
+        console.log('[tags GET /:id] Tag found:', tag);
+        return tag;
+      })
+      .post('/tags', async ({ user, body }: any) => {
+        console.log('[tags POST] Creating tag:', body);
+
+        const { name, color = '#6b7280' } = body;
+
+        // Check for duplicate name
+        const existing = await db.tag.findFirst({
+          where: { name, organizationId: user.organizationId },
+        });
+
+        if (existing) {
+          console.log('[tags POST] Tag with this name already exists:', name);
+          return { error: 'A tag with this name already exists' };
+        }
+
+        const tag = await db.tag.create({
+          data: {
+            name,
+            color,
+            organizationId: user.organizationId,
+          },
+        });
+
+        console.log('[tags POST] Tag created:', tag);
+        return tag;
+      })
+      .patch('/tags/:id', async ({ user, params, body, set }: any) => {
+        console.log('[tags PATCH /:id] Updating tag:', params.id, body);
+
+        const existing = await db.tag.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          console.log('[tags PATCH /:id] Tag not found:', params.id);
+          set.status = 404;
+          return { error: 'Tag not found' };
+        }
+
+        const { name, color } = body;
+
+        // Check for duplicate name if name is being changed
+        if (name && name !== existing.name) {
+          const duplicate = await db.tag.findFirst({
+            where: {
+              name,
+              organizationId: user.organizationId,
+              id: { not: params.id },
+            },
+          });
+
+          if (duplicate) {
+            return { error: 'A tag with this name already exists' };
+          }
+        }
+
+        const tag = await db.tag.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(color !== undefined && { color }),
+          },
+        });
+
+        console.log('[tags PATCH /:id] Tag updated:', tag);
+        return tag;
+      })
+      .delete('/tags/:id', async ({ user, params, set }: any) => {
+        console.log('[tags DELETE /:id] Deleting tag:', params.id);
+
+        const existing = await db.tag.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          console.log('[tags DELETE /:id] Tag not found:', params.id);
+          set.status = 404;
+          return { error: 'Tag not found' };
+        }
+
+        await db.tag.delete({ where: { id: params.id } });
+        console.log('[tags DELETE /:id] Tag deleted successfully');
+        return { message: 'Tag deleted successfully' };
       })
       .get('/roles', async ({ user }: any) => {
         const roles = await db.role.findMany({
@@ -905,6 +2111,146 @@ const app = new Elysia()
           scopes: SCOPES,
         };
       })
+      .get('/roles/:id', async ({ user, params, set }: any) => {
+        console.log('[roles GET /:id] Fetching role:', params.id);
+
+        const role = await db.role.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: { permissions: true },
+        });
+
+        if (!role) {
+          console.log('[roles GET /:id] Role not found:', params.id);
+          set.status = 404;
+          return { error: 'Role not found' };
+        }
+
+        console.log('[roles GET /:id] Role found:', role);
+        return role;
+      })
+      .post('/roles', async ({ user, body, set }: any) => {
+        console.log('[roles POST] Creating role:', body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can create roles' };
+        }
+
+        const { name, description, permissions } = body;
+
+        // Check for duplicate name
+        const existing = await db.role.findFirst({
+          where: { name, organizationId: user.organizationId },
+        });
+
+        if (existing) {
+          return { error: 'A role with this name already exists' };
+        }
+
+        const role = await db.role.create({
+          data: {
+            name,
+            description,
+            organizationId: user.organizationId,
+            permissions: {
+              create: permissions.map((permissionId: string) => ({
+                permissionId,
+              })),
+            },
+          },
+          include: { permissions: true },
+        });
+
+        console.log('[roles POST] Role created:', role);
+        return role;
+      })
+      .patch('/roles/:id', async ({ user, params, body, set }: any) => {
+        console.log('[roles PATCH /:id] Updating role:', params.id, body);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can update roles' };
+        }
+
+        const role = await db.role.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!role) {
+          console.log('[roles PATCH /:id] Role not found:', params.id);
+          set.status = 404;
+          return { error: 'Role not found' };
+        }
+
+        const { name, description, permissions } = body;
+
+        // Update role
+        const updated = await db.role.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(description !== undefined && { description }),
+          },
+          include: { permissions: true },
+        });
+
+        // Update permissions if provided
+        if (permissions !== undefined) {
+          // Delete existing permissions
+          await db.rolePermission.deleteMany({
+            where: { roleId: params.id },
+          });
+
+          // Create new permissions
+          if (permissions.length > 0) {
+            await db.rolePermission.createMany({
+              data: permissions.map((permissionId: string) => ({
+                roleId: params.id,
+                permissionId,
+              })),
+            });
+          }
+
+          // Fetch updated role
+          const withPermissions = await db.role.findUnique({
+            where: { id: params.id },
+            include: { permissions: true },
+          });
+
+          console.log('[roles PATCH /:id] Role updated:', withPermissions);
+          return withPermissions;
+        }
+
+        console.log('[roles PATCH /:id] Role updated:', updated);
+        return updated;
+      })
+      .delete('/roles/:id', async ({ user, params, set }: any) => {
+        console.log('[roles DELETE /:id] Deleting role:', params.id);
+
+        if (user.role !== 'ADMIN') {
+          set.status = 403;
+          return { error: 'Only admins can delete roles' };
+        }
+
+        const role = await db.role.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: { _count: { select: { users: true } } },
+        });
+
+        if (!role) {
+          console.log('[roles DELETE /:id] Role not found:', params.id);
+          set.status = 404;
+          return { error: 'Role not found' };
+        }
+
+        if (role._count.users > 0) {
+          return { error: 'Cannot delete role with assigned users. Please reassign users first.' };
+        }
+
+        await db.role.delete({ where: { id: params.id } });
+        console.log('[roles DELETE /:id] Role deleted successfully');
+        return { message: 'Role deleted successfully' };
+      })
       .get('/notifications', async ({ user }: any) => {
         const notifications = await db.notification.findMany({
           where: { userId: user.id },
@@ -912,6 +2258,75 @@ const app = new Elysia()
           take: 50,
         });
         return { data: notifications };
+      })
+      .get('/notifications/count', async ({ user }: any) => {
+        console.log('[notifications GET /count] Fetching unread count');
+
+        const count = await db.notification.count({
+          where: { userId: user.id, readAt: null },
+        });
+
+        console.log('[notifications GET /count] Unread count:', count);
+        return { count };
+      })
+      .patch('/notifications/:id/read', async ({ user, params, set }: any) => {
+        console.log('[notifications PATCH /:id/read] Marking as read:', params.id);
+
+        const notification = await db.notification.findFirst({
+          where: { id: params.id, userId: user.id },
+        });
+
+        if (!notification) {
+          console.log('[notifications PATCH /:id/read] Notification not found:', params.id);
+          set.status = 404;
+          return { error: 'Notification not found' };
+        }
+
+        const updated = await db.notification.update({
+          where: { id: params.id },
+          data: { readAt: new Date() },
+        });
+
+        console.log('[notifications PATCH /:id/read] Marked as read:', updated);
+        return updated;
+      })
+      .post('/notifications/read-all', async ({ user }: any) => {
+        console.log('[notifications POST /read-all] Marking all as read');
+
+        const result = await db.notification.updateMany({
+          where: { userId: user.id, readAt: null },
+          data: { readAt: new Date() },
+        });
+
+        console.log('[notifications POST /read-all] Marked', result.count, 'notifications as read');
+        return { count: result.count };
+      })
+      .delete('/notifications/:id', async ({ user, params, set }: any) => {
+        console.log('[notifications DELETE /:id] Deleting notification:', params.id);
+
+        const notification = await db.notification.findFirst({
+          where: { id: params.id, userId: user.id },
+        });
+
+        if (!notification) {
+          console.log('[notifications DELETE /:id] Notification not found:', params.id);
+          set.status = 404;
+          return { error: 'Notification not found' };
+        }
+
+        await db.notification.delete({ where: { id: params.id } });
+        console.log('[notifications DELETE /:id] Notification deleted successfully');
+        return { message: 'Notification deleted successfully' };
+      })
+      .delete('/notifications', async ({ user }: any) => {
+        console.log('[notifications DELETE] Deleting all notifications');
+
+        const result = await db.notification.deleteMany({
+          where: { userId: user.id },
+        });
+
+        console.log('[notifications DELETE] Deleted', result.count, 'notifications');
+        return { count: result.count, message: 'All notifications deleted successfully' };
       })
       .get('/dashboard/stats', async ({ user, set }: any) => {
         try {
@@ -1213,6 +2628,61 @@ const app = new Elysia()
         }
         await db.playbook.delete({ where: { id: params.id } });
         return { message: 'Playbook deleted' };
+      })
+      .post('/playbooks/:id/clone', async ({ user, params, body, set }: any) => {
+        console.log('[playbooks POST /:id/clone] Cloning playbook:', params.id);
+
+        const playbook = await db.playbook.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+          include: {
+            stageConfigs: {
+              include: { steps: true },
+              orderBy: { order: 'asc' },
+            },
+          },
+        });
+
+        if (!playbook) {
+          console.log('[playbooks POST /:id/clone] Playbook not found:', params.id);
+          set.status = 404;
+          return { error: 'Playbook not found' };
+        }
+
+        const { name } = body;
+
+        // Clone playbook with all stage configs and steps
+        const cloned = await db.playbook.create({
+          data: {
+            name: name || `${playbook.name} (Copy)`,
+            description: playbook.description,
+            organizationId: user.organizationId,
+            isActive: playbook.isActive,
+            createdById: user.id,
+            stageConfigs: {
+              create: playbook.stageConfigs.map((config: any) => ({
+                dealStageId: config.dealStageId,
+                order: config.order,
+                steps: {
+                  create: config.steps.map((step: any) => ({
+                    taskTemplateId: step.taskTemplateId,
+                    order: step.order,
+                    dueOffsetMinutes: step.dueOffsetMinutes,
+                    relativeTo: step.relativeTo || 'STAGE_ENTRY',
+                  })),
+                },
+              })),
+            },
+          },
+          include: {
+            stageConfigs: {
+              include: { steps: true },
+              orderBy: { order: 'asc' },
+            },
+          },
+        });
+
+        console.log('[playbooks POST /:id/clone] Playbook cloned:', cloned);
+        return cloned;
       })
       // Playbook Stage Configs
       .post('/playbooks/:id/stages', async ({ user, params, body, set }: any) => {
@@ -1576,6 +3046,76 @@ const app = new Elysia()
         await db.escalationPolicy.delete({ where: { id: params.id } });
         return { message: 'Escalation policy deleted' };
       })
+      .get('/escalation-policies/default', async ({ user }: any) => {
+        console.log('[escalation-policies GET /default] Fetching default policy');
+
+        const policy = await db.escalationPolicy.findFirst({
+          where: { organizationId: user.organizationId, isDefault: true },
+        });
+
+        if (!policy) {
+          console.log('[escalation-policies GET /default] No default policy found');
+          return { error: 'No default escalation policy found' };
+        }
+
+        console.log('[escalation-policies GET /default] Default policy found:', policy);
+        return policy;
+      })
+      .patch('/escalation-policies/:id/set-default', async ({ user, params, set }: any) => {
+        console.log('[escalation-policies PATCH /:id/set-default] Setting as default:', params.id);
+
+        const policy = await db.escalationPolicy.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!policy) {
+          console.log('[escalation-policies PATCH /:id/set-default] Policy not found:', params.id);
+          set.status = 404;
+          return { error: 'Escalation policy not found' };
+        }
+
+        // Remove default from all policies
+        await db.escalationPolicy.updateMany({
+          where: { organizationId: user.organizationId, isDefault: true },
+          data: { isDefault: false },
+        });
+
+        // Set as default
+        const updated = await db.escalationPolicy.update({
+          where: { id: params.id },
+          data: { isDefault: true },
+        });
+
+        console.log('[escalation-policies PATCH /:id/set-default] Policy set as default:', updated);
+        return updated;
+      })
+      .post('/escalation-policies/:id/clone', async ({ user, params, body, set }: any) => {
+        console.log('[escalation-policies POST /:id/clone] Cloning policy:', params.id);
+
+        const policy = await db.escalationPolicy.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!policy) {
+          console.log('[escalation-policies POST /:id/clone] Policy not found:', params.id);
+          set.status = 404;
+          return { error: 'Escalation policy not found' };
+        }
+
+        const { name } = body;
+
+        const cloned = await db.escalationPolicy.create({
+          data: {
+            name: name || `${policy.name} (Copy)`,
+            organizationId: user.organizationId,
+            thresholds: policy.thresholds,
+            isDefault: false,
+          },
+        });
+
+        console.log('[escalation-policies POST /:id/clone] Policy cloned:', cloned);
+        return cloned;
+      })
       // Trigger Rules
       .get('/trigger-rules', async ({ user }: any) => {
         const rules = await db.triggerRule.findMany({
@@ -1706,6 +3246,77 @@ const app = new Elysia()
         });
         return template;
       })
+      .get('/task-templates/:id', async ({ user, params, set }: any) => {
+        console.log('[task-templates GET /:id] Fetching template:', params.id);
+
+        const template = await db.taskTemplate.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!template) {
+          console.log('[task-templates GET /:id] Template not found:', params.id);
+          set.status = 404;
+          return { error: 'Task template not found' };
+        }
+
+        console.log('[task-templates GET /:id] Template found:', template);
+        return template;
+      })
+      .patch('/task-templates/:id', async ({ user, params, body, set }: any) => {
+        console.log('[task-templates PATCH /:id] Updating template:', params.id);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can update templates' };
+        }
+
+        const template = await db.taskTemplate.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!template) {
+          console.log('[task-templates PATCH /:id] Template not found:', params.id);
+          set.status = 404;
+          return { error: 'Task template not found' };
+        }
+
+        const { title, description, defaultPriority, defaultDuration } = body;
+
+        const updated = await db.taskTemplate.update({
+          where: { id: params.id },
+          data: {
+            ...(title !== undefined && { title }),
+            ...(description !== undefined && { description }),
+            ...(defaultPriority !== undefined && { defaultPriority }),
+            ...(defaultDuration !== undefined && { defaultDuration }),
+          },
+        });
+
+        console.log('[task-templates PATCH /:id] Template updated:', updated);
+        return updated;
+      })
+      .delete('/task-templates/:id', async ({ user, params, set }: any) => {
+        console.log('[task-templates DELETE /:id] Deleting template:', params.id);
+
+        if (user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+          set.status = 403;
+          return { error: 'Only admins and managers can delete templates' };
+        }
+
+        const template = await db.taskTemplate.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!template) {
+          console.log('[task-templates DELETE /:id] Template not found:', params.id);
+          set.status = 404;
+          return { error: 'Task template not found' };
+        }
+
+        await db.taskTemplate.delete({ where: { id: params.id } });
+        console.log('[task-templates DELETE /:id] Template deleted successfully');
+        return { message: 'Task template deleted successfully' };
+      })
       // Lead Sources
       .get('/lead-sources', async ({ user }: any) => {
         const sources = await db.leadSource.findMany({
@@ -1756,6 +3367,110 @@ const app = new Elysia()
           },
         });
         return stage;
+      })
+      .patch('/deal-stages/:id', async ({ user, params, body, set }: any) => {
+        console.log('[deal-stages PATCH /:id] Updating stage:', params.id, body);
+
+        const existing = await db.dealStage.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          console.log('[deal-stages PATCH /:id] Stage not found:', params.id);
+          set.status = 404;
+          return { error: 'Deal stage not found' };
+        }
+
+        const { name, color, probability, order } = body;
+        const stage = await db.dealStage.update({
+          where: { id: params.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(color !== undefined && { color }),
+            ...(probability !== undefined && { probability }),
+            ...(order !== undefined && { order }),
+          },
+        });
+
+        console.log('[deal-stages PATCH /:id] Stage updated:', stage);
+        return stage;
+      })
+      .patch('/deal-stages/:id/default', async ({ user, params, set }: any) => {
+        console.log('[deal-stages PATCH /:id/default] Setting default stage:', params.id);
+
+        const existing = await db.dealStage.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          set.status = 404;
+          return { error: 'Deal stage not found' };
+        }
+
+        // Remove default from all stages in this org
+        await db.dealStage.updateMany({
+          where: { organizationId: user.organizationId },
+          data: { isDefault: false },
+        });
+
+        // Set the new default
+        const stage = await db.dealStage.update({
+          where: { id: params.id },
+          data: { isDefault: true },
+        });
+
+        return stage;
+      })
+      .post('/deal-stages/reorder', async ({ user, body }: any) => {
+        console.log('[deal-stages POST /reorder] Reordering stages:', body);
+
+        const { stages } = body as { stages: { id: string; order: number }[] };
+
+        // Update all stages in a transaction
+        await db.$transaction(
+          stages.map((stage) =>
+            db.dealStage.updateMany({
+              where: { id: stage.id, organizationId: user.organizationId },
+              data: { order: stage.order },
+            })
+          )
+        );
+
+        // Return updated stages
+        const updatedStages = await db.dealStage.findMany({
+          where: { organizationId: user.organizationId },
+          orderBy: { order: 'asc' },
+        });
+
+        return { data: updatedStages };
+      })
+      .delete('/deal-stages/:id', async ({ user, params, set }: any) => {
+        console.log('[deal-stages DELETE /:id] Deleting stage:', params.id);
+
+        const existing = await db.dealStage.findFirst({
+          where: { id: params.id, organizationId: user.organizationId },
+        });
+
+        if (!existing) {
+          console.log('[deal-stages DELETE /:id] Stage not found:', params.id);
+          set.status = 404;
+          return { error: 'Deal stage not found' };
+        }
+
+        // Check if stage has deals
+        const dealsCount = await db.deal.count({
+          where: { stageId: params.id },
+        });
+
+        if (dealsCount > 0) {
+          console.log('[deal-stages DELETE /:id] Stage has deals:', dealsCount);
+          set.status = 400;
+          return { error: `Cannot delete stage with ${dealsCount} deals. Move or delete the deals first.` };
+        }
+
+        await db.dealStage.delete({ where: { id: params.id } });
+        console.log('[deal-stages DELETE /:id] Stage deleted successfully');
+        return { message: 'Deal stage deleted successfully' };
       })
   );
 

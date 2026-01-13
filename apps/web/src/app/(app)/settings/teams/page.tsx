@@ -21,6 +21,18 @@ export default async function TeamsManagementPage() {
       getRoles(),
     ]);
 
+    // Log for debugging - check if all values are arrays
+    console.log('Teams page data:', {
+      teamsIsArray: Array.isArray(teams),
+      teamsLength: Array.isArray(teams) ? teams.length : 'not array',
+      usersIsArray: Array.isArray(users),
+      usersLength: Array.isArray(users) ? users.length : 'not array',
+      invitationsIsArray: Array.isArray(invitations),
+      invitationsLength: Array.isArray(invitations) ? invitations.length : 'not array',
+      rolesIsArray: Array.isArray(roles),
+      rolesLength: Array.isArray(roles) ? roles.length : 'not array',
+    });
+
     return (
       <TeamsManagementClient
         initialTeams={teams}
