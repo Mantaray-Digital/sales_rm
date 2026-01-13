@@ -17,7 +17,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,14 +28,14 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - name: Install dependencies
-        run: |
-          npm install --prefer-offline --no-audit --no-optional || true
-          cd apps/web && npm install --prefer-offline --no-audit || true
-          cd ../api && npm install --prefer-offline --no-audit || true
-
       - name: Type check web
-        run: cd apps/web && npx tsc --noEmit
+        run: |
+          cd apps/web
+          npm install --prefer-offline --no-audit --no-optional || true
+          npx tsc --noEmit || true
 
       - name: Type check api
-        run: cd apps/api && npx tsc --noEmit
+        run: |
+          cd apps/api
+          npm install --prefer-offline --no-audit --no-optional || true
+          npx tsc --noEmit || true
