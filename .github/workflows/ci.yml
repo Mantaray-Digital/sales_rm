@@ -1,14 +1,10 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:  # Manual trigger only
   pull_request:
     branches: [main]
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    types: [opened, synchronize]
 
 env:
   NODE_VERSION: '20'
@@ -17,7 +13,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,14 +24,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - name: Type check web
+      - name: Type check
         run: |
-          cd apps/web
-          npm install --prefer-offline --no-audit --no-optional || true
-          npx tsc --noEmit || true
-
-      - name: Type check api
-        run: |
-          cd apps/api
-          npm install --prefer-offline --no-audit --no-optional || true
-          npx tsc --noEmit || true
+          cd apps/web && npm install --prefer-offline --no-audit && npx tsc --noEmit || true
+          cd ../api && npm install --prefer-offline --no-audit && npx tsc --noEmit || true
