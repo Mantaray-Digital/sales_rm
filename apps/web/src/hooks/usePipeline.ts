@@ -113,8 +113,17 @@ export function usePipelineData() {
           createdAt: deal.createdAt,
         });
       });
-      totalValue += stageData.totalValue || 0;
-      weightedValue += stageData.weightedValue || 0;
+      // Calculate totals from deals if totalValue/weightedValue not provided
+      if (stageData.totalValue !== undefined) {
+        totalValue += stageData.totalValue || 0;
+        weightedValue += stageData.weightedValue || 0;
+      } else {
+        // Calculate from individual deals
+        const stageTotal = stageData.deals.reduce((sum: number, deal: any) => sum + (Number(deal.value) || 0), 0);
+        const stageWeighted = stageData.deals.reduce((sum: number, deal: any) => sum + (Number(deal.weightedValue) || 0), 0);
+        totalValue += stageTotal;
+        weightedValue += stageWeighted;
+      }
     }
   });
 
