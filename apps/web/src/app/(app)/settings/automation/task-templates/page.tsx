@@ -2,6 +2,9 @@ import { TaskTemplatesClient } from './TaskTemplatesClient';
 import { api } from '@/lib/api-client';
 import type { TaskTemplate } from './actions';
 
+// Force dynamic rendering since we use headers() for auth
+export const dynamic = 'force-dynamic';
+
 export default async function TaskTemplatesPage() {
   try {
     const taskTemplates = await api.get<TaskTemplate[]>('/task-templates');

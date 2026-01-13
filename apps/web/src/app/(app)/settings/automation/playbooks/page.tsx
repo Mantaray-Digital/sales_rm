@@ -10,6 +10,9 @@ interface DealStage {
   order: number;
 }
 
+// Force dynamic rendering since we use headers() for auth
+export const dynamic = 'force-dynamic';
+
 export default async function PlaybooksPage() {
   try {
     const [playbooks, dealStages, taskTemplates] = await Promise.all([

@@ -1,6 +1,9 @@
 import { ApprovalRulesClient } from './ApprovalRulesClient';
 import { getApprovalRules, getTeams, type ApprovalRule, type Team } from './actions';
 
+// Force dynamic rendering since we use headers() for auth
+export const dynamic = 'force-dynamic';
+
 export default async function ApprovalRulesPage() {
   try {
     const [rules, teams] = await Promise.all([

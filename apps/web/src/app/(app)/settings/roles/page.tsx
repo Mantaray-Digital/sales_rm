@@ -4,6 +4,9 @@ import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { Shield } from 'lucide-react';
 
+// Force dynamic rendering since we use headers() for auth
+export const dynamic = 'force-dynamic';
+
 export default async function RolesManagementPage() {
   const session = await auth();
   const userRole = (session?.user?.role || 'REP') as 'ADMIN' | 'MANAGER' | 'REP';
