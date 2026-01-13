@@ -4,8 +4,5 @@
   "installCommand": "npm install",
   "framework": null,
   "ignoreCommand": null,
-  "regions": ["iad1"],
-  "features": {
-    "legacyNodeBuild": false
-  }
+  "protection": false
 }
