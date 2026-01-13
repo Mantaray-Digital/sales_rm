@@ -1,8 +1,6 @@
 {
-  "buildCommand": "cd apps/web && prisma generate && next build",
+  "buildCommand": "cd apps/web && npx prisma generate && npx next build",
   "outputDirectory": "apps/web/.next",
   "installCommand": "npm install",
-  "framework": null,
-  "ignoreCommand": null,
-  "protection": false
+  "framework": null
 }
