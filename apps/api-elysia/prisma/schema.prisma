@@ -47,6 +47,7 @@ model Organization {
   triggerRules        TriggerRule[]
   users               User[]
   wonReasons          WonReason[]
+  passwordResets      PasswordReset[]
 
   @@map("organizations")
 }
@@ -119,11 +120,32 @@ model User {
   customRole               Role?             @relation(fields: [customRoleId], references: [id])
   organization             Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   team                     Team?             @relation(fields: [teamId], references: [id])
+  passwordResets           PasswordReset[]
 
   @@index([organizationId, deletedAt])
   @@index([email])
   @@index([organizationId, teamId])
   @@map("users")
+}
+
+model PasswordReset {
+  id             String       @id @default(uuid())
+  organizationId String
+  userId         String
+  email          String
+  token          String       @unique
+  expiresAt      DateTime
+  usedAt         DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+  @@index([email])
+  @@index([expiresAt])
+  @@map("password_resets")
 }
 
 model OAuthProvider {

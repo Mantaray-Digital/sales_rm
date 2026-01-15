@@ -4,6 +4,7 @@ import { swagger } from '@elysiajs/swagger';
 
 import { healthRoutes } from './health/routes';
 import { authRoutes, authMeRoutes } from './auth/routes';
+import { passwordResetRoutes } from './auth/password-reset-routes';
 import { contactRoutes } from './contacts/routes';
 import { dealRoutes } from './deals/routes';
 import { dealStageRoutes } from './deal-stages/routes';
@@ -58,6 +59,7 @@ const app = new Elysia()
       .use(healthRoutes)
       .use(authRoutes)
       .use(authMeRoutes)
+      .use(passwordResetRoutes)
       .use(contactRoutes)
       .use(dealRoutes)
       .use(dealStageRoutes)
