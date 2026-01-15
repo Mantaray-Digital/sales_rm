@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { signIn } from '@/auth';
 import { AuthError } from 'next-auth';
+import Link from 'next/link';
 
 export default async function SignInPage({
   searchParams,
@@ -81,6 +82,14 @@ export default async function SignInPage({
               required
               className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
             />
+          </div>
+          <div className="flex items-center justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300"
+            >
+              Forgot password?
+            </Link>
           </div>
           <button
             type="submit"
