@@ -6,6 +6,7 @@ import { jwt } from '@elysiajs/jwt';
 import { db } from '../src/db';
 import { healthRoutes } from '../src/health/routes';
 import { authRoutes } from '../src/auth/routes';
+import { passwordResetRoutes } from '../src/auth/password-reset-routes';
 import { SCOPED_PERMISSIONS, ADMIN_PERMISSIONS, SCOPES } from '../src/types/permissions';
 
 interface JwtPayload {
@@ -64,6 +65,7 @@ const app = new Elysia()
     app
       .use(healthRoutes)
       .use(authRoutes)
+      .use(passwordResetRoutes)
       // Public invitation endpoints
       .get('/invitations/:token', async ({ params, set }) => {
         const invitation = await db.invitation.findFirst({
