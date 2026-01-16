@@ -1527,6 +1527,14 @@ const app = new Elysia()
 
         const organization = await db.organization.findUnique({
           where: { id: user.organizationId },
+          include: {
+            _count: {
+              select: {
+                users: true,
+                teams: true,
+              },
+            },
+          },
         });
 
         if (!organization) {

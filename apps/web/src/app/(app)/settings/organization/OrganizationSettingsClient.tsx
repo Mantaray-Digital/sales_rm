@@ -179,14 +179,14 @@ export function OrganizationSettingsClient({
                 {org.plan}
               </span>
               <div className="text-sm text-zinc-600 dark:text-zinc-400">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">{org._count.users}</span> of{' '}
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">{org.userLimit}</span> users
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">{org._count?.users ?? 0}</span> of{' '}
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">{org.userLimit ?? 10}</span> users
               </div>
             </div>
             <div className="flex items-center gap-4 text-sm text-zinc-600 dark:text-zinc-400">
               <div className="flex items-center gap-1.5">
                 <Users className="w-4 h-4" />
-                {org._count.teams} teams
+                {org._count?.teams ?? 0} teams
               </div>
             </div>
           </div>
