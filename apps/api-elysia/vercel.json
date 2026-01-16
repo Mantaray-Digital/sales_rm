@@ -5,6 +5,6 @@
   "framework": null,
   "bunVersion": "1.x",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    { "source": "/(.*)", "destination": "/api" }
   ]
 }
