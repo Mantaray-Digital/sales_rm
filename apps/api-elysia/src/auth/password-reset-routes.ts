@@ -12,8 +12,13 @@ const ResetPasswordSchema = t.Object({
   confirmPassword: t.String(),
 });
 
-// Initialize Resend
-const resend = new Resend(process.env.RESEND_API_KEY || '');
+function getResendClient(): Resend {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error('[Resend] RESEND_API_KEY environment variable is not set');
+  }
+  return new Resend(apiKey || '');
+}
 
 function generateResetToken(): string {
   const bytes = new Uint8Array(32);
@@ -58,21 +63,22 @@ function getPasswordResetTemplate(resetUrl: string, name?: string): string {
 
 async function sendPasswordResetEmail(email: string, resetUrl: string, name?: string) {
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@email.mantaray.digital';
-  const hasApiKey = !!process.env.RESEND_API_KEY;
+  const apiKey = process.env.RESEND_API_KEY;
 
   console.log('[Password Reset] Sending email:', { 
     to: email, 
     from: fromEmail, 
-    hasApiKey,
+    hasApiKey: !!apiKey,
     resetUrlPrefix: resetUrl.substring(0, 50) + '...'
   });
 
-  if (!hasApiKey) {
+  if (!apiKey) {
     console.error('[Password Reset] RESEND_API_KEY is not set!');
     throw new Error('Email service not configured');
   }
 
   try {
+    const resend = getResendClient();
     const result = await resend.emails.send({
       from: fromEmail,
       to: email,
