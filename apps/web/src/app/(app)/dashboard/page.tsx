@@ -3,9 +3,16 @@
 import { DashboardClient } from './DashboardClient';
 import { useDashboard } from '@/hooks/useDashboard';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useEffect } from 'react';
 
 export default function DashboardPage() {
   const { data, isLoading, error } = useDashboard();
+
+  useEffect(() => {
+    console.log('[Dashboard] State:', { isLoading, hasError: !!error, hasData: !!data });
+    if (data) console.log('[Dashboard] Data keys:', Object.keys(data));
+    if (error) console.log('[Dashboard] Error:', error);
+  }, [data, isLoading, error]);
 
   // Show loading skeleton
   if (isLoading) {
@@ -55,8 +62,8 @@ export default function DashboardPage() {
     );
   }
 
-  // If no data yet, show skeleton
-  if (!data) {
+  // If no data yet or data is an error response, show skeleton
+  if (!data || ('error' in data)) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
