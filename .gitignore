@@ -86,3 +86,4 @@ test-results/
 .worktrees/
 .security-key
 logs/security/
+.env.production
