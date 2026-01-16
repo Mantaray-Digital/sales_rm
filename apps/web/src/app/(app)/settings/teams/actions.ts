@@ -74,7 +74,8 @@ export interface Invitation {
 
 // Teams
 export async function getTeams(): Promise<Team[]> {
-  return api.get<Team[]>('/teams');
+  const response = await api.get<{ data: Team[] } | Team[]>('/teams');
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }
 
 export async function getTeam(id: string): Promise<Team & { members: TeamMember[] }> {
@@ -147,7 +148,8 @@ export async function removeTeamMember(
 
 // Users
 export async function getOrgUsers(): Promise<OrgUser[]> {
-  return api.get<OrgUser[]>('/users');
+  const response = await api.get<{ data: OrgUser[] } | OrgUser[]>('/users');
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }
 
 export async function updateUserRole(
@@ -175,7 +177,8 @@ export async function removeUser(userId: string): Promise<{ success: boolean; er
 
 // Invitations
 export async function getInvitations(): Promise<Invitation[]> {
-  return api.get<Invitation[]>('/invitations');
+  const response = await api.get<{ data: Invitation[] } | Invitation[]>('/invitations');
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }
 
 export async function createInvitation(data: {
@@ -204,5 +207,6 @@ export async function cancelInvitation(id: string): Promise<{ success: boolean; 
 
 // Roles
 export async function getRoles(): Promise<Role[]> {
-  return api.get<Role[]>('/roles');
+  const response = await api.get<{ data: Role[] } | Role[]>('/roles');
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }

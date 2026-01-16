@@ -1786,6 +1786,8 @@ const app = new Elysia()
             teamId: true,
             team: { select: { id: true, name: true } },
             customRoleId: true,
+            customRole: { select: { id: true, name: true, isDefault: true } },
+            isOwner: true,
             createdAt: true,
           },
           orderBy: { name: 'asc' },
