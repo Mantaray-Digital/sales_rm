@@ -113,10 +113,17 @@ npx prisma migrate reset
 ### API (.env in apps/api/)
 
 - `DATABASE_URL` - PostgreSQL connection string
+- `DIRECT_URL` - PostgreSQL direct connection string (for migrations)
 - `REDIS_URL` - Redis connection string
 - `JWT_SECRET` - Secret for JWT tokens
+- `JWT_REFRESH_SECRET` - Secret for JWT refresh tokens
+- `JWT_EXPIRATION` - JWT token expiration time (default: 15m)
+- `JWT_REFRESH_EXPIRATION` - JWT refresh token expiration time (default: 7d)
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` - Google OAuth
 - `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` - Microsoft OAuth
+- `RESEND_API_KEY` - Resend API key for sending emails
+- `RESEND_FROM_EMAIL` - From email address for password reset emails (default: noreply@email.mantaray.digital)
+- `WEB_URL` - Frontend URL for password reset links (default: http://localhost:3000)
 
 ### Web (.env.local in apps/web/)
 
