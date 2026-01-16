@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PasswordRequirements, validatePassword } from '@/components/ui/PasswordRequirements';
@@ -77,6 +78,8 @@ function ResetPasswordForm() {
 
       if (response.ok) {
         setMessage({ type: 'success', text: data.message });
+        // Sign out any existing session before redirecting to signin
+        await signOut({ redirect: false });
         setTimeout(() => {
           router.push('/signin');
         }, 2000);
