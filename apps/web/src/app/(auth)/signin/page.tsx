@@ -1,36 +1,46 @@
-import { redirect } from 'next/navigation';
-import { signIn } from '@/auth';
-import { AuthError } from 'next-auth';
+'use client';
+
+import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import Link from 'next/link';
+import { PasswordInput } from '@/components/ui/PasswordInput';
+import { Suspense } from 'react';
 
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
-}) {
-  const params = await searchParams;
-  const callbackUrl = params.callbackUrl || '/dashboard';
-  const error = params.error;
+function SignInForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const errorParam = searchParams.get('error');
 
-  async function handleSignIn(formData: FormData) {
-    'use server';
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-    const redirectUrl = formData.get('callbackUrl') as string || '/dashboard';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(
+    errorParam === 'CredentialsSignin' ? 'Invalid email or password. Please try again.' : null
+  );
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
 
     try {
-      await signIn('credentials', {
+      const result = await signIn('credentials', {
         email,
         password,
-        redirectTo: redirectUrl,
+        redirect: false,
       });
-    } catch (error) {
-      if (error instanceof AuthError) {
-        // Redirect back to signin with error
-        redirect(`/signin?error=CredentialsSignin&callbackUrl=${encodeURIComponent(redirectUrl)}`);
+
+      if (result?.error) {
+        setError('Invalid email or password. Please try again.');
+        setIsLoading(false);
+      } else {
+        router.push(callbackUrl);
       }
-      // Re-throw if it's a redirect (which is expected on success)
-      throw error;
+    } catch (err) {
+      setError('An error occurred. Please try again.');
+      setIsLoading(false);
     }
   }
 
@@ -42,15 +52,10 @@ export default async function SignInPage({
         </h1>
         {error && (
           <div className="p-3 mb-4 bg-red-100 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg">
-            <p className="text-sm text-red-600 dark:text-red-400">
-              {error === 'CredentialsSignin'
-                ? 'Invalid email or password. Please try again.'
-                : 'An error occurred. Please try again.'}
-            </p>
+            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           </div>
         )}
-        <form action={handleSignIn} className="space-y-4">
-          <input type="hidden" name="callbackUrl" value={callbackUrl} />
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="email"
@@ -64,23 +69,22 @@ export default async function SignInPage({
               name="email"
               placeholder="you@example.com"
               required
-              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isLoading}
+              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-50"
             />
           </div>
           <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-            >
-              Password
-            </label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               name="password"
+              label="Password"
               placeholder="Enter your password"
               required
-              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isLoading}
             />
           </div>
           <div className="flex items-center justify-end">
@@ -93,12 +97,39 @@ export default async function SignInPage({
           </div>
           <button
             type="submit"
-            className="w-full px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors"
+            disabled={isLoading}
+            className="w-full px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Sign In
+            {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+        <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
+          Don't have an account?{' '}
+          <Link
+            href="/signup"
+            className="text-orange-500 hover:text-orange-600 font-medium"
+          >
+            Sign up
+          </Link>
+        </p>
       </div>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+        <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+            <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">Loading...</p>
+          </div>
+        </div>
+      </div>
+    }>
+      <SignInForm />
+    </Suspense>
   );
 }
