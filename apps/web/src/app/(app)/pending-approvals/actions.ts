@@ -37,7 +37,9 @@ export interface PendingApproval {
 
 export async function getPendingApprovals(status?: ApprovalStatus): Promise<PendingApproval[]> {
   const params = status ? { status } : {};
-  return api.get<PendingApproval[]>('/pending-approvals', params);
+  const response = await api.get<{ data: PendingApproval[] } | PendingApproval[]>('/pending-approvals', params);
+  // Handle both wrapped { data: [...] } and unwrapped [...] responses for safety
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }
 
 export async function getPendingApproval(id: string): Promise<PendingApproval> {

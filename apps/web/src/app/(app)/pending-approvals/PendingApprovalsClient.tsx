@@ -39,7 +39,9 @@ export function PendingApprovalsClient({
   approvals: initialApprovals,
   userRole,
 }: PendingApprovalsClientProps) {
-  const [approvals, setApprovals] = useState(initialApprovals);
+  const [approvals, setApprovals] = useState<PendingApproval[]>(
+    Array.isArray(initialApprovals) ? initialApprovals : []
+  );
   const [selectedApproval, setSelectedApproval] = useState<PendingApproval | null>(null);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
