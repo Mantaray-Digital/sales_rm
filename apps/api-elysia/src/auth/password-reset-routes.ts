@@ -58,16 +58,35 @@ function getPasswordResetTemplate(resetUrl: string, name?: string): string {
 
 async function sendPasswordResetEmail(email: string, resetUrl: string, name?: string) {
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@email.mantaray.digital';
+  const hasApiKey = !!process.env.RESEND_API_KEY;
+
+  console.log('[Password Reset] Sending email:', { 
+    to: email, 
+    from: fromEmail, 
+    hasApiKey,
+    resetUrlPrefix: resetUrl.substring(0, 50) + '...'
+  });
+
+  if (!hasApiKey) {
+    console.error('[Password Reset] RESEND_API_KEY is not set!');
+    throw new Error('Email service not configured');
+  }
 
   try {
-    await resend.emails.send({
+    const result = await resend.emails.send({
       from: fromEmail,
       to: email,
       subject: 'Reset Your Password',
       html: getPasswordResetTemplate(resetUrl, name),
     });
-  } catch (error) {
-    console.error(`Failed to send password reset email to ${email}:`, error);
+    console.log('[Password Reset] Email sent successfully:', result);
+  } catch (error: any) {
+    console.error('[Password Reset] Failed to send email:', {
+      error: error?.message,
+      name: error?.name,
+      statusCode: error?.statusCode,
+      details: error,
+    });
     throw new Error('Failed to send password reset email');
   }
 }
@@ -76,8 +95,8 @@ export const passwordResetRoutes = new Elysia({ prefix: '/auth' })
 
   .post('/forgot-password', async ({ body, set }) => {
     const { email } = body;
+    console.log('[Forgot Password] Request received for:', email);
 
-    // Find user by email
     const user = await db.user.findFirst({
       where: { email, deletedAt: null },
       select: {
@@ -89,19 +108,19 @@ export const passwordResetRoutes = new Elysia({ prefix: '/auth' })
       },
     });
 
-    // Always return success to prevent email enumeration
     if (!user || !user.passwordHash) {
+      console.log('[Forgot Password] User not found or no password:', { found: !!user, hasPassword: !!user?.passwordHash });
       return {
         message: 'If an account with that email exists, a password reset link has been sent.',
       };
     }
 
-    // Generate secure random token
+    console.log('[Forgot Password] User found:', { userId: user.id, name: user.name });
+
     const token = generateResetToken();
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 1);
 
-    // Create password reset record
     await db.passwordReset.create({
       data: {
         userId: user.id,
@@ -112,9 +131,16 @@ export const passwordResetRoutes = new Elysia({ prefix: '/auth' })
       },
     });
 
-    // Send email
+    console.log('[Forgot Password] Reset record created, sending email...');
+
     const resetUrl = `${process.env.WEB_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
-    await sendPasswordResetEmail(user.email, resetUrl, user.name);
+    
+    try {
+      await sendPasswordResetEmail(user.email, resetUrl, user.name);
+      console.log('[Forgot Password] Email sent successfully');
+    } catch (error: any) {
+      console.error('[Forgot Password] Failed to send email:', error?.message);
+    }
 
     return {
       message: 'If an account with that email exists, a password reset link has been sent.',
