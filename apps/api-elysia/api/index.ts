@@ -626,9 +626,28 @@ const app = new Elysia()
         return deal;
       })
       .post('/deals', async ({ user, body }: any) => {
+        const { stageId, value, expectedCloseDate, ...rest } = body;
+        
+        // Get stage to get probability
+        const stage = await db.dealStage.findFirst({
+          where: { id: stageId, organizationId: user.organizationId },
+        });
+        
+        if (!stage) {
+          throw new Error('Deal stage not found');
+        }
+        
+        const probability = stage.probability;
+        const weightedValue = (Number(value) * probability) / 100;
+        
         const deal = await db.deal.create({
           data: {
-            ...body,
+            ...rest,
+            stageId,
+            value,
+            probability,
+            weightedValue,
+            expectedCloseDate: expectedCloseDate ? new Date(expectedCloseDate) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // Default 30 days
             organizationId: user.organizationId,
             ownerId: user.id,
             createdBy: user.id,
@@ -2101,7 +2120,10 @@ const app = new Elysia()
       .get('/roles', async ({ user }: any) => {
         const roles = await db.role.findMany({
           where: { organizationId: user.organizationId },
-          include: { permissions: true },
+          include: { 
+            permissions: true,
+            _count: { select: { users: true } },
+          },
           orderBy: { name: 'asc' },
         });
         return { data: roles };

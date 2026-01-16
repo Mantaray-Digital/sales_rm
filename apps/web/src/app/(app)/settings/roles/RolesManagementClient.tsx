@@ -107,7 +107,7 @@ export function RolesManagementClient({
   initialRoles,
   permissionsConfig,
 }: RolesManagementClientProps) {
-  const [roles, setRoles] = useState(initialRoles);
+  const [roles, setRoles] = useState<Role[]>(Array.isArray(initialRoles) ? initialRoles : []);
   const [isLoading, setIsLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);

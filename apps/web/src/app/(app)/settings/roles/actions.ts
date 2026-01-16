@@ -45,7 +45,8 @@ export interface UpdateRoleData {
 }
 
 export async function getRoles(): Promise<Role[]> {
-  return api.get<Role[]>('/roles');
+  const response = await api.get<{ data: Role[] } | Role[]>('/roles');
+  return Array.isArray(response) ? response : (response?.data ?? []);
 }
 
 export async function getRole(id: string): Promise<Role> {
