@@ -1,16 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Activity,
   User,
   Calendar,
   Filter,
   RefreshCw,
-  TrendingUp,
   Users,
   FileText,
   BarChart3,
+  AlertCircle,
 } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import {
@@ -61,6 +61,7 @@ export function TeamActivityClient({
   const [summary, setSummary] = useState(initialSummary);
   const [isLoading, setIsLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters
   const [filters, setFilters] = useState({
@@ -72,8 +73,9 @@ export function TeamActivityClient({
 
   const [page, setPage] = useState(1);
 
-  const loadActivity = async (newPage = 1) => {
+  const loadActivity = useCallback(async (newPage = 1) => {
     setIsLoading(true);
+    setError(null);
     try {
       const result = await getTeamActivity({
         page: newPage,
@@ -84,25 +86,34 @@ export function TeamActivityClient({
       });
       setActivity(result);
       setPage(newPage);
-    } catch (error) {
-      console.error('Failed to load activity:', error);
+    } catch (err) {
+      console.error('Failed to load activity:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load team activity');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
-  };
+  }, [filters.userId, filters.entityType, filters.action]);
 
-  const loadSummary = async () => {
+  const loadSummary = useCallback(async () => {
     try {
       const result = await getActivitySummary(filters.period);
       setSummary(result);
-    } catch (error) {
-      console.error('Failed to load summary:', error);
+    } catch (err) {
+      console.error('Failed to load summary:', err);
+      // Summary error is less critical, don't set main error state
     }
-  };
+  }, [filters.period]);
 
   useEffect(() => {
     loadActivity(1);
     loadSummary();
-  }, [filters]);
+  }, [loadActivity, loadSummary]);
+
+  const handleRetry = () => {
+    setError(null);
+    loadActivity(page);
+    loadSummary();
+  };
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
@@ -209,6 +220,24 @@ export function TeamActivityClient({
         </div>
       </div>
 
+      {/* Error Banner */}
+      {error && (
+        <div className="max-w-6xl mx-auto px-6 pt-6">
+          <div className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-lg flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+            </div>
+            <button
+              onClick={handleRetry}
+              className="text-sm text-red-600 dark:text-red-400 hover:underline font-medium"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Summary Cards */}
       <div className="max-w-6xl mx-auto px-6 py-6">
         <div className="grid grid-cols-3 gap-4 mb-6">
@@ -313,7 +342,7 @@ export function TeamActivityClient({
                 <div key={log.id} className="px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center flex-shrink-0">
-                      {log.user.avatarUrl ? (
+                      {log.user?.avatarUrl ? (
                         <img src={log.user.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
                       ) : (
                         <User className="w-4 h-4 text-zinc-400" />
@@ -321,7 +350,7 @@ export function TeamActivityClient({
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-zinc-900 dark:text-zinc-100">
-                        <span className="font-medium">{log.user.name}</span>
+                        <span className="font-medium">{log.user?.name ?? 'Unknown'}</span>
                         {' '}
                         <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${ACTION_COLORS[log.action] || 'bg-zinc-100 text-zinc-600'}`}>
                           {log.action}

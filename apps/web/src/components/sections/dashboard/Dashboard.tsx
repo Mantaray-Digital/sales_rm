@@ -273,7 +273,7 @@ export function Dashboard({
                         {task.title}
                       </div>
                       <div className="text-xs text-zinc-600 dark:text-zinc-400 mb-2">
-                        {task.linkedTo.name}
+                        {task.linkedTo?.name ?? "Unlinked"}
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
@@ -395,7 +395,7 @@ export function Dashboard({
                       {activity.title}
                     </div>
                     <div className="text-xs text-zinc-600 dark:text-zinc-400 mb-1">
-                      {activity.contact} • {activity.linkedTo.name}
+                      {activity.contact} • {activity.linkedTo?.name ?? "Unknown"}
                     </div>
                     <div className="text-xs text-zinc-500 dark:text-zinc-500">
                       {new Date(activity.timestamp).toLocaleDateString('en-US', {
