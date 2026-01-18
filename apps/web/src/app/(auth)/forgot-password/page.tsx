@@ -2,107 +2,134 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Mail, ArrowRight, ArrowLeft, Check } from 'lucide-react';
+import { AuthLayout } from '@/components/auth';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setIsLoading(true);
-    setMessage(null);
+    setError(null);
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/auth/forgot-password`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        }
+      );
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage({ type: 'success', text: data.message });
-        setEmail('');
+        setIsSuccess(true);
       } else {
-        setMessage({ type: 'error', text: data.message || 'Something went wrong. Please try again.' });
+        setError(data.message || 'Something went wrong. Please try again.');
       }
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Network error. Please check your connection and try again.' });
+    } catch {
+      setError('Network error. Please check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-          Forgot Password
-        </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
-          Enter your email address and we'll send you a link to reset your password.
-        </p>
-
-        {message && (
-          <div
-            className={`p-3 mb-4 rounded-lg border ${
-              message.type === 'success'
-                ? 'bg-green-100 dark:bg-green-950/30 border-green-200 dark:border-green-900'
-                : 'bg-red-100 dark:bg-red-950/30 border-red-200 dark:border-red-900'
-            }`}
-          >
-            <p
-              className={`text-sm ${
-                message.type === 'success'
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-red-600 dark:text-red-400'
-              }`}
-            >
-              {message.text}
-            </p>
+  if (isSuccess) {
+    return (
+      <AuthLayout variant="forgot">
+        <div className="text-center py-4">
+          <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Check className="w-8 h-8 text-green-500" />
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+          <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+            Check your email
+          </h2>
+          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
+            We've sent a password reset link to{' '}
+            <span className="font-medium text-zinc-900 dark:text-zinc-100">
+              {email}
+            </span>
+          </p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
+            Didn't receive the email? Check your spam folder or{' '}
+            <button
+              onClick={() => {
+                setIsSuccess(false);
+                setEmail('');
+              }}
+              className="text-orange-500 hover:text-orange-600 font-medium"
             >
-              Email Address
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300 dark:disabled:bg-orange-700 text-white font-medium rounded-lg transition-colors"
-          >
-            {isLoading ? 'Sending...' : 'Send Reset Link'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <Link
-            href="/signin"
-            className="text-sm text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300"
-          >
-            Back to Sign In
+              try again
+            </button>
+          </p>
+          <Link href="/signin">
+            <Button variant="outline" leftIcon={<ArrowLeft className="w-4 h-4" />}>
+              Back to sign in
+            </Button>
           </Link>
         </div>
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout variant="forgot">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+          Forgot your password?
+        </h1>
+        <p className="text-zinc-600 dark:text-zinc-400">
+          No worries! Enter your email and we'll send you a reset link.
+        </p>
       </div>
-    </div>
+
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Input
+          id="email"
+          type="email"
+          label="Email address"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          disabled={isLoading}
+          leftIcon={<Mail className="w-4 h-4" />}
+        />
+
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          isLoading={isLoading}
+          rightIcon={!isLoading ? <ArrowRight className="w-4 h-4" /> : undefined}
+        >
+          {isLoading ? 'Sending...' : 'Send reset link'}
+        </Button>
+      </form>
+
+      <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800">
+        <Link
+          href="/signin"
+          className="flex items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to sign in
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }

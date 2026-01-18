@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation';
-import { auth, signOut } from '@/auth';
+import { auth } from '@/auth';
 import { AppShellWrapper } from '@/components/shell/AppShellWrapper';
 import { getPendingCount } from './pending-approvals/actions';
 
@@ -10,14 +9,7 @@ export default async function AppLayout({
 }) {
   const session = await auth();
 
-  if (!session?.user) {
-    redirect('/signin');
-  }
-
-  // Check for session errors (e.g., token invalidation due to role change)
-  if (session.error === 'RefreshTokenError') {
-    redirect('/signin?error=SessionExpired');
-  }
+  if (!session?.user) return null;
 
   const userRole = session.user.role || 'REP';
   const isManagerOrAdmin = userRole === 'ADMIN' || userRole === 'MANAGER';

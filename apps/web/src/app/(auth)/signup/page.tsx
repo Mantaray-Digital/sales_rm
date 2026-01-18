@@ -2,6 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Mail, User, Building2, ArrowRight, Check } from 'lucide-react';
+import { AuthLayout } from '@/components/auth';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PasswordRequirements, validatePassword } from '@/components/ui/PasswordRequirements';
 
@@ -10,22 +15,25 @@ export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    organizationName: '',
+    password: '',
+    confirmPassword: '',
+  });
 
-  const passwordValidation = validatePassword(password);
-  const passwordsMatch = password === confirmPassword;
+  const passwordValidation = validatePassword(formData.password);
+  const passwordsMatch = formData.password === formData.confirmPassword;
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-    setSuccess(false);
-
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get('name') as string;
-    const email = formData.get('email') as string;
-    const organizationName = formData.get('organizationName') as string;
 
     if (!passwordsMatch) {
       setError('Passwords do not match');
@@ -46,10 +54,10 @@ export default function SignUpPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            name,
-            email,
-            password,
-            organizationName: organizationName || undefined,
+            name: formData.name,
+            email: formData.email,
+            password: formData.password,
+            organizationName: formData.organizationName || undefined,
           }),
         }
       );
@@ -61,8 +69,8 @@ export default function SignUpPage() {
 
       setSuccess(true);
       setTimeout(() => {
-        router.push(`/signin?email=${encodeURIComponent(email)}`);
-      }, 1500);
+        router.push(`/signin?email=${encodeURIComponent(formData.email)}`);
+      }, 2000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
       setIsLoading(false);
@@ -71,22 +79,10 @@ export default function SignUpPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg text-center">
-          <div className="mb-4 text-green-500">
-            <svg
-              className="mx-auto h-16 w-16"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
+      <AuthLayout variant="signup">
+        <div className="text-center py-8">
+          <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Check className="w-8 h-8 text-green-500" />
           </div>
           <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
             Account Created!
@@ -95,129 +91,126 @@ export default function SignUpPage() {
             Redirecting you to sign in...
           </p>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-          Create Account
+    <AuthLayout variant="signup">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+          Create your account
         </h1>
-        <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-          Sign up to start managing your sales
-        </p>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-            >
-              Full Name
-            </label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              placeholder="John Doe"
-              required
-              disabled={isLoading}
-              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-50"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-            >
-              Email
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              placeholder="you@example.com"
-              required
-              disabled={isLoading}
-              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-50"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="organizationName"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-            >
-              Organization Name <span className="text-zinc-500">(optional)</span>
-            </label>
-            <input
-              type="text"
-              id="organizationName"
-              name="organizationName"
-              placeholder="Acme Corp"
-              disabled={isLoading}
-              className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-50"
-            />
-          </div>
-
-          <div>
-            <PasswordInput
-              id="password"
-              name="password"
-              label="Password"
-              placeholder="Min. 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              disabled={isLoading}
-            />
-            <PasswordRequirements password={password} />
-          </div>
-
-          <div>
-            <PasswordInput
-              id="confirmPassword"
-              name="confirmPassword"
-              label="Confirm Password"
-              placeholder="Confirm your password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              minLength={8}
-              disabled={isLoading}
-              error={confirmPassword && !passwordsMatch ? 'Passwords do not match' : undefined}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading || !passwordValidation.valid || !passwordsMatch || !confirmPassword}
-            className="w-full px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? 'Creating account...' : 'Create Account'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          Already have an account?{' '}
-          <a
-            href="/signin"
-            className="text-orange-500 hover:text-orange-600 font-medium"
-          >
-            Sign in
-          </a>
+        <p className="text-zinc-600 dark:text-zinc-400">
+          Start your 14-day free trial. No credit card required.
         </p>
       </div>
-    </div>
+
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          id="name"
+          name="name"
+          type="text"
+          label="Full name"
+          placeholder="John Doe"
+          value={formData.name}
+          onChange={handleChange}
+          required
+          disabled={isLoading}
+          leftIcon={<User className="w-4 h-4" />}
+        />
+
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          label="Email address"
+          placeholder="you@example.com"
+          value={formData.email}
+          onChange={handleChange}
+          required
+          disabled={isLoading}
+          leftIcon={<Mail className="w-4 h-4" />}
+        />
+
+        <Input
+          id="organizationName"
+          name="organizationName"
+          type="text"
+          label="Organization name"
+          hint="Optional - you can add this later"
+          placeholder="Acme Corp"
+          value={formData.organizationName}
+          onChange={handleChange}
+          disabled={isLoading}
+          leftIcon={<Building2 className="w-4 h-4" />}
+        />
+
+        <div>
+          <PasswordInput
+            id="password"
+            name="password"
+            label="Password"
+            placeholder="Create a strong password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            minLength={8}
+            disabled={isLoading}
+          />
+          <PasswordRequirements password={formData.password} />
+        </div>
+
+        <PasswordInput
+          id="confirmPassword"
+          name="confirmPassword"
+          label="Confirm password"
+          placeholder="Confirm your password"
+          value={formData.confirmPassword}
+          onChange={handleChange}
+          required
+          minLength={8}
+          disabled={isLoading}
+          error={
+            formData.confirmPassword && !passwordsMatch
+              ? 'Passwords do not match'
+              : undefined
+          }
+        />
+
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          isLoading={isLoading}
+          disabled={
+            !passwordValidation.valid ||
+            !passwordsMatch ||
+            !formData.confirmPassword
+          }
+          rightIcon={!isLoading ? <ArrowRight className="w-4 h-4" /> : undefined}
+        >
+          {isLoading ? 'Creating account...' : 'Create account'}
+        </Button>
+      </form>
+
+      <div className="mt-6 pt-6 border-t border-zinc-200 dark:border-zinc-800">
+        <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+          Already have an account?{' '}
+          <Link
+            href="/signin"
+            className="text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 font-medium"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
+    </AuthLayout>
   );
 }

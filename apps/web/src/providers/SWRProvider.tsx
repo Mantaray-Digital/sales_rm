@@ -41,9 +41,13 @@ function CacheClearer({ children }: { children: ReactNode }) {
     }
   }, [session?.user?.id, cache, mutate]);
 
-  // Don't render children until we know auth status to prevent flash of stale data
+  // Show loading state while determining auth status
   if (status === 'loading') {
-    return null;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
+      </div>
+    );
   }
 
   return <>{children}</>;

@@ -4,6 +4,9 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import Link from 'next/link';
+import { ArrowRight, ArrowLeft, Check, AlertCircle } from 'lucide-react';
+import { AuthLayout } from '@/components/auth';
+import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PasswordRequirements, validatePassword } from '@/components/ui/PasswordRequirements';
 
@@ -15,13 +18,18 @@ function ResetPasswordForm() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [isValidToken, setIsValidToken] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [tokenStatus, setTokenStatus] = useState<'loading' | 'valid' | 'invalid'>('loading');
+
+  const passwordValidation = validatePassword(password);
+  const passwordsMatch = password === confirmPassword;
+  const canSubmit = passwordValidation.valid && passwordsMatch && confirmPassword.length > 0;
 
   useEffect(() => {
     if (!token) {
-      setMessage({ type: 'error', text: 'Invalid reset link. Please request a new one.' });
-      setIsValidToken(false);
+      setTokenStatus('invalid');
+      setError('Invalid reset link. Please request a new one.');
       return;
     }
 
@@ -33,197 +41,214 @@ function ResetPasswordForm() {
 
         if (response.ok) {
           const data = await response.json();
-          setIsValidToken(data.valid);
+          setTokenStatus(data.valid ? 'valid' : 'invalid');
+          if (!data.valid) {
+            setError('Invalid or expired reset link. Please request a new one.');
+          }
         } else {
-          setIsValidToken(false);
-          setMessage({ type: 'error', text: 'Invalid or expired reset link. Please request a new one.' });
+          setTokenStatus('invalid');
+          setError('Invalid or expired reset link. Please request a new one.');
         }
-      } catch (error) {
-        setIsValidToken(false);
-        setMessage({ type: 'error', text: 'Network error. Please check your connection and try again.' });
+      } catch {
+        setTokenStatus('invalid');
+        setError('Network error. Please check your connection and try again.');
       }
     }
 
     validateToken();
   }, [token]);
 
-  const passwordValidation = validatePassword(password);
-  const passwordsMatch = password === confirmPassword;
-  const canSubmit = passwordValidation.valid && passwordsMatch && confirmPassword.length > 0;
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     if (!passwordsMatch) {
-      setMessage({ type: 'error', text: 'Passwords do not match.' });
+      setError('Passwords do not match.');
       return;
     }
 
     if (!passwordValidation.valid) {
-      setMessage({ type: 'error', text: 'Please meet all password requirements.' });
+      setError('Please meet all password requirements.');
       return;
     }
 
     setIsLoading(true);
-    setMessage(null);
+    setError(null);
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password, confirmPassword }),
-      });
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/auth/reset-password`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, password, confirmPassword }),
+        }
+      );
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage({ type: 'success', text: data.message });
-        // Sign out any existing session before redirecting to signin
+        setIsSuccess(true);
         await signOut({ redirect: false });
         setTimeout(() => {
           router.push('/signin');
-        }, 2000);
+        }, 3000);
       } else {
-        setMessage({ type: 'error', text: data.message || 'Something went wrong. Please try again.' });
+        setError(data.message || 'Something went wrong. Please try again.');
       }
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Network error. Please check your connection and try again.' });
+    } catch {
+      setError('Network error. Please check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
   }
 
-  if (isValidToken === null) {
+  if (tokenStatus === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
+      <AuthLayout variant="reset">
+        <div className="flex items-center justify-center py-12">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-            <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">Validating reset link...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-4" />
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Validating reset link...
+            </p>
           </div>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
-  if (isValidToken === false) {
+  if (tokenStatus === 'invalid') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-            Invalid Link
-          </h1>
-          {message && (
-            <div className="p-3 mb-4 bg-red-100 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg">
-              <p className="text-sm text-red-600 dark:text-red-400">{message.text}</p>
-            </div>
-          )}
-          <div className="mt-6 text-center">
-            <Link
-              href="/forgot-password"
-              className="text-sm text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300"
-            >
-              Request a new reset link
-            </Link>
+      <AuthLayout variant="reset">
+        <div className="text-center py-4">
+          <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
+          <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+            Invalid Link
+          </h2>
+          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
+            {error || 'This reset link is invalid or has expired.'}
+          </p>
+          <Link href="/forgot-password">
+            <Button rightIcon={<ArrowRight className="w-4 h-4" />}>
+              Request a new link
+            </Button>
+          </Link>
         </div>
-      </div>
+      </AuthLayout>
+    );
+  }
+
+  if (isSuccess) {
+    return (
+      <AuthLayout variant="reset">
+        <div className="text-center py-4">
+          <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Check className="w-8 h-8 text-green-500" />
+          </div>
+          <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+            Password Reset!
+          </h2>
+          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
+            Your password has been successfully reset. Redirecting to sign in...
+          </p>
+          <Link href="/signin">
+            <Button variant="outline" leftIcon={<ArrowLeft className="w-4 h-4" />}>
+              Go to sign in
+            </Button>
+          </Link>
+        </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-          Reset Password
+    <AuthLayout variant="reset">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+          Reset your password
         </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
-          Enter your new password below.
+        <p className="text-zinc-600 dark:text-zinc-400">
+          Create a new, strong password for your account.
         </p>
-
-        {message && (
-          <div
-            className={`p-3 mb-4 rounded-lg border ${
-              message.type === 'success'
-                ? 'bg-green-100 dark:bg-green-950/30 border-green-200 dark:border-green-900'
-                : 'bg-red-100 dark:bg-red-950/30 border-red-200 dark:border-red-900'
-            }`}
-          >
-            <p
-              className={`text-sm ${
-                message.type === 'success'
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-red-600 dark:text-red-400'
-              }`}
-            >
-              {message.text}
-            </p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <PasswordInput
-              id="password"
-              name="password"
-              label="New Password"
-              placeholder="Enter your new password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-            />
-            <PasswordRequirements password={password} />
-          </div>
-
-          <div>
-            <PasswordInput
-              id="confirmPassword"
-              name="confirmPassword"
-              label="Confirm Password"
-              placeholder="Confirm your new password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              minLength={8}
-              error={confirmPassword && !passwordsMatch ? 'Passwords do not match' : undefined}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading || !canSubmit}
-            className="w-full px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300 dark:disabled:bg-orange-700 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
-          >
-            {isLoading ? 'Resetting...' : 'Reset Password'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <Link
-            href="/signin"
-            className="text-sm text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300"
-          >
-            Back to Sign In
-          </Link>
-        </div>
       </div>
-    </div>
+
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <PasswordInput
+            id="password"
+            name="password"
+            label="New password"
+            placeholder="Create a strong password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            disabled={isLoading}
+          />
+          <PasswordRequirements password={password} />
+        </div>
+
+        <PasswordInput
+          id="confirmPassword"
+          name="confirmPassword"
+          label="Confirm new password"
+          placeholder="Confirm your password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+          minLength={8}
+          disabled={isLoading}
+          error={
+            confirmPassword && !passwordsMatch ? 'Passwords do not match' : undefined
+          }
+        />
+
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          isLoading={isLoading}
+          disabled={!canSubmit}
+          rightIcon={!isLoading ? <ArrowRight className="w-4 h-4" /> : undefined}
+        >
+          {isLoading ? 'Resetting...' : 'Reset password'}
+        </Button>
+      </form>
+
+      <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800">
+        <Link
+          href="/signin"
+          className="flex items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to sign in
+        </Link>
+      </div>
+    </AuthLayout>
+  );
+}
+
+function LoadingFallback() {
+  return (
+    <AuthLayout variant="reset">
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
+      </div>
+    </AuthLayout>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <div className="w-full max-w-md p-8 bg-white dark:bg-zinc-900 rounded-lg shadow-lg">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-            <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">Loading...</p>
-          </div>
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<LoadingFallback />}>
       <ResetPasswordForm />
     </Suspense>
   );
