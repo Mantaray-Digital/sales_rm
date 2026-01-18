@@ -60,6 +60,8 @@ export const teamRoutes = new Elysia({ prefix: '/teams' })
             email: true,
             role: true,
             avatarUrl: true,
+            teamId: true,
+            createdAt: true,
             customRole: { select: { id: true, name: true } },
           },
         },
@@ -71,7 +73,25 @@ export const teamRoutes = new Elysia({ prefix: '/teams' })
       throw new Error('Team not found');
     }
 
-    return team;
+    // Transform members to expected format: { id, userId, user, joinedAt }
+    const transformedMembers = (team.members || []).map((member) => ({
+      id: `${team.id}-${member.id}`,
+      userId: member.id,
+      user: {
+        id: member.id,
+        name: member.name,
+        email: member.email,
+        avatarUrl: member.avatarUrl,
+        role: member.role,
+        customRole: member.customRole,
+      },
+      joinedAt: member.createdAt,
+    }));
+
+    return {
+      ...team,
+      members: transformedMembers,
+    };
   })
 
   // Create team
