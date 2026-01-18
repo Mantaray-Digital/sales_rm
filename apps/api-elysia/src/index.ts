@@ -17,6 +17,7 @@ import { roleRoutes } from './roles/routes';
 import { dashboardRoutes } from './dashboard/routes';
 import { notificationRoutes } from './notifications/routes';
 import { teamActivityRoutes } from './team-activity/routes';
+import { invitationRoutes } from './invitations/routes';
 import { startScheduler } from './jobs/scheduler';
 
 const app = new Elysia()
@@ -72,6 +73,7 @@ const app = new Elysia()
       .use(dashboardRoutes)
       .use(notificationRoutes)
       .use(teamActivityRoutes)
+      .use(invitationRoutes)
   )
   .listen(process.env.PORT || 3001);
 
