@@ -171,7 +171,7 @@ export function TeamsManagementClient({
             : null
         );
         setTeams((prev) =>
-          prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: t._count.members + 1 } } : t))
+          prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: (t._count?.members ?? 0) + 1 } } : t))
         );
       }
     } catch (err) {
@@ -189,7 +189,7 @@ export function TeamsManagementClient({
       if (!result.success) throw new Error(result.error);
       setSelectedTeam((prev) => (prev ? { ...prev, members: prev.members.filter((m: any) => m.userId !== userId) } : null));
       setTeams((prev) =>
-        prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: Math.max(0, t._count.members - 1) } } : t))
+        prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: Math.max(0, (t._count?.members ?? 0) - 1) } } : t))
       );
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to remove member');
@@ -365,7 +365,7 @@ export function TeamsManagementClient({
                         <div>
                           <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{team.name}</h3>
                           <p className="text-sm text-zinc-500">
-                            {team._count.members} member{team._count.members !== 1 ? 's' : ''}
+                            {team._count?.members ?? 0} member{(team._count?.members ?? 0) !== 1 ? 's' : ''}
                             {team.manager && (
                               <span>
                                 {' '}
