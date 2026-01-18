@@ -88,7 +88,10 @@ export function TeamsManagementClient({
   const openMembersModal = async (team: Team) => {
     try {
       const teamWithMembers = await getTeam(team.id);
-      setSelectedTeam(teamWithMembers);
+      setSelectedTeam({
+        ...teamWithMembers,
+        members: teamWithMembers?.members ?? [],
+      });
       setShowMembersModal(true);
     } catch (err) {
       console.error('Failed to load team members:', err);
@@ -761,10 +764,10 @@ export function TeamsManagementClient({
             </div>
             <div className="flex-1 overflow-y-auto p-5">
               <div className="space-y-3">
-                {selectedTeam.members.length === 0 ? (
+                {(selectedTeam.members?.length ?? 0) === 0 ? (
                   <p className="text-center text-zinc-500 py-6">No members in this team</p>
                 ) : (
-                  selectedTeam.members.map((member: any) => (
+                  (selectedTeam.members ?? []).map((member: any) => (
                     <div
                       key={member.id}
                       className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg"
@@ -800,7 +803,7 @@ export function TeamsManagementClient({
                   {users
                     .filter(
                       (u) =>
-                        u.role === 'REP' && !selectedTeam.members.some((m: any) => m.userId === u.id)
+                        u.role === 'REP' && !(selectedTeam.members ?? []).some((m: any) => m.userId === u.id)
                     )
                     .map((user) => (
                       <div
@@ -829,7 +832,7 @@ export function TeamsManagementClient({
                       </div>
                     ))}
                   {users.filter(
-                    (u) => u.role === 'REP' && !selectedTeam.members.some((m: any) => m.userId === u.id)
+                    (u) => u.role === 'REP' && !(selectedTeam.members ?? []).some((m: any) => m.userId === u.id)
                   ).length === 0 && (
                     <p className="text-sm text-zinc-500 text-center py-4">
                       No available users to add

@@ -79,7 +79,11 @@ export async function getTeams(): Promise<Team[]> {
 }
 
 export async function getTeam(id: string): Promise<Team & { members: TeamMember[] }> {
-  return api.get<Team & { members: TeamMember[] }>(`/teams/${id}`);
+  const response = await api.get<Team & { members: TeamMember[] }>(`/teams/${id}`);
+  return {
+    ...response,
+    members: response?.members ?? [],
+  };
 }
 
 export async function createTeam(data: {
