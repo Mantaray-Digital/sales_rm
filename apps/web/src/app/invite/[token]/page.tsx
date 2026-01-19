@@ -7,8 +7,8 @@ import { Building2, Mail, Shield, Loader2, CheckCircle, XCircle } from 'lucide-r
 interface InvitationDetails {
   email: string;
   role: string;
-  organizationName: string;
-  invitedBy: string;
+  organization: { id: string; name: string };
+  invitedBy: { id: string; name: string };
 }
 
 export default function AcceptInvitePage() {
@@ -151,9 +151,9 @@ export default function AcceptInvitePage() {
           {/* Header */}
           <div className="bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-8 text-white text-center">
             <Building2 className="w-12 h-12 mx-auto mb-3 opacity-90" />
-            <h1 className="text-2xl font-bold mb-1">Join {invitation?.organizationName}</h1>
+            <h1 className="text-2xl font-bold mb-1">Join {invitation?.organization?.name}</h1>
             <p className="text-orange-100">
-              {invitation?.invitedBy} invited you to join as {invitation?.role}
+              {invitation?.invitedBy?.name} invited you to join as {invitation?.role}
             </p>
           </div>
 
