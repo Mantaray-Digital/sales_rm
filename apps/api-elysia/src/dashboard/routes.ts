@@ -40,7 +40,7 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
     const recentActivities = await db.activity.findMany({
       where: { organizationId },
       include: {
-        createdByUser: { select: { id: true, name: true, avatarUrl: true } },
+        user: { select: { id: true, name: true, avatarUrl: true } },
         contact: { select: { id: true, name: true } },
         deal: { select: { id: true, name: true } },
       },
@@ -271,7 +271,7 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
     const activities = await db.activity.findMany({
       where: { organizationId },
       include: {
-        createdByUser: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true } },
         contact: { select: { id: true, name: true } },
         deal: { select: { id: true, name: true } },
         account: { select: { id: true, name: true } },
@@ -296,7 +296,7 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
         ? { type: 'account' as const, id: a.account.id, name: a.account.name }
         : { type: 'deal' as const, id: '', name: '' },
       contact: a.contact?.name || '',
-      user: a.createdByUser?.name || 'Unknown',
+      user: a.user?.name || 'Unknown',
     }));
 
     // Get at-risk alerts (stalled deals, overdue tasks)

@@ -1227,7 +1227,7 @@ const app = new Elysia()
         const where: any = { organizationId: user.organizationId };
 
         if (user.role === 'REP') {
-          where.createdBy = user.id;
+          where.userId = user.id;
         }
 
         if (type) where.type = type;
