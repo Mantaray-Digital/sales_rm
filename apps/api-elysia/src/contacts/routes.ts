@@ -1,6 +1,59 @@
 import { Elysia, t } from 'elysia';
 import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
+import { ContactStatus } from '@prisma/client';
+
+interface CSVRow {
+  name: string;
+  email: string;
+  phone?: string;
+  title?: string;
+  company?: string;
+  status?: string;
+}
+
+interface ImportResult {
+  total: number;
+  success: number;
+  failed: number;
+  errors: Array<{ row: number; error: string; data: any }>;
+}
+
+function isValidEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}
+
+function mapStatus(status?: string): ContactStatus {
+  if (!status) return ContactStatus.LEAD;
+  const normalized = status.trim().toUpperCase();
+  switch (normalized) {
+    case 'LEAD': return ContactStatus.LEAD;
+    case 'PROSPECT': return ContactStatus.PROSPECT;
+    case 'CLIENT': return ContactStatus.CLIENT;
+    case 'INACTIVE': return ContactStatus.INACTIVE;
+    default: return ContactStatus.LEAD;
+  }
+}
+
+function parseCSV(content: string): CSVRow[] {
+  const lines = content.split('\n').filter(line => line.trim());
+  if (lines.length < 2) return [];
+  
+  const headerLine = lines[0];
+  const headers = headerLine.split(',').map(h => h.trim().toLowerCase().replace(/^"|"$/g, ''));
+  
+  const rows: CSVRow[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+    const row: any = {};
+    headers.forEach((header, idx) => {
+      row[header] = values[idx] || '';
+    });
+    rows.push(row);
+  }
+  return rows;
+}
 
 const CreateContactSchema = t.Object({
   name: t.String({ minLength: 1 }),
@@ -269,4 +322,71 @@ export const contactRoutes = new Elysia({ prefix: '/contacts' })
     });
 
     return { updated: result.count };
-  }, { body: t.Object({ ids: t.Array(t.String()), ownerId: t.String() }) });
+  }, { body: t.Object({ ids: t.Array(t.String()), ownerId: t.String() }) })
+
+  .post('/import', async ({ user, body, set }) => {
+    try {
+      const formData = body as { file?: File };
+      
+      if (!formData.file) {
+        set.status = 400;
+        return { error: 'No file uploaded' };
+      }
+
+      const file = formData.file;
+      const csvContent = await file.text();
+      const rows = parseCSV(csvContent);
+
+      const result: ImportResult = {
+        total: rows.length,
+        success: 0,
+        failed: 0,
+        errors: [],
+      };
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+
+        try {
+          if (!row.name || !row.email) {
+            throw new Error('Name and email are required');
+          }
+
+          if (!isValidEmail(row.email)) {
+            throw new Error('Invalid email format');
+          }
+
+          const status = mapStatus(row.status);
+
+          await db.contact.create({
+            data: {
+              name: row.name.trim(),
+              email: row.email.trim().toLowerCase(),
+              phone: row.phone?.trim() || null,
+              title: row.title?.trim() || null,
+              status,
+              organizationId: user.organizationId,
+              ownerId: user.id,
+              createdBy: user.id,
+              updatedBy: user.id,
+            },
+          });
+
+          result.success++;
+        } catch (error: any) {
+          result.failed++;
+          result.errors.push({
+            row: i + 2,
+            error: error.message || 'Unknown error',
+            data: row,
+          });
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      console.error('Import error:', error);
+      set.status = 500;
+      return { error: error.message || 'Failed to import contacts' };
+    }
+  }, { body: t.Object({ file: t.File() }) });
