@@ -68,6 +68,7 @@ export function TeamsManagementClient({
   const [inviteForm, setInviteForm] = useState({ email: '', customRoleId: '', teamId: '' });
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
+  const [createdInvitation, setCreatedInvitation] = useState<Invitation | null>(null);
 
   const isAdmin = userRole === 'ADMIN';
   const managers = users.filter((u) => u.customRole?.name === 'Manager' || u.customRole?.name === 'Admin');
@@ -242,8 +243,10 @@ export function TeamsManagementClient({
         teamId: inviteForm.teamId || undefined,
       });
       if (!result.success) throw new Error(result.error);
-      if (result.invitation) setInvitations((prev) => [...prev, result.invitation!]);
-      setShowInviteModal(false);
+      if (result.invitation) {
+        setInvitations((prev) => [...prev, result.invitation!]);
+        setCreatedInvitation(result.invitation);
+      }
       setInviteForm({ email: '', customRoleId: '', teamId: '' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send invitation');
@@ -271,6 +274,17 @@ export function TeamsManagementClient({
     navigator.clipboard.writeText(link);
     setCopiedLink(invitation.id);
     setTimeout(() => setCopiedLink(null), 2000);
+  };
+
+  const getInviteUrl = (invitation: Invitation) => {
+    return `${window.location.origin}/invite/${invitation.token}`;
+  };
+
+  const closeInviteModal = () => {
+    setShowInviteModal(false);
+    setCreatedInvitation(null);
+    setInviteForm({ email: '', customRoleId: '', teamId: '' });
+    setError(null);
   };
 
   const tabs = [
@@ -679,75 +693,155 @@ export function TeamsManagementClient({
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md">
             <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">Invite User</h3>
-              <button onClick={() => setShowInviteModal(false)} className="text-zinc-400 hover:text-zinc-600">
+              <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
+                {createdInvitation ? 'Invitation Sent' : 'Invite User'}
+              </h3>
+              <button onClick={closeInviteModal} className="text-zinc-400 hover:text-zinc-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-4">
-              {error && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-sm rounded-lg">
-                  {error}
+
+            {createdInvitation ? (
+              <>
+                <div className="p-5 space-y-4">
+                  <div className="flex items-center gap-3 p-3 bg-green-50 dark:bg-green-950/20 rounded-lg">
+                    <div className="w-8 h-8 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
+                      <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-green-700 dark:text-green-300">Invitation sent!</p>
+                      <p className="text-xs text-green-600 dark:text-green-400">
+                        An email has been sent to {createdInvitation.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                      Invite Link
+                    </label>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      If the email wasn&apos;t delivered, you can share this link directly:
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={getInviteUrl(createdInvitation)}
+                        className="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 font-mono text-xs"
+                      />
+                      <button
+                        onClick={() => copyInviteLink(createdInvitation)}
+                        className="px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors"
+                      >
+                        {copiedLink === createdInvitation.id ? (
+                          <>
+                            <Check className="w-4 h-4 text-green-500" />
+                            <span className="text-green-600 dark:text-green-400">Copied!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-4 h-4" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg p-3">
+                    <p className="font-medium mb-1">Invitation details:</p>
+                    <ul className="space-y-1">
+                      <li>Email: {createdInvitation.email}</li>
+                      <li>Role: {createdInvitation.customRole?.name || 'Default'}</li>
+                      {createdInvitation.team && <li>Team: {createdInvitation.team.name}</li>}
+                      <li>Expires: {new Date(createdInvitation.expiresAt).toLocaleDateString()}</li>
+                    </ul>
+                  </div>
                 </div>
-              )}
-              <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  value={inviteForm.email}
-                  onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
-                  placeholder="colleague@company.com"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Role</label>
-                <select
-                  value={inviteForm.customRoleId}
-                  onChange={(e) => setInviteForm({ ...inviteForm, customRoleId: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
-                >
-                  <option value="">Select a role</option>
-                  {roles.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Assign to Team (Optional)
-                </label>
-                <select
-                  value={inviteForm.teamId}
-                  onChange={(e) => setInviteForm({ ...inviteForm, teamId: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
-                >
-                  <option value="">No team</option>
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="px-5 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-end gap-3">
-              <button
-                onClick={() => setShowInviteModal(false)}
-                className="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSendInvite}
-                disabled={isLoading}
-                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
-              >
-                {isLoading ? 'Sending...' : 'Send Invitation'}
-              </button>
-            </div>
+                <div className="px-5 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-end gap-3">
+                  <button
+                    onClick={() => setCreatedInvitation(null)}
+                    className="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                  >
+                    Send Another
+                  </button>
+                  <button
+                    onClick={closeInviteModal}
+                    className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium"
+                  >
+                    Done
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="p-5 space-y-4">
+                  {error && (
+                    <div className="p-3 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-sm rounded-lg">
+                      {error}
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email Address</label>
+                    <input
+                      type="email"
+                      value={inviteForm.email}
+                      onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                      placeholder="colleague@company.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Role</label>
+                    <select
+                      value={inviteForm.customRoleId}
+                      onChange={(e) => setInviteForm({ ...inviteForm, customRoleId: e.target.value })}
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                    >
+                      <option value="">Select a role</option>
+                      {roles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                      Assign to Team (Optional)
+                    </label>
+                    <select
+                      value={inviteForm.teamId}
+                      onChange={(e) => setInviteForm({ ...inviteForm, teamId: e.target.value })}
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                    >
+                      <option value="">No team</option>
+                      {teams.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="px-5 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-end gap-3">
+                  <button
+                    onClick={closeInviteModal}
+                    className="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSendInvite}
+                    disabled={isLoading}
+                    className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                  >
+                    {isLoading ? 'Sending...' : 'Send Invitation'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
