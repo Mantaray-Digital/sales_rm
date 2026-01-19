@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 import { randomBytes } from 'crypto';
 
@@ -18,7 +17,6 @@ const InviteUserSchema = t.Object({
 });
 
 export const teamRoutes = new Elysia({ prefix: '/teams' })
-  .use(authPlugin)
 
   // Organization settings (GET /organization)
   .get('/organization', async ({ user }) => {
@@ -321,3 +319,5 @@ export const teamRoutes = new Elysia({ prefix: '/teams' })
 
     return { message: 'Invitation deleted successfully' };
   });
+
+export const teamRoutesRaw = teamRoutes;

@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 import { Resend } from 'resend';
 import { randomBytes } from 'crypto';
@@ -92,7 +91,6 @@ async function sendInvitationEmail(email: string, inviteUrl: string, orgName: st
 }
 
 export const invitationRoutes = new Elysia({ prefix: '/invitations' })
-  .use(authPlugin)
 
   .get('/', async ({ user }) => {
     const invitations = await db.invitation.findMany({
@@ -233,4 +231,76 @@ export const invitationRoutes = new Elysia({ prefix: '/invitations' })
     });
 
     return { message: 'Invitation cancelled successfully' };
+  });
+
+export const invitationRoutesRaw = invitationRoutes;
+
+export const publicInvitationRoutes = new Elysia({ prefix: '/invitations' })
+  .get('/:token', async ({ params, set }) => {
+    const invitation = await db.invitation.findFirst({
+      where: {
+        token: params.token,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      include: {
+        organization: { select: { id: true, name: true } },
+        invitedBy: { select: { id: true, name: true } },
+      },
+    });
+
+    if (!invitation) {
+      set.status = 404;
+      throw new Error('Invitation not found or expired');
+    }
+
+    return invitation;
+  })
+  .post('/:token/accept', async ({ params, body, set }) => {
+    const { password, name } = body as { password: string; name: string };
+    const bcrypt = await import('bcryptjs');
+
+    const invitation = await db.invitation.findFirst({
+      where: {
+        token: params.token,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+    });
+
+    if (!invitation) {
+      set.status = 404;
+      throw new Error('Invitation not found or expired');
+    }
+
+    const existingUser = await db.user.findUnique({
+      where: { email: invitation.email },
+    });
+
+    if (existingUser) {
+      set.status = 400;
+      throw new Error('User with this email already exists');
+    }
+
+    const passwordHash = await bcrypt.default.hash(password, 10);
+
+    const [user] = await db.$transaction([
+      db.user.create({
+        data: {
+          email: invitation.email,
+          name: name || invitation.email.split('@')[0],
+          passwordHash,
+          organizationId: invitation.organizationId,
+          customRoleId: invitation.customRoleId,
+          teamId: invitation.teamId,
+          role: invitation.role,
+        },
+      }),
+      db.invitation.update({
+        where: { id: invitation.id },
+        data: { acceptedAt: new Date(), status: 'ACCEPTED' },
+      }),
+    ]);
+
+    return { message: 'Invitation accepted', userId: user.id };
   });

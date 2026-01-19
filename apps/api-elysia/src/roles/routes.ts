@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 import { SCOPED_PERMISSIONS, ADMIN_PERMISSIONS, SCOPES } from '../types/permissions';
 
@@ -18,7 +17,6 @@ const CreateRoleSchema = t.Object({
 const UpdateRoleSchema = t.Partial(CreateRoleSchema);
 
 export const roleRoutes = new Elysia({ prefix: '/roles' })
-  .use(authPlugin)
 
   .get('/', async ({ user }) => {
     return db.role.findMany({
@@ -129,3 +127,5 @@ export const roleRoutes = new Elysia({ prefix: '/roles' })
 
     return { message: 'Role deleted successfully' };
   });
+
+export const roleRoutesRaw = roleRoutes;

@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 import { ContactStatus } from '@prisma/client';
 
@@ -105,7 +104,6 @@ async function buildWhereClause(
 }
 
 export const contactRoutes = new Elysia({ prefix: '/contacts' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query }) => {
     const {
@@ -390,3 +388,5 @@ export const contactRoutes = new Elysia({ prefix: '/contacts' })
       return { error: error.message || 'Failed to import contacts' };
     }
   }, { body: t.Object({ file: t.File() }) });
+
+export const contactRoutesRaw = contactRoutes;

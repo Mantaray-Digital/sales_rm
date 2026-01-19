@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 const CreateTaskSchema = t.Object({
@@ -17,7 +16,6 @@ const CreateTaskSchema = t.Object({
 const UpdateTaskSchema = t.Partial(CreateTaskSchema);
 
 export const taskRoutes = new Elysia({ prefix: '/tasks' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query }) => {
     const { page = 1, limit = 20, sortBy = 'dueDate', sortOrder = 'asc', status, priority, assigneeId, contactId, dealId } = query;
@@ -192,3 +190,5 @@ export const taskRoutes = new Elysia({ prefix: '/tasks' })
 
     return { message: 'Task deleted successfully' };
   });
+
+export const taskRoutesRaw = taskRoutes;

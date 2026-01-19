@@ -1,24 +1,39 @@
 import { Elysia } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import { swagger } from '@elysiajs/swagger';
+import { jwt } from '@elysiajs/jwt';
 
+import { db } from './db';
 import { healthRoutes } from './health/routes';
-import { authRoutes, authMeRoutes } from './auth/routes';
+import { authRoutes } from './auth/routes';
 import { passwordResetRoutes } from './auth/password-reset-routes';
-import { contactRoutes } from './contacts/routes';
-import { dealRoutes } from './deals/routes';
-import { dealStageRoutes } from './deal-stages/routes';
-import { accountRoutes } from './accounts/routes';
-import { activityRoutes } from './activities/routes';
-import { taskRoutes } from './tasks/routes';
-import { teamRoutes } from './teams/routes';
-import { tagRoutes } from './tags/routes';
-import { roleRoutes } from './roles/routes';
-import { dashboardRoutes } from './dashboard/routes';
-import { notificationRoutes } from './notifications/routes';
-import { teamActivityRoutes } from './team-activity/routes';
-import { invitationRoutes } from './invitations/routes';
+import { contactRoutesRaw } from './contacts/routes';
+import { dealRoutesRaw } from './deals/routes';
+import { dealStageRoutesRaw } from './deal-stages/routes';
+import { accountRoutesRaw } from './accounts/routes';
+import { activityRoutesRaw } from './activities/routes';
+import { taskRoutesRaw } from './tasks/routes';
+import { teamRoutesRaw } from './teams/routes';
+import { tagRoutesRaw } from './tags/routes';
+import { roleRoutesRaw } from './roles/routes';
+import { dashboardRoutesRaw } from './dashboard/routes';
+import { notificationRoutesRaw } from './notifications/routes';
+import { teamActivityRoutesRaw } from './team-activity/routes';
+import { invitationRoutesRaw, publicInvitationRoutes } from './invitations/routes';
 import { startScheduler } from './jobs/scheduler';
+import { leadStageRoutesRaw } from './lead-stages/routes';
+import { leadRoutesRaw } from './leads/routes';
+import { formRoutesRaw, publicFormRoutes } from './forms/routes';
+import { emailTemplateRoutesRaw } from './email-templates/routes';
+import { emailSequenceRoutesRaw } from './email-sequences/routes';
+
+interface JwtPayload {
+  sub: string;
+  organizationId: string;
+  role: string;
+  customRoleId?: string | null;
+  isOwner?: boolean;
+}
 
 const app = new Elysia()
   .use(cors({
@@ -33,6 +48,14 @@ const app = new Elysia()
         description: 'SalesRM CRM API - Powered by Elysia & Bun',
       },
     },
+  }))
+  .use(jwt({
+    name: 'jwt',
+    secret: process.env.JWT_SECRET || 'default-secret',
+  }))
+  .use(jwt({
+    name: 'jwtRefresh',
+    secret: process.env.JWT_REFRESH_SECRET || 'default-refresh-secret',
   }))
   .onError(({ code, error, set }) => {
     const message = error instanceof Error ? error.message : String(error);
@@ -59,28 +82,91 @@ const app = new Elysia()
     app
       .use(healthRoutes)
       .use(authRoutes)
-      .use(authMeRoutes)
       .use(passwordResetRoutes)
-      .use(contactRoutes)
-      .use(dealRoutes)
-      .use(dealStageRoutes)
-      .use(accountRoutes)
-      .use(activityRoutes)
-      .use(taskRoutes)
-      .use(teamRoutes)
-      .use(tagRoutes)
-      .use(roleRoutes)
-      .use(dashboardRoutes)
-      .use(notificationRoutes)
-      .use(teamActivityRoutes)
-      .use(invitationRoutes)
+      .use(publicFormRoutes)
+      .use(publicInvitationRoutes)
   )
-  .listen(process.env.PORT || 3001);
+  .group('/api/v1', (app) =>
+    app
+      .derive(async ({ jwt, headers, set }): Promise<{ user: any }> => {
+        const authHeader = headers.authorization;
 
-// Start scheduler
-startScheduler();
+        if (!authHeader?.startsWith('Bearer ')) {
+          set.status = 401;
+          throw new Error('Unauthorized');
+        }
 
-console.log(`🚀 SalesRM API running on ${app.server?.url}`);
-console.log(`📚 Swagger docs at ${app.server?.url}swagger`);
+        const token = authHeader.slice(7);
+        const payload = await (jwt as any).verify(token) as JwtPayload | false;
+
+        if (!payload) {
+          set.status = 401;
+          throw new Error('Invalid token');
+        }
+
+        const user = await db.user.findFirst({
+          where: {
+            id: payload.sub,
+            deletedAt: null,
+          },
+          include: {
+            organization: true,
+            customRole: {
+              include: {
+                permissions: true,
+              },
+            },
+            team: true,
+          },
+        });
+
+        if (!user) {
+          set.status = 401;
+          throw new Error('User not found');
+        }
+
+        return { user };
+      })
+      .get('/auth/me', ({ user }: any) => ({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        organizationId: user.organizationId,
+        teamId: user.teamId,
+        avatarUrl: user.avatarUrl,
+        customRoleId: user.customRoleId,
+        isOwner: user.isOwner,
+        organization: user.organization,
+        permissions: user.customRole?.permissions || [],
+      }))
+      .use(contactRoutesRaw)
+      .use(dealRoutesRaw)
+      .use(dealStageRoutesRaw)
+      .use(accountRoutesRaw)
+      .use(activityRoutesRaw)
+      .use(taskRoutesRaw)
+      .use(teamRoutesRaw)
+      .use(tagRoutesRaw)
+      .use(roleRoutesRaw)
+      .use(dashboardRoutesRaw)
+      .use(notificationRoutesRaw)
+      .use(teamActivityRoutesRaw)
+      .use(invitationRoutesRaw)
+      .use(leadStageRoutesRaw)
+      .use(leadRoutesRaw)
+      .use(formRoutesRaw)
+      .use(emailTemplateRoutesRaw)
+      .use(emailSequenceRoutesRaw)
+  );
+
+// Only start server in non-Vercel environment
+if (!process.env.VERCEL) {
+  app.listen(process.env.PORT || 3001);
+  startScheduler();
+  console.log(`🚀 SalesRM API running on ${app.server?.url}`);
+  console.log(`📚 Swagger docs at ${app.server?.url}swagger`);
+}
 
 export type App = typeof app;
+export default app;

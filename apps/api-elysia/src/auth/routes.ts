@@ -264,22 +264,4 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     }
   }, { body: RefreshSchema });
 
-// Authenticated routes
-export const authMeRoutes = new Elysia({ prefix: '/auth' })
-  .use(authPlugin)
-  .get('/me', (ctx: any) => {
-    const { user } = ctx;
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      organizationId: user.organizationId,
-      teamId: user.teamId,
-      avatarUrl: user.avatarUrl,
-      customRoleId: user.customRoleId,
-      isOwner: user.isOwner,
-      organization: user.organization,
-      permissions: user.customRole?.permissions || [],
-    };
-  });
+

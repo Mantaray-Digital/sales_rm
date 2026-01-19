@@ -10,6 +10,8 @@ import {
   Settings,
   ClipboardCheck,
   UsersRound,
+  UserPlus,
+  FileText,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
@@ -31,6 +33,18 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
       href: '/dashboard',
       icon: <LayoutDashboard className="w-5 h-5" />,
       isActive: pathname === '/dashboard',
+    },
+    {
+      label: 'Leads',
+      href: '/leads',
+      icon: <UserPlus className="w-5 h-5" />,
+      isActive: pathname.startsWith('/leads'),
+    },
+    {
+      label: 'Forms',
+      href: '/forms',
+      icon: <FileText className="w-5 h-5" />,
+      isActive: pathname.startsWith('/forms'),
     },
     {
       label: 'Contacts',

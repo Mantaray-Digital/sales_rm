@@ -1,9 +1,7 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 export const teamActivityRoutes = new Elysia({ prefix: '/team-activity' })
-  .use(authPlugin)
 
   // Get team activity logs (audit trail)
   .get('/', async ({ user, query }) => {
@@ -175,3 +173,5 @@ export const teamActivityRoutes = new Elysia({ prefix: '/team-activity' })
 
     return members;
   });
+
+export const teamActivityRoutesRaw = teamActivityRoutes;

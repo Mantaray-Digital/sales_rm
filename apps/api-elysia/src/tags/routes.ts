@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 const CreateTagSchema = t.Object({
@@ -11,7 +10,6 @@ const CreateTagSchema = t.Object({
 const UpdateTagSchema = t.Partial(CreateTagSchema);
 
 export const tagRoutes = new Elysia({ prefix: '/tags' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query }) => {
     const { entityType } = query;
@@ -84,3 +82,5 @@ export const tagRoutes = new Elysia({ prefix: '/tags' })
 
     return { message: 'Tag deleted successfully' };
   });
+
+export const tagRoutesRaw = tagRoutes;

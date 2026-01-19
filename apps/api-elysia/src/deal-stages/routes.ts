@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 const CreateStageSchema = t.Object({
@@ -37,7 +36,6 @@ interface ReorderStagesBody {
 }
 
 export const dealStageRoutes = new Elysia({ prefix: '/deal-stages' })
-  .use(authPlugin)
 
   // List all deal stages for the organization
   .get('/', async (ctx) => {
@@ -193,3 +191,5 @@ export async function createDefaultStages(organizationId: string) {
     })),
   });
 }
+
+export const dealStageRoutesRaw = dealStageRoutes;

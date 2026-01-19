@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 const CreateDealSchema = t.Object({
@@ -44,7 +43,6 @@ async function buildWhereClause(organizationId: string, role: string, userId: st
 }
 
 export const dealRoutes = new Elysia({ prefix: '/deals' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query, set }) => {
     try {
@@ -409,3 +407,5 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
 
     return { message: 'Deal deleted successfully' };
   });
+
+export const dealRoutesRaw = dealRoutes;

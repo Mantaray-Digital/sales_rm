@@ -22,20 +22,61 @@ export const jwtPlugin = new Elysia({ name: 'jwt' })
 
 export const authPlugin = new Elysia({ name: 'auth' })
   .use(jwtPlugin)
-  .derive(async ({ jwt, headers, set }) => {
+  .macro(({ onBeforeHandle }) => ({
+    isAuthenticated(enabled: boolean) {
+      if (!enabled) return;
+      
+      onBeforeHandle(async ({ jwt, headers, set }) => {
+        const authHeader = headers.authorization;
+
+        if (!authHeader?.startsWith('Bearer ')) {
+          set.status = 401;
+          return { error: 'Unauthorized' };
+        }
+
+        const token = authHeader.slice(7);
+        const payload = await jwt.verify(token) as JwtPayload | false;
+
+        if (!payload) {
+          set.status = 401;
+          return { error: 'Invalid token' };
+        }
+
+        const user = await db.user.findFirst({
+          where: {
+            id: payload.sub,
+            deletedAt: null,
+          },
+          include: {
+            organization: true,
+            customRole: {
+              include: {
+                permissions: true,
+              },
+            },
+            team: true,
+          },
+        });
+
+        if (!user) {
+          set.status = 401;
+          return { error: 'User not found' };
+        }
+      });
+    }
+  }))
+  .derive(async ({ jwt, headers }) => {
     const authHeader = headers.authorization;
 
     if (!authHeader?.startsWith('Bearer ')) {
-      set.status = 401;
-      throw new Error('Unauthorized');
+      return { user: null as any };
     }
 
     const token = authHeader.slice(7);
     const payload = await jwt.verify(token) as JwtPayload | false;
 
     if (!payload) {
-      set.status = 401;
-      throw new Error('Invalid token');
+      return { user: null as any };
     }
 
     const user = await db.user.findFirst({
@@ -54,12 +95,7 @@ export const authPlugin = new Elysia({ name: 'auth' })
       },
     });
 
-    if (!user) {
-      set.status = 401;
-      throw new Error('User not found');
-    }
-
-    return { user };
+    return { user: user as any };
   });
 
 export const optionalAuthPlugin = new Elysia({ name: 'optionalAuth' })

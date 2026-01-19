@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 const CreateActivitySchema = t.Object({
@@ -17,7 +16,6 @@ const CreateActivitySchema = t.Object({
 const UpdateActivitySchema = t.Partial(CreateActivitySchema);
 
 export const activityRoutes = new Elysia({ prefix: '/activities' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query }) => {
     const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', type, contactId, accountId, dealId } = query;
@@ -170,3 +168,5 @@ export const activityRoutes = new Elysia({ prefix: '/activities' })
 
     return { message: 'Activity deleted successfully' };
   });
+
+export const activityRoutesRaw = activityRoutes;

@@ -1,5 +1,4 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 const CreateAccountSchema = t.Object({
@@ -36,7 +35,6 @@ async function buildWhereClause(organizationId: string, role: string, userId: st
 }
 
 export const accountRoutes = new Elysia({ prefix: '/accounts' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query }) => {
     const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, industry, tagId, ownerId } = query;
@@ -219,3 +217,5 @@ export const accountRoutes = new Elysia({ prefix: '/accounts' })
 
     return { updated: result.count };
   }, { body: t.Object({ ids: t.Array(t.String()), ownerId: t.String() }) });
+
+export const accountRoutesRaw = accountRoutes;

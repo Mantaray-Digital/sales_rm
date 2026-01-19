@@ -1,9 +1,7 @@
 import { Elysia, t } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 export const notificationRoutes = new Elysia({ prefix: '/notifications' })
-  .use(authPlugin)
 
   .get('/', async ({ user, query }) => {
     const { page = 1, limit = 20, unreadOnly } = query;
@@ -85,3 +83,5 @@ export const notificationRoutes = new Elysia({ prefix: '/notifications' })
 
     return { message: 'Notification deleted' };
   });
+
+export const notificationRoutesRaw = notificationRoutes;

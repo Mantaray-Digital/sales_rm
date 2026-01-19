@@ -1,9 +1,7 @@
 import { Elysia } from 'elysia';
-import { authPlugin } from '../auth/plugin';
 import { db } from '../db';
 
 export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
-  .use(authPlugin)
 
   .get('/', async ({ user }) => {
     const organizationId = user.organizationId;
@@ -351,3 +349,5 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
       atRiskAlerts,
     };
   });
+
+export const dashboardRoutesRaw = dashboardRoutes;

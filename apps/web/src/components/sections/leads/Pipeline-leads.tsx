@@ -1,0 +1,684 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import type { PipelineLeadsProps, Lead } from './types';
+import {
+  Search,
+  Filter,
+  Plus,
+  Calendar,
+  User,
+  Mail,
+  Phone,
+  MessageSquare,
+  X,
+  Tag as TagIcon,
+  Settings,
+  Trophy,
+  XCircle,
+  ArrowRight,
+  Flame,
+  CheckCircle2,
+  Clock,
+  Building,
+} from 'lucide-react';
+
+export function PipelineLeads({
+  leadStages,
+  leads,
+  leadSources,
+  activities,
+  tasks,
+  tags,
+  leadMetrics,
+  detailDrawerId = null,
+  selectedIds = [],
+  onViewLead,
+  onCloseDrawer,
+  onCreateLead,
+  onEditLead,
+  onDeleteLead,
+  onMoveLead,
+  onUpdateScore,
+  onBulkDelete,
+  onBulkMove,
+  onBulkAssignOwner,
+  onLogActivity,
+  onConvertToContact,
+  onConvertToDeal,
+  isAdmin = false,
+  onManageStages
+}: PipelineLeadsProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'edit'>('overview');
+  const [draggedLead, setDraggedLead] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (detailDrawerId) {
+      setActiveTab('overview');
+    }
+  }, [detailDrawerId]);
+
+  const filteredLeads = searchQuery
+    ? leads.filter(lead =>
+        lead.firstName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        lead.lastName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        lead.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        lead.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        lead.owner?.name?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : leads;
+
+  const getLeadsByStage = (stageId: string) => {
+    return filteredLeads.filter(lead => lead.stageId === stageId);
+  };
+
+  const getLeadName = (lead: Lead) => {
+    return [lead.firstName, lead.lastName].filter(Boolean).join(' ') || 'Unknown';
+  };
+
+  const getScoreColor = (score: number) => {
+    if (score >= 61) return 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300';
+    if (score >= 31) return 'bg-yellow-100 dark:bg-yellow-950/30 text-yellow-700 dark:text-yellow-300';
+    return 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300';
+  };
+
+  const getTemperatureIcon = (temperature: 'HOT' | 'WARM' | 'COLD') => {
+    if (temperature === 'HOT') return <Flame className="w-3.5 h-3.5 text-red-500" />;
+    if (temperature === 'WARM') return <CheckCircle2 className="w-3.5 h-3.5 text-amber-500" />;
+    return <XCircle className="w-3.5 h-3.5 text-zinc-400" />;
+  };
+
+  const getDaysInStage = (lead: Lead) => {
+    if (!lead.createdAt) return 0;
+    const created = new Date(lead.createdAt);
+    const now = new Date();
+    const diffTime = now.getTime() - created.getTime();
+    return Math.floor(diffTime / (1000 * 60 * 24));
+  };
+
+  const handleDragStart = (leadId: string) => {
+    setDraggedLead(leadId);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (stageId: string) => {
+    if (draggedLead && onMoveLead) {
+      onMoveLead(draggedLead, stageId);
+      setDraggedLead(null);
+    }
+  };
+
+  const getDetailLead = () => {
+    if (!detailDrawerId) return null;
+    return leads.find(l => l.id === detailDrawerId) || null;
+  };
+
+  const detailLead = getDetailLead();
+  const detailActivities = activities;
+  const detailTasks = tasks;
+
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      <div className="max-w-[1800px] mx-auto p-6">
+        {/* Header */}
+        <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+                  Leads
+                </h1>
+                <p className="text-zinc-600 dark:text-zinc-400">
+                  Manage and track your leads through the pipeline
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg font-medium transition-colors"
+                >
+                  <Filter className="w-4 h-4" />
+                  Filters
+                </button>
+                <button
+                  onClick={onCreateLead}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Lead
+                </button>
+              </div>
+            </div>
+
+            {/* Pipeline Metrics */}
+            {leadMetrics && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl p-5 text-white">
+                  <div className="text-sm font-medium opacity-90 mb-1">Total Leads</div>
+                  <div className="text-3xl font-bold">{leadMetrics.totalLeads}</div>
+                </div>
+                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
+                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Avg Score</div>
+                  <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                    {Math.round(leadMetrics.avgScore)}
+                  </div>
+                </div>
+                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
+                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Qualified</div>
+                  <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                    {leadMetrics.byStatus.find(s => s.status === 'QUALIFIED')?._count || 0}
+                  </div>
+                </div>
+                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
+                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Converted</div>
+                  <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                    {leadMetrics.byStatus.find(s => s.status === 'CONVERTED')?._count || 0}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+            <input
+              type="text"
+              placeholder="Search leads..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
+            >
+              <Filter className="w-4 h-4" />
+              Filters
+            </button>
+          </div>
+        </div>
+
+        {/* Bulk Actions Bar */}
+        {selectedIds.length > 0 && (
+          <div className="mt-4 flex items-center justify-between p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 rounded-lg">
+            <span className="text-sm font-medium text-orange-900 dark:text-orange-100">
+              {selectedIds.length} lead{selectedIds.length > 1 ? 's' : ''} selected
+            </span>
+            <div className="flex gap-2">
+              <button
+                onClick={() => onBulkDelete?.(selectedIds)}
+                className="px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded transition-colors"
+              >
+                Delete
+              </button>
+              <button className="px-3 py-1.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-950/50 rounded transition-colors">
+                Update Score
+              </button>
+              <button className="px-3 py-1.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-950/50 rounded transition-colors">
+                Assign Owner
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Kanban Board */}
+        <div className="flex gap-4 min-w-max pb-4 overflow-x-auto">
+          {leadStages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m6.938 4h13.856c1.54 0 2.502 1.667 1.732 3.464 0L13.732 4c-.77 1.333-2.694 1.333-3.464 0L3.34 16c-.77 1.333.192 3.1.732 3.1.732 3.464 0L3.34 16c-.77-1.333 2.694 1.667 3z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">No Lead Stages Found</h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-md mb-4">
+                Lead stages could not be loaded. This might be a temporary issue. Check browser console for more details.
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 text-sm font-medium bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
+              >
+                Refresh Page
+              </button>
+            </div>
+          ) : (
+            leadStages.map((stage) => {
+              const stageLeads = getLeadsByStage(stage.id);
+
+              return (
+                <div
+                  key={stage.id}
+                  onDragOver={handleDragOver}
+                  onDrop={() => handleDrop(stage.id)}
+                  className="w-80 flex-shrink-0"
+                >
+                  {/* Stage Header */}
+                  <div className="mb-4 px-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 uppercase tracking-wide">
+                        {stage.name}
+                      </h3>
+                      {stage.isConvertible && (
+                        <Trophy className="w-3.5 h-3.5 text-green-500" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      <span>{stageLeads.length} leads</span>
+                    </div>
+                  </div>
+
+                  {/* Leads Column */}
+                  <div className="space-y-3 min-h-[200px]">
+                    {stageLeads.map((lead) => {
+                      const daysInStage = getDaysInStage(lead);
+                      const scoreColor = getScoreColor(lead.score);
+
+                      return (
+                        <div
+                          key={lead.id}
+                          draggable
+                          onDragStart={() => handleDragStart(lead.id)}
+                          onClick={() => onViewLead?.(lead.id)}
+                          className="bg-white dark:bg-zinc-900 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800 hover:shadow-lg hover:border-orange-300 dark:hover:border-orange-700 transition-all cursor-move group"
+                        >
+                          {/* Lead Name and Score */}
+                          <div className="mb-3">
+                            <div className="flex items-start justify-between mb-1">
+                              <h4 className="font-semibold text-zinc-900 dark:text-zinc-50 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors line-clamp-1 flex-1">
+                                {getLeadName(lead)}
+                              </h4>
+                              <div className="flex items-center gap-2">
+                                <span className={`text-xs font-bold px-2 py-1 rounded ${scoreColor}`}>
+                                  {lead.score}
+                                </span>
+                                {lead.temperature && getTemperatureIcon(lead.temperature)}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Company and Email */}
+                          <div className="space-y-1.5 mb-3 text-sm">
+                            {lead.company && (
+                              <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                                <Building className="w-3.5 h-3.5" />
+                                <span className="line-clamp-1">{lead.company}</span>
+                              </div>
+                            )}
+                            {lead.email && (
+                              <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                                <Mail className="w-3.5 h-3.5" />
+                                <span className="line-clamp-1">{lead.email}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Tags */}
+                          {lead.tags && lead.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mb-3">
+                              {lead.tags.slice(0, 2).map((tag) => (
+                                <span
+                                  key={tag.id}
+                                  className={`px-2 py-0.5 text-xs font-medium rounded bg-${tag.color}-100 dark:bg-${tag.color}-950/30 text-${tag.color}-700 dark:text-${tag.color}-300`}
+                                >
+                                  {tag.name}
+                                </span>
+                              ))}
+                              {lead.tags.length > 2 && (
+                                <span className="px-2 py-0.5 text-xs font-medium rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                                  +{lead.tags.length - 2}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Source and Owner */}
+                          <div className="space-y-1 mb-3">
+                            <div className="flex items-center gap-2 text-xs text-zinc-500">
+                              <span className="font-medium">{lead.leadSource?.name}</span>
+                              <span>•</span>
+                              <span>Owner: {lead.owner?.name || 'Unassigned'}</span>
+                            </div>
+                          </div>
+
+                          {/* Days in Stage */}
+                          <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                            <div className="flex items-center gap-2 text-xs text-zinc-500">
+                              <Clock className="w-3.5 h-3.5" />
+                              <span>{daysInStage} day{daysInStage === 1 ? '' : 's'} in stage</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Detail Drawer */}
+      {detailDrawerId && detailLead && (
+        <div className="fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-zinc-500/50 dark:bg-zinc-900/50 backdrop-blur-sm" onClick={onCloseDrawer} />
+          <div className="absolute inset-0 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="h-full w-[480px] ml-auto bg-white dark:bg-zinc-900 shadow-2xl flex flex-col">
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between p-4 border-b border-zinc-200 dark:border-zinc-800">
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Lead Details</h2>
+                <button
+                  onClick={onCloseDrawer}
+                  className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5 text-zinc-500 dark:text-zinc-400" />
+                </button>
+              </div>
+
+              {/* Drawer Content */}
+              <div className="flex-1 overflow-y-auto p-6">
+                {/* Overview Tab */}
+                {activeTab === 'overview' && (
+                  <div className="space-y-6">
+                    {/* Lead Info */}
+                    <div className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4">
+                      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mb-4">Contact Information</h3>
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Name</label>
+                            <div className="text-sm text-zinc-900 dark:text-zinc-50">{getLeadName(detailLead)}</div>
+                          </div>
+                          <div>
+                            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Email</label>
+                            <div className="text-sm text-zinc-900 dark:text-zinc-50">{detailLead.email || 'N/A'}</div>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Phone</label>
+                            <div className="text-sm text-zinc-900 dark:text-zinc-50">{detailLead.phone || 'N/A'}</div>
+                          </div>
+                          <div>
+                            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Company</label>
+                            <div className="text-sm text-zinc-900 dark:text-zinc-50">{detailLead.company || 'N/A'}</div>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Job Title</label>
+                          <div className="text-sm text-zinc-900 dark:text-zinc-50">{detailLead.jobTitle || 'N/A'}</div>
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Website</label>
+                          <div className="text-sm text-zinc-900 dark:text-zinc-50">
+                            {detailLead.website ? (
+                              <a href={detailLead.website} target="_blank" rel="noopener noreferrer" className="text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500 transition-colors">
+                                {detailLead.website}
+                              </a>
+                            ) : 'N/A'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Lead Score and Temperature */}
+                      <div className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4">
+                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mb-4">Lead Scoring</h3>
+                        <div className="space-y-4">
+                          <div>
+                            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Score (0-100)</label>
+                            <div className="flex items-center gap-4">
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={detailLead.score}
+                                onChange={(e) => onUpdateScore?.(detailDrawerId!, parseInt(e.target.value) || 0)}
+                                className="w-24 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                              />
+                              <span className={`text-xs font-bold px-3 py-1 rounded ${getScoreColor(detailLead.score)}`}>
+                                {detailLead.score}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-zinc-500">
+                            <span className="font-medium">Temperature:</span>
+                            {detailLead.temperature && getTemperatureIcon(detailLead.temperature)}
+                          </div>
+                          <div className="text-xs text-zinc-500">
+                            <span className="font-medium">Status:</span>
+                            <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                              {detailLead.status}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Stage and Source */}
+                      <div className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4">
+                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mb-4">Pipeline</h3>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Current Stage</label>
+                              <div className="text-sm text-zinc-900 dark:text-zinc-50">{detailLead.stage?.name || 'Unknown'}</div>
+                            </div>
+                            {detailLead.stage?.isConvertible && (
+                              <button
+                                onClick={() => onConvertToDeal?.(detailDrawerId!, {
+                                  createNewAccount: false,
+                                  dealName: getLeadName(detailLead),
+                                  dealStageId: detailLead.stageId
+                                })}
+                                className="px-3 py-1.5 text-xs font-medium bg-orange-600 text-white rounded hover:bg-orange-700 transition-colors"
+                              >
+                                <ArrowRight className="w-3.5 h-3.5" />
+                                Convert to Deal
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Source</label>
+                              <div className="text-sm text-zinc-900 dark:text-zinc-50">{detailLead.leadSource?.name || 'N/A'}</div>
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Days in Stage</label>
+                              <div className="text-sm text-zinc-900 dark:text-zinc-50">{getDaysInStage(detailLead)}</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Notes */}
+                      <div>
+                        <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">Notes</label>
+                        <textarea
+                          value={detailLead.notes || ''}
+                          rows={4}
+                          className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                        />
+                      </div>
+
+                      {/* Convert to Contact */}
+                      {!detailLead.convertedAt && detailLead.status !== 'CONVERTED' && (
+                        <button
+                          onClick={() => onConvertToContact?.(detailDrawerId!, { createNewAccount: false })}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
+                        >
+                          <User className="w-4 h-4" />
+                          Convert to Contact
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Activity Tab */}
+                {activeTab === 'activity' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <div>
+                        <MessageSquare className="w-5 h-5 text-zinc-400" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Activity History</h3>
+                    </div>
+                    {detailActivities.length === 0 ? (
+                      <div className="text-center py-8 text-zinc-500">
+                        No activity recorded yet
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {detailActivities.map((activity) => (
+                          <div
+                            key={activity.id}
+                            className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4 border-l-4 border-orange-200 dark:border-orange-800"
+                          >
+                            <div className="flex items-center gap-3 mb-2">
+                              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                                activity.type === 'call' ? 'bg-blue-100 dark:bg-blue-950/30' :
+                                activity.type === 'email' ? 'bg-green-100 dark:bg-green-950/30' :
+                                activity.type === 'meeting' ? 'bg-purple-100 dark:bg-purple-950/30' :
+                                'bg-zinc-100 dark:bg-zinc-800'
+                              }`}>
+                                <Phone className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+                              </div>
+                              <div className="flex-1">
+                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mb-1">{activity.title || activity.type}</div>
+                                <div className="text-xs text-zinc-500">{new Date(activity.occurredAt || activity.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                              </div>
+                            </div>
+                            <div className="text-sm text-zinc-700 dark:text-zinc-300">
+                              {activity.description}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Tasks Tab */}
+                {activeTab === 'activity' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <div>
+                        <CheckCircle2 className="w-5 h-5 text-zinc-400" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Tasks</h3>
+                    </div>
+                    {detailTasks.length === 0 ? (
+                      <div className="text-center py-8 text-zinc-500">
+                        No tasks assigned yet
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {detailTasks.map((task) => (
+                          <div
+                            key={task.id}
+                            className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4 border-l-4 border-orange-200 dark:border-orange-800"
+                          >
+                            <div className="flex items-start justify-between mb-2">
+                              <div className="flex-1">
+                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{task.title}</div>
+                                {task.description && (
+                                  <div className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 line-clamp-2">{task.description}</div>
+                                )}
+                              </div>
+                              <span className={`px-2 py-0.5 text-xs font-medium rounded ${
+                                task.priority === 'HIGH' ? 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300' :
+                                task.priority === 'MEDIUM' ? 'bg-yellow-100 dark:bg-yellow-950/30 text-yellow-700 dark:text-yellow-300' :
+                                'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300'
+                              }`}>
+                                {task.priority}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-4 text-xs text-zinc-500">
+                              <Calendar className="w-3.5 h-3.5" />
+                              <span className="font-medium">Due:</span>
+                              <span>{new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                              <span className={`ml-2 px-2 py-0.5 rounded ${
+                                task.status === 'COMPLETED' ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-300' :
+                                task.status === 'TODO' ? 'bg-zinc-100 dark:bg-zinc-800' :
+                                'bg-orange-100 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
+                              }`}>
+                                {task.status}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Tab Switcher */}
+                <div className="border-t border-zinc-200 dark:border-zinc-800">
+                  <div className="flex">
+                    <button
+                      onClick={() => setActiveTab('overview')}
+                      className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                        activeTab === 'overview'
+                          ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border-b-2 border-orange-500'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                      }`}
+                    >
+                      Overview
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('activity')}
+                      className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                        activeTab === 'activity'
+                          ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border-b-2 border-orange-500'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                      }`}
+                    >
+                      Activity
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('activity')}
+                      className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                        activeTab === 'activity'
+                          ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border-b-2 border-orange-500'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                      }`}
+                    >
+                      Tasks
+                    </button>
+                  </div>
+                </div>
+
+                {/* Delete Lead Button */}
+                {onCloseDrawer && (
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 p-4">
+                    <button
+                      onClick={() => {
+                        onDeleteLead?.(detailDrawerId!);
+                        onCloseDrawer();
+                      }}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                      Delete Lead
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default PipelineLeads;
