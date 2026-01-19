@@ -394,6 +394,95 @@ const app = new Elysia()
 
         return { updated: result.count };
       })
+      .post('/contacts/import', async ({ user, body, set }: any) => {
+        try {
+          const formData = body as { file?: File };
+          
+          if (!formData.file) {
+            set.status = 400;
+            return { error: 'No file uploaded' };
+          }
+
+          const file = formData.file;
+          const csvContent = await file.text();
+          
+          const lines = csvContent.split('\n').filter((line: string) => line.trim());
+          if (lines.length < 2) {
+            return { total: 0, success: 0, failed: 0, errors: [] };
+          }
+          
+          const headerLine = lines[0];
+          const headers = headerLine.split(',').map((h: string) => h.trim().toLowerCase().replace(/^"|"$/g, ''));
+          
+          const rows: any[] = [];
+          for (let i = 1; i < lines.length; i++) {
+            const values = lines[i].split(',').map((v: string) => v.trim().replace(/^"|"$/g, ''));
+            const row: any = {};
+            headers.forEach((header: string, idx: number) => {
+              row[header] = values[idx] || '';
+            });
+            rows.push(row);
+          }
+
+          const result = {
+            total: rows.length,
+            success: 0,
+            failed: 0,
+            errors: [] as Array<{ row: number; error: string; data: any }>,
+          };
+
+          const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+          const mapStatus = (status?: string) => {
+            if (!status) return 'LEAD';
+            const normalized = status.trim().toUpperCase();
+            if (['LEAD', 'PROSPECT', 'CLIENT', 'INACTIVE'].includes(normalized)) return normalized;
+            return 'LEAD';
+          };
+
+          for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+
+            try {
+              if (!row.name || !row.email) {
+                throw new Error('Name and email are required');
+              }
+
+              if (!isValidEmail(row.email)) {
+                throw new Error('Invalid email format');
+              }
+
+              await db.contact.create({
+                data: {
+                  name: row.name.trim(),
+                  email: row.email.trim().toLowerCase(),
+                  phone: row.phone?.trim() || null,
+                  title: row.title?.trim() || null,
+                  status: mapStatus(row.status),
+                  organizationId: user.organizationId,
+                  ownerId: user.id,
+                  createdBy: user.id,
+                  updatedBy: user.id,
+                },
+              });
+
+              result.success++;
+            } catch (error: any) {
+              result.failed++;
+              result.errors.push({
+                row: i + 2,
+                error: error.message || 'Unknown error',
+                data: row,
+              });
+            }
+          }
+
+          return result;
+        } catch (error: any) {
+          console.error('Import error:', error);
+          set.status = 500;
+          return { error: error.message || 'Failed to import contacts' };
+        }
+      })
       .get('/deals', async ({ user, query }: any) => {
         const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', search, status, stageId, ownerId } = query;
         const where: any = { organizationId: user.organizationId };
