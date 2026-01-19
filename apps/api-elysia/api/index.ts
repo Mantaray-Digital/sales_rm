@@ -2276,8 +2276,9 @@ const app = new Elysia()
             description,
             organizationId: user.organizationId,
             permissions: {
-              create: permissions.map((permissionId: string) => ({
-                permissionId,
+              create: (permissions || []).map((p: { permission: string; scope: string }) => ({
+                permission: p.permission,
+                scope: p.scope || 'own',
               })),
             },
           },
@@ -2327,9 +2328,10 @@ const app = new Elysia()
           // Create new permissions
           if (permissions.length > 0) {
             await db.rolePermission.createMany({
-              data: permissions.map((permissionId: string) => ({
+              data: permissions.map((p: { permission: string; scope: string }) => ({
                 roleId: params.id,
-                permissionId,
+                permission: p.permission,
+                scope: p.scope || 'own',
               })),
             });
           }
