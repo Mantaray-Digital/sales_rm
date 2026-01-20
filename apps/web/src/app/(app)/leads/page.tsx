@@ -300,10 +300,9 @@ export default function LeadsPage() {
           console.log('Delete lead:', id);
           deleteLead(id);
         }}
-        onMoveLead={async (id, newStageId) => {
+        onMoveLead={(id, newStageId) => {
           console.log('Move lead:', id, newStageId);
-          await moveLead(id, newStageId);
-          await fetchLeads();
+          moveLead(id, newStageId);
         }}
         onUpdateScore={(id, score) => {
           console.log('Update score:', id, score);

@@ -53,12 +53,19 @@ export function PipelineLeads({
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'edit'>('overview');
   const [draggedLead, setDraggedLead] = useState<string | null>(null);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [notesValue, setNotesValue] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
 
   useEffect(() => {
     if (detailDrawerId) {
       setActiveTab('overview');
+      setEditingNotes(false);
+      setNotesValue(detailLead?.notes || '');
+    } else {
+      setEditingNotes(false);
     }
-  }, [detailDrawerId]);
+  }, [detailLead, detailDrawerId]);
 
   const filteredLeads = searchQuery
     ? leads.filter(lead =>
@@ -499,15 +506,42 @@ export function PipelineLeads({
                         </div>
                       </div>
 
-                      {/* Notes */}
-                      <div>
-                        <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">Notes</label>
-                        <textarea
-                          value={detailLead.notes || ''}
-                          rows={4}
-                          className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
-                        />
-                      </div>
+                       {/* Notes */}
+                       <div>
+                         <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">Notes</label>
+                         <textarea
+                           value={editingNotes ? notesValue : detailLead.notes || ''}
+                           onChange={(e) => setNotesValue(e.target.value)}
+                           disabled={!editingNotes}
+                           rows={4}
+                           className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                         />
+                         {editingNotes && (
+                           <button
+                             onClick={async () => {
+                               setSavingNotes(true);
+                               await onEditLead?.(detailDrawerId!, { notes: notesValue });
+                               setEditingNotes(false);
+                               setSavingNotes(false);
+                             }}
+                             disabled={savingNotes}
+                             className="mt-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:bg-orange-400 transition-colors text-sm font-medium"
+                           >
+                             {savingNotes ? 'Saving...' : 'Save Notes'}
+                           </button>
+                         )}
+                         {!editingNotes && (
+                           <button
+                             onClick={() => {
+                               setEditingNotes(true);
+                               setNotesValue(detailLead.notes || '');
+                             }}
+                             className="mt-2 px-4 py-2 bg-zinc-600 text-white rounded-lg hover:bg-zinc-700 transition-colors text-sm font-medium"
+                           >
+                             Edit Notes
+                           </button>
+                         )}
+                       </div>
 
                       {/* Convert to Contact */}
                       {!detailLead.convertedAt && detailLead.status !== 'CONVERTED' && (
