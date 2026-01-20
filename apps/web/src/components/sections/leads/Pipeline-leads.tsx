@@ -47,7 +47,8 @@ export function PipelineLeads({
   onConvertToContact,
   onConvertToDeal,
   isAdmin = false,
-  onManageStages
+  onManageStages,
+  detailDrawerId: string | null,
 }: PipelineLeadsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
