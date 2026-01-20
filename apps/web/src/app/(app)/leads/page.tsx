@@ -58,15 +58,24 @@ export default function LeadsPage() {
 
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stages[0]) return;
+    console.log('Form submitted, stages:', stages);
+    
+    if (!stages[0]) {
+      alert('No stages available. Please wait for stages to load.');
+      return;
+    }
 
     setCreating(true);
+    console.log('Creating lead with data:', formData);
+    
     const result = await createLead({
       ...formData,
       stageId: stages[0].id,
       status: 'NEW',
       score: 0,
     });
+
+    console.log('Create result:', result);
 
     if (result.success) {
       setShowCreateModal(false);
@@ -80,6 +89,8 @@ export default function LeadsPage() {
         temperature: 'WARM',
         priority: 'MEDIUM',
       });
+    } else {
+      alert(`Failed to create lead: ${result.error || 'Unknown error'}`);
     }
     setCreating(false);
   };
