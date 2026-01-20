@@ -42,6 +42,14 @@ export const notificationRoutes = new Elysia({ prefix: '/notifications' })
     return { count };
   })
 
+  .get('/count', async ({ user }) => {
+    const count = await db.notification.count({
+      where: { userId: user.id, readAt: null },
+    });
+
+    return { count };
+  })
+
   .patch('/:id/read', async ({ user, params, set }) => {
     const notification = await db.notification.findFirst({
       where: { id: params.id, userId: user.id },
