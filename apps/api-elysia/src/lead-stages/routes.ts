@@ -68,6 +68,31 @@ export const leadStageRoutes = new Elysia({ prefix: '/lead-stages' })
     return { data: stages, message: 'Default stages created' };
   })
 
+  .post('/admin-migrate', async () => {
+    const organizationsWithoutStages = await db.$queryRaw`
+      SELECT DISTINCT o.id
+      FROM organizations o
+      WHERE NOT EXISTS (
+        SELECT 1 FROM lead_stages ls
+        WHERE ls."organizationId" = o.id
+      )
+    ` as any[];
+
+    for (const org of organizationsWithoutStages) {
+      await db.leadStage.createMany({
+        data: DEFAULT_LEAD_STAGES.map((stage) => ({
+          ...stage,
+          organizationId: (org as any).id,
+        })),
+      });
+    }
+
+    return {
+      message: `Created lead stages for ${organizationsWithoutStages.length} organizations`,
+      count: organizationsWithoutStages.length,
+    };
+  })
+
   .get('/', async (ctx) => {
     const user = ctx.user as AuthUser;
 

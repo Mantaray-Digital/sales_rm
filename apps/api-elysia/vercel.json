@@ -1,6 +1,6 @@
 {
   "installCommand": "bun install",
-  "buildCommand": "prisma generate && prisma migrate deploy && bun build src/index.ts --outfile=api/index.js --target=bun",
+  "buildCommand": "prisma generate && bun build src/index.ts --outfile=api/index.js --target=bun",
   "outputDirectory": ".",
   "framework": null,
   "bunVersion": "1.x",
