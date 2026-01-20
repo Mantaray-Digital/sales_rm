@@ -35,6 +35,7 @@ export default function LeadsPage() {
 
   const [initialized, setInitialized] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [detailDrawerId, setDetailDrawerId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [formData, setFormData] = useState<CreateLeadFormData>({
     firstName: '',
@@ -276,19 +277,33 @@ export default function LeadsPage() {
           ],
           avgScore: 0,
         }}
-        onViewLead={(id) => console.log('Viewing lead:', id)}
+        detailDrawerId={detailDrawerId}
+        onCloseDrawer={() => setDetailDrawerId(null)}
+        onViewLead={(id) => setDetailDrawerId(id)}
         onCreateLead={() => setShowCreateModal(true)}
-        onEditLead={(id, updates) => {
+        onEditLead={async (id, updates) => {
           console.log('Edit lead:', id, updates);
-          updateLead(id, updates);
+          await updateLead(id, updates);
+          await fetchLeads();
+        }}
+        onDeleteLead={async (id) => {
+          console.log('Delete lead:', id);
+          await deleteLead(id);
+          await fetchLeads();
+        }}
+        onUpdateScore={async (id, score) => {
+          console.log('Update score:', id, score);
+          await updateLeadScore(id, score);
+          await fetchLeads();
         }}
         onDeleteLead={(id) => {
           console.log('Delete lead:', id);
           deleteLead(id);
         }}
-        onMoveLead={(id, newStageId) => {
+        onMoveLead={async (id, newStageId) => {
           console.log('Move lead:', id, newStageId);
-          moveLead(id, newStageId);
+          await moveLead(id, newStageId);
+          await fetchLeads();
         }}
         onUpdateScore={(id, score) => {
           console.log('Update score:', id, score);

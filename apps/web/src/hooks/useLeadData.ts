@@ -157,10 +157,13 @@ export function useLeadData() {
 
   const updateLead = async (id: string, updates: Partial<Lead>) => {
     try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const response = await fetch(`${apiUrl}/leads/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers,
         body: JSON.stringify(updates),
       });
 
@@ -179,10 +182,13 @@ export function useLeadData() {
 
   const moveLead = async (leadId: string, newStageId: string) => {
     try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const response = await fetch(`${apiUrl}/leads/${leadId}/stage`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers,
         body: JSON.stringify({ stageId: newStageId }),
       });
 
@@ -201,10 +207,13 @@ export function useLeadData() {
 
   const updateLeadScore = async (leadId: string, score: number) => {
     try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const response = await fetch(`${apiUrl}/leads/${leadId}/score`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers,
         body: JSON.stringify({ score }),
       });
 
@@ -223,9 +232,13 @@ export function useLeadData() {
 
   const deleteLead = async (leadId: string) => {
     try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const response = await fetch(`${apiUrl}/leads/${leadId}`, {
         method: 'DELETE',
-        credentials: 'include',
+        headers,
       });
 
       if (!response.ok) {
@@ -247,10 +260,13 @@ export function useLeadData() {
     accountName?: string;
   }) => {
     try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const response = await fetch(`${apiUrl}/leads/${leadId}/convert/contact`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers,
         body: JSON.stringify(options),
       });
 
@@ -277,10 +293,13 @@ export function useLeadData() {
     expectedCloseDate?: string;
   }) => {
     try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const response = await fetch(`${apiUrl}/leads/${leadId}/convert/deal`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers,
         body: JSON.stringify(options),
       });
 
