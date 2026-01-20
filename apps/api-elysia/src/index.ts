@@ -35,10 +35,19 @@ interface JwtPayload {
   isOwner?: boolean;
 }
 
+const allowedOrigins = [
+  'http://localhost:3000',
+  'https://salesrm.mantaray.digital',
+  'https://salesrm-mantaraydigitals-projects.vercel.app',
+  process.env.CORS_ORIGIN,
+].filter(Boolean) as string[];
+
 const app = new Elysia()
   .use(cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    origin: allowedOrigins,
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }))
   .use(swagger({
     documentation: {

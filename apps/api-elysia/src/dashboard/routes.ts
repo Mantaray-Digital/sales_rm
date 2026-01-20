@@ -23,7 +23,7 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
       stageName: stage.name,
       color: stage.color,
       count: stage.deals.length,
-      value: stage.deals.reduce((sum, d) => sum + (d.value || 0), 0),
+      value: stage.deals.reduce((sum, d) => sum + Number(d.value || 0), 0),
     }));
 
     // Get counts
@@ -71,7 +71,7 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
         where: {
           organizationId,
           status: 'WON',
-          closedAt: { gte: startOfMonth },
+          actualCloseDate: { gte: startOfMonth },
         },
         _sum: { value: true },
         _count: true,
@@ -80,7 +80,7 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
         where: {
           organizationId,
           status: 'LOST',
-          closedAt: { gte: startOfMonth },
+          actualCloseDate: { gte: startOfMonth },
         },
         _sum: { value: true },
         _count: true,
@@ -167,9 +167,9 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
     let weightedValue = 0;
     let dealCount = 0;
     const dealsByStageData = dealsByStage.map((stage) => {
-      const stageValue = stage.deals.reduce((sum, d) => sum + (d.value || 0), 0);
+      const stageValue = stage.deals.reduce((sum, d) => sum + Number(d.value || 0), 0);
       const stageWeighted = stage.deals.reduce(
-        (sum, d) => sum + ((d.value || 0) * (stage.probability / 100)),
+        (sum, d) => sum + (Number(d.value || 0) * (stage.probability / 100)),
         0
       );
       totalValue += stageValue;
@@ -204,16 +204,16 @@ export const dashboardRoutes = new Elysia({ prefix: '/dashboard' })
     // Performance metrics
     const [wonDeals, lostDeals, allClosedDeals] = await Promise.all([
       db.deal.aggregate({
-        where: { organizationId, status: 'WON', closedAt: { gte: startOfMonth } },
+        where: { organizationId, status: 'WON', actualCloseDate: { gte: startOfMonth } },
         _sum: { value: true },
         _count: true,
       }),
       db.deal.aggregate({
-        where: { organizationId, status: 'LOST', closedAt: { gte: startOfMonth } },
+        where: { organizationId, status: 'LOST', actualCloseDate: { gte: startOfMonth } },
         _count: true,
       }),
       db.deal.findMany({
-        where: { organizationId, status: { in: ['WON', 'LOST'] }, closedAt: { gte: startOfMonth } },
+        where: { organizationId, status: { in: ['WON', 'LOST'] }, actualCloseDate: { gte: startOfMonth } },
         select: { value: true, status: true },
       }),
     ]);

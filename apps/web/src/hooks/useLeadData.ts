@@ -55,16 +55,87 @@ interface Lead {
 
 export function useLeadData() {
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [stages, setStages] = useState<LeadStage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const apiUrl = getApiBaseUrl();
+
+  const getAuthToken = async () => {
+    if (typeof window !== 'undefined') {
+      const { getSession } = await import('next-auth/react');
+      const session = await getSession();
+      return session?.accessToken;
+    }
+    return null;
+  };
+
+  const fetchStages = async () => {
+    try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${apiUrl}/lead-stages`, { headers });
+      
+      if (!response.ok) {
+        if (response.status === 404) {
+          const initResponse = await fetch(`${apiUrl}/lead-stages/init`, { 
+            method: 'POST',
+            headers,
+          });
+          if (initResponse.ok) {
+            const initData = await initResponse.json();
+            setStages(initData.data || []);
+            return initData.data || [];
+          }
+        }
+        return [];
+      }
+
+      const data = await response.json();
+      setStages(data.data || []);
+      return data.data || [];
+    } catch (err) {
+      console.error('Error fetching stages:', err);
+      return [];
+    }
+  };
+
+  const createLead = async (leadData: Partial<Lead>) => {
+    try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${apiUrl}/leads`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(leadData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to create lead');
+      }
+
+      await fetchLeads();
+      return { success: true };
+    } catch (err) {
+      console.error('Error creating lead:', err);
+      return { success: false, error: err instanceof Error ? err.message : 'Failed to create lead' };
+    }
+  };
 
   const fetchLeads = async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`${apiUrl}/leads`, { credentials: 'include' });
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${apiUrl}/leads`, { headers });
       
       if (!response.ok) {
         throw new Error('Failed to fetch leads');
@@ -228,9 +299,12 @@ export function useLeadData() {
 
   return {
     leads,
+    stages,
     loading,
     error,
     fetchLeads,
+    fetchStages,
+    createLead,
     updateLead,
     moveLead,
     updateLeadScore,

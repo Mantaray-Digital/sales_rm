@@ -121,7 +121,7 @@ export const dealRoutes = new Elysia({ prefix: '/deals' })
             account: { select: { id: true, name: true } },
             owner: { select: { id: true, name: true, avatarUrl: true } },
           },
-          orderBy: { position: 'asc' },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });

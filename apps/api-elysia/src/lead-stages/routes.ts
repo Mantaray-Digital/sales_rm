@@ -38,7 +38,36 @@ interface ReorderStagesBody {
 
 export const leadStageRoutes = new Elysia({ prefix: '/lead-stages' })
 
-  // List all lead stages for the organization
+  .post('/init', async (ctx) => {
+    const user = ctx.user as AuthUser;
+
+    const existingStages = await db.leadStage.count({
+      where: { organizationId: user.organizationId },
+    });
+
+    if (existingStages > 0) {
+      const stages = await db.leadStage.findMany({
+        where: { organizationId: user.organizationId },
+        orderBy: { order: 'asc' },
+      });
+      return { data: stages, message: 'Stages already exist' };
+    }
+
+    await db.leadStage.createMany({
+      data: DEFAULT_LEAD_STAGES.map((stage) => ({
+        ...stage,
+        organizationId: user.organizationId,
+      })),
+    });
+
+    const stages = await db.leadStage.findMany({
+      where: { organizationId: user.organizationId },
+      orderBy: { order: 'asc' },
+    });
+
+    return { data: stages, message: 'Default stages created' };
+  })
+
   .get('/', async (ctx) => {
     const user = ctx.user as AuthUser;
 
