@@ -3,6 +3,7 @@ import { db } from '../db';
 import { jwtPlugin, authPlugin } from './plugin';
 import { DEFAULT_ROLES, type Scope } from '../types/permissions';
 import { DEFAULT_DEAL_STAGES } from '../deal-stages/routes';
+import { DEFAULT_LEAD_STAGES } from '../lead-stages/routes';
 
 const RegisterSchema = t.Object({
   email: t.String(),
@@ -117,9 +118,15 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       });
     }
 
-    // Create default deal stages
     await db.dealStage.createMany({
       data: DEFAULT_DEAL_STAGES.map((stage) => ({
+        ...stage,
+        organizationId: organization.id,
+      })),
+    });
+
+    await db.leadStage.createMany({
+      data: DEFAULT_LEAD_STAGES.map((stage) => ({
         ...stage,
         organizationId: organization.id,
       })),
