@@ -4,10 +4,10 @@ SELECT
   o.id as "organizationId",
   stage.name,
   stage.description,
-  stage.order,
+  stage."order",
   stage.color,
-  stage.isDefault,
-  stage.isConvertible,
+  stage."isDefault",
+  stage."isConvertible",
   CURRENT_TIMESTAMP as "createdAt",
   CURRENT_TIMESTAMP as "updatedAt"
 FROM "organizations" o
@@ -18,7 +18,7 @@ CROSS JOIN (VALUES
   ('Nurturing', 'Leads in nurturing sequences', 3, '#f59e0b', false, false),
   ('Opportunity', 'Ready to convert to deal', 4, '#10b981', false, true),
   ('Lost', 'Leads that did not convert', 5, '#ef4444', false, false)
-) AS stage(name, description, order, color, "isDefault", "isConvertible")
+) AS stage(name, description, "order", color, "isDefault", "isConvertible")
 WHERE NOT EXISTS (
   SELECT 1 FROM "lead_stages" ls
   WHERE ls."organizationId" = o.id
