@@ -79,6 +79,10 @@ export const leadStageRoutes = new Elysia({ prefix: '/lead-stages' })
       },
     });
 
+    if (stages.length === 0) {
+      throw new Error('No lead stages found');
+    }
+
     return { data: stages };
   })
 
