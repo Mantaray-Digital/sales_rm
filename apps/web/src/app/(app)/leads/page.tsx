@@ -278,7 +278,7 @@ export default function LeadsPage() {
           avgScore: 0,
         }}
         detailDrawerId={detailDrawerId}
-        onCloseDrawer={() => setDetailDrawerId(null)}
+         onCloseDrawer={() => setDetailDrawerId(null)}
         onViewLead={(id) => setDetailDrawerId(id)}
         onCreateLead={() => setShowCreateModal(true)}
         onEditLead={async (id, updates) => {
@@ -295,18 +295,6 @@ export default function LeadsPage() {
           console.log('Update score:', id, score);
           await updateLeadScore(id, score);
           await fetchLeads();
-        }}
-        onDeleteLead={(id) => {
-          console.log('Delete lead:', id);
-          deleteLead(id);
-        }}
-        onMoveLead={(id, newStageId) => {
-          console.log('Move lead:', id, newStageId);
-          moveLead(id, newStageId);
-        }}
-        onUpdateScore={(id, score) => {
-          console.log('Update score:', id, score);
-          updateLeadScore(id, score);
         }}
         onBulkDelete={(ids) => console.log('Bulk delete:', ids)}
         onBulkMove={(ids, stageId) => console.log('Bulk move:', ids, stageId)}
