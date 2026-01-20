@@ -124,7 +124,7 @@ export function PipelineLeads({
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <div className="max-w-[1800px] mx-auto p-6">
+      <div className="w-full p-6">
         {/* Header */}
         <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
           <div className="p-6">
@@ -232,7 +232,7 @@ export function PipelineLeads({
         )}
 
         {/* Kanban Board */}
-        <div className="flex gap-4 min-w-max pb-4 overflow-x-auto">
+        <div className="flex gap-4 pb-4 overflow-x-auto overflow-y-hidden">
           {leadStages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center mb-4">
@@ -260,7 +260,7 @@ export function PipelineLeads({
                   key={stage.id}
                   onDragOver={handleDragOver}
                   onDrop={() => handleDrop(stage.id)}
-                  className="w-80 flex-shrink-0"
+                  className="w-80 flex-shrink-0 lg:w-80 xl:w-80 2xl:w-96"
                 >
                   {/* Stage Header */}
                   <div className="mb-4 px-3">
