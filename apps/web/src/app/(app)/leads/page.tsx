@@ -31,12 +31,16 @@ export default function LeadsPage() {
     deleteLead,
     convertToContact,
     convertToDeal,
+    createTag,
+    fetchTags,
+    updateLeadTags,
   } = useLeadData();
 
   const [initialized, setInitialized] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [detailDrawerId, setDetailDrawerId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [availableTags, setAvailableTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [formData, setFormData] = useState<CreateLeadFormData>({
     firstName: '',
     lastName: '',
@@ -52,6 +56,8 @@ export default function LeadsPage() {
     const init = async () => {
       await fetchStages();
       await fetchLeads();
+      const tags = await fetchTags();
+      setAvailableTags(tags);
       setInitialized(true);
     };
     init();
@@ -258,7 +264,7 @@ export default function LeadsPage() {
         leads={leads || []}
         activities={[]}
         tasks={[]}
-        tags={[]}
+        tags={availableTags}
         leadSources={[]}
         leadMetrics={{
           totalLeads: leads?.length || 0,
@@ -307,6 +313,18 @@ export default function LeadsPage() {
         onConvertToDeal={(id, options) => console.log('Convert to deal:', id, options)}
         isAdmin={false}
         onManageStages={() => console.log('Manage stages')}
+        onCreateTag={async (tagData) => {
+          const result = await createTag(tagData);
+          if (result.success) {
+            const tags = await fetchTags();
+            setAvailableTags(tags);
+            return result.tag;
+          }
+          return null;
+        }}
+        onUpdateLeadTags={async (leadId, tagIds) => {
+          await updateLeadTags(leadId, tagIds);
+        }}
       />
     </div>
   );

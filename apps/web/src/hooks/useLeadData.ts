@@ -308,11 +308,80 @@ export function useLeadData() {
       }
 
       await fetchLeads();
-      
+
       return { success: true };
     } catch (err) {
       console.error('Error converting lead to deal:', err);
       return { success: false, error: err instanceof Error ? err.message : 'Failed to convert lead' };
+    }
+  };
+
+  const createTag = async (tagData: { name: string; color?: string }) => {
+    try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${apiUrl}/tags`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(tagData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create tag');
+      }
+
+      const tag = await response.json();
+      return { success: true, tag };
+    } catch (err) {
+      console.error('Error creating tag:', err);
+      return { success: false, error: err instanceof Error ? err.message : 'Failed to create tag' };
+    }
+  };
+
+  const fetchTags = async () => {
+    try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${apiUrl}/tags`, { headers });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch tags');
+      }
+
+      const data = await response.json();
+      return data.data || [];
+    } catch (err) {
+      console.error('Error fetching tags:', err);
+      return [];
+    }
+  };
+
+  const updateLeadTags = async (leadId: string, tagIds: string[]) => {
+    try {
+      const token = await getAuthToken();
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${apiUrl}/leads/${leadId}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ tagIds }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update lead tags');
+      }
+
+      await fetchLeads();
+
+      return { success: true };
+    } catch (err) {
+      console.error('Error updating lead tags:', err);
+      return { success: false, error: err instanceof Error ? err.message : 'Failed to update lead tags' };
     }
   };
 
@@ -330,5 +399,8 @@ export function useLeadData() {
     deleteLead,
     convertToContact,
     convertToDeal,
+    createTag,
+    fetchTags,
+    updateLeadTags,
   };
 };

@@ -209,4 +209,8 @@ export interface PipelineLeadsProps {
   isAdmin?: boolean
   /** Called when admin wants to manage lead stages */
   onManageStages?: () => void
+  /** Called when user creates a new tag */
+  onCreateTag?: (tagData: { name: string; color?: string }) => Promise<LeadTag | null>
+  /** Called when user updates tags for a lead */
+  onUpdateLeadTags?: (leadId: string, tagIds: string[]) => Promise<void>
 }
