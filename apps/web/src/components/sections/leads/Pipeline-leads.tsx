@@ -48,8 +48,7 @@ export function PipelineLeads({
   onConvertToDeal,
   isAdmin = false,
   onManageStages,
-  onCreateTag,
-  onUpdateLeadTags,
+  detailDrawerId: string | null,
 }: PipelineLeadsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -58,25 +57,14 @@ export function PipelineLeads({
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesValue, setNotesValue] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
-  const [showTagManager, setShowTagManager] = useState(false);
-  const [newTagName, setNewTagName] = useState('');
-  const [selectedTagColor, setSelectedTagColor] = useState('#3b82f6');
-  const [availableTagColors] = useState([
-    '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#3b82f6',
-    '#8b5cf6', '#a855f7', '#ec4899', '#db2777', '#64748b', '#6b7280'
-  ]);
 
   useEffect(() => {
     if (detailDrawerId) {
       setActiveTab('overview');
       setEditingNotes(false);
       setNotesValue(detailLead?.notes || '');
-      setShowTagManager(false);
-      setNewTagName('');
     } else {
       setEditingNotes(false);
-      setShowTagManager(false);
-      setNewTagName('');
     }
   }, [detailLead, detailDrawerId]);
 
@@ -198,105 +186,9 @@ export function PipelineLeads({
                   <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Converted</div>
                   <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
                     {leadMetrics.byStatus.find(s => s.status === 'CONVERTED')?._count || 0}
-                </div>
-              </div>
-
-              {/* Tag Manager Modal */}
-              {showTagManager && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                  <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-xl w-full max-w-md">
-                    <div className="flex items-center justify-between p-4 border-b border-zinc-200 dark:border-zinc-700">
-                      <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Manage Tags</h2>
-                      <button
-                        onClick={() => setShowTagManager(false)}
-                        className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
-                      >
-                        <X className="w-5 h-5 text-zinc-500" />
-                      </button>
-                    </div>
-                    <div className="p-4 space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Create New Tag</label>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newTagName}
-                            onChange={(e) => setNewTagName(e.target.value)}
-                            placeholder="Tag name"
-                            className="flex-1 px-3 py-2 border border-zinc-300 dark:border-zinc-600 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                          />
-                          <div className="flex gap-1">
-                            {availableTagColors.map((color) => (
-                              <button
-                                key={color}
-                                onClick={() => setSelectedTagColor(color)}
-                                className={`w-6 h-6 rounded-md border-2 ${selectedTagColor === color ? 'border-orange-500' : 'border-zinc-200 dark:border-zinc-700'}`}
-                                style={{ backgroundColor: color }}
-                              />
-                            ))}
-                          </div>
-                          <button
-                            onClick={async () => {
-                              if (newTagName.trim()) {
-                                const newTag = await onCreateTag?.({
-                                  name: newTagName.trim(),
-                                  color: selectedTagColor,
-                                });
-                                if (newTag) {
-                                  setNewTagName('');
-                                  setAvailableTags([...availableTags, newTag]);
-                                }
-                              }
-                            }}
-                            disabled={!newTagName.trim()}
-                            className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:bg-orange-400 transition-colors text-sm font-medium"
-                          >
-                            Create
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Available Tags</label>
-                        <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 border border-zinc-200 dark:border-zinc-700 rounded-lg">
-                          {tags.length === 0 && (
-                            <div className="text-sm text-zinc-500 dark:text-zinc-400 text-center py-4">
-                              No tags yet. Create one above.
-                            </div>
-                          )}
-                          {tags.map((tag) => {
-                            const isSelected = detailLead?.tags?.some(t => t.id === tag.id);
-                            return (
-                              <button
-                                key={tag.id}
-                                onClick={async () => {
-                                  const currentTagIds = detailLead?.tags?.map(t => t.id) || [];
-                                  const newTagIds = isSelected
-                                    ? currentTagIds.filter(id => id !== tag.id)
-                                    : [...currentTagIds, tag.id];
-                                  await onUpdateLeadTags?.(detailDrawerId!, newTagIds);
-                                }}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-full border-2 transition-colors ${
-                                  isSelected
-                                    ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
-                                    : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-600 text-zinc-700 dark:text-zinc-300'
-                                }`}
-                              >
-                                {tag.name}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+              </div>
             )}
           </div>
         </div>
@@ -438,10 +330,10 @@ export function PipelineLeads({
                             )}
                           </div>
 
-                           {/* Tags */}
-                          <div>
+                          {/* Tags */}
+                          {lead.tags && lead.tags.length > 0 && (
                             <div className="flex flex-wrap gap-1.5 mb-3">
-                              {lead.tags && lead.tags.length > 0 && lead.tags.slice(0, 3).map((tag) => (
+                              {lead.tags.slice(0, 2).map((tag) => (
                                 <span
                                   key={tag.id}
                                   className={`px-2 py-0.5 text-xs font-medium rounded bg-${tag.color}-100 dark:bg-${tag.color}-950/30 text-${tag.color}-700 dark:text-${tag.color}-300`}
@@ -449,20 +341,13 @@ export function PipelineLeads({
                                   {tag.name}
                                 </span>
                               ))}
-                              {lead.tags && lead.tags.length > 3 && (
+                              {lead.tags.length > 2 && (
                                 <span className="px-2 py-0.5 text-xs font-medium rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                                  +{lead.tags.length - 3}
+                                  +{lead.tags.length - 2}
                                 </span>
                               )}
                             </div>
-                            <button
-                              onClick={() => setShowTagManager(true)}
-                              className="text-xs text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200 flex items-center gap-1"
-                            >
-                              <TagIcon className="w-3.5 h-3.5" />
-                              Manage Tags
-                            </button>
-                          </div>
+                          )}
 
                           {/* Source and Owner */}
                           <div className="space-y-1 mb-3">
