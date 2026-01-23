@@ -1,4 +1,5 @@
 import { AppShellWrapper } from '@/components/shell/AppShellWrapper';
+import { OnboardingGuard } from '@/components/auth/OnboardingGuard';
 
 export default async function AppLayout({
   children,
@@ -12,8 +13,10 @@ export default async function AppLayout({
   };
 
   return (
-    <AppShellWrapper user={user} pendingApprovalsCount={0}>
-      {children}
-    </AppShellWrapper>
+    <OnboardingGuard>
+      <AppShellWrapper user={user} pendingApprovalsCount={0}>
+        {children}
+      </AppShellWrapper>
+    </OnboardingGuard>
   );
 }

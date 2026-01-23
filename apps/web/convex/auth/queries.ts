@@ -54,6 +54,7 @@ export const me = query({
       teamId: user.teamId,
       avatarUrl: user.avatarUrl,
       isOwner: user.isOwner,
+      hasCompletedOnboarding: user.hasCompletedOnboarding ?? false,
       createdAt: user.createdAt,
       organization: organization ? {
         _id: organization._id,

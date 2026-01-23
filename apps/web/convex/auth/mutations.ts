@@ -49,24 +49,6 @@ export const register = mutation({
       updatedAt: now,
     });
 
-    const TRIAL_DURATION_DAYS = 7;
-    const TRIAL_SEATS_INCLUDED = 3;
-    const trialEndsAt = now + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
-
-    await ctx.db.insert("subscriptions", {
-      organizationId,
-      creemCustomerId: `pending_${organizationId}`,
-      status: "TRIALING",
-      plan: "PRO",
-      seatsIncluded: TRIAL_SEATS_INCLUDED,
-      seatsUsed: 1,
-      trialEndsAt,
-      isTrialing: true,
-      cancelAtPeriodEnd: false,
-      createdAt: now,
-      updatedAt: now,
-    });
-
     const adminRoleData = DEFAULT_ROLES.ADMIN;
     const adminRoleId = await ctx.db.insert("roles", {
       organizationId,
@@ -323,6 +305,93 @@ export const forgotPassword = mutation({
       message: "If an account with that email exists, a password reset link has been sent.",
       _internal: { token, userId: user._id },
     };
+  },
+});
+
+export const completeOnboarding = mutation({
+  args: {
+    sessionId: v.id("sessions"),
+    plan: v.union(v.literal("STARTER"), v.literal("PRO")),
+  },
+  handler: async (ctx, args) => {
+    const session = await ctx.db.get(args.sessionId);
+    if (!session || session.expiresAt < Date.now()) {
+      throw new ConvexError("Invalid or expired session");
+    }
+
+    const user = await ctx.db.get(session.userId);
+    if (!user || user.deletedAt) {
+      throw new ConvexError("User not found");
+    }
+
+    const now = Date.now();
+
+    const existingSubscription = await ctx.db
+      .query("subscriptions")
+      .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+      .first();
+
+    if (args.plan === "STARTER") {
+      if (existingSubscription) {
+        await ctx.db.patch(existingSubscription._id, {
+          plan: "STARTER",
+          status: "ACTIVE",
+          isTrialing: false,
+          trialEndsAt: undefined,
+          seatsIncluded: 1,
+          updatedAt: now,
+        });
+      } else {
+        await ctx.db.insert("subscriptions", {
+          organizationId: user.organizationId,
+          creemCustomerId: `free_${user.organizationId}`,
+          status: "ACTIVE",
+          plan: "STARTER",
+          seatsIncluded: 1,
+          seatsUsed: 1,
+          isTrialing: false,
+          cancelAtPeriodEnd: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    } else {
+      const TRIAL_DURATION_DAYS = 7;
+      const TRIAL_SEATS_INCLUDED = 3;
+      const trialEndsAt = now + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
+
+      if (existingSubscription) {
+        await ctx.db.patch(existingSubscription._id, {
+          plan: "PRO",
+          status: "TRIALING",
+          isTrialing: true,
+          trialEndsAt,
+          seatsIncluded: TRIAL_SEATS_INCLUDED,
+          updatedAt: now,
+        });
+      } else {
+        await ctx.db.insert("subscriptions", {
+          organizationId: user.organizationId,
+          creemCustomerId: `pending_${user.organizationId}`,
+          status: "TRIALING",
+          plan: "PRO",
+          seatsIncluded: TRIAL_SEATS_INCLUDED,
+          seatsUsed: 1,
+          trialEndsAt,
+          isTrialing: true,
+          cancelAtPeriodEnd: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+
+    await ctx.db.patch(user._id, {
+      hasCompletedOnboarding: true,
+      updatedAt: now,
+    });
+
+    return { success: true, plan: args.plan };
   },
 });
 

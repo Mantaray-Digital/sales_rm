@@ -318,6 +318,7 @@ export default defineSchema({
     isOwner: v.boolean(),
     avatarUrl: v.optional(v.string()),
     lastLoginAt: v.optional(v.number()),
+    hasCompletedOnboarding: v.optional(v.boolean()),
     tokenVersion: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
