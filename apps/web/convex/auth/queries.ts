@@ -59,7 +59,7 @@ export const me = query({
         _id: organization._id,
         name: organization.name,
         status: organization.status,
-        isLocked: organization.isLocked,
+        isLocked: organization.isLocked ?? false,
       } : null,
       subscription: subscription ? {
         _id: subscription._id,
