@@ -334,11 +334,10 @@ export default function LeadsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Email *
+                    Email
                   </label>
                   <input
                     type="email"
-                    required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-600 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -423,7 +422,7 @@ export default function LeadsPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={creating || !formData.email}
+                    disabled={creating}
                     className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300 text-white rounded-lg font-medium transition-colors"
                   >
                     {creating ? 'Creating...' : 'Create Lead'}

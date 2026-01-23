@@ -188,3 +188,48 @@ export function useBulkUpdateContactOwner() {
 
   return { bulkUpdateContactOwner, isLoading };
 }
+
+export type CSVContactRow = {
+  name: string;
+  email?: string;
+  phone?: string;
+  title?: string;
+  status?: string;
+  notes?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
+};
+
+export type ImportResult = {
+  total: number;
+  success: number;
+  failed: number;
+  errors: Array<{ row: number; error: string; data: Record<string, unknown> }>;
+};
+
+export function useImportContacts() {
+  const importMutation = useMutation(api.contacts.mutations.importFromCSV);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const importContacts = useCallback(
+    async (rows: CSVContactRow[], skipDuplicateEmails?: boolean): Promise<ImportResult> => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      setError(null);
+      try {
+        return await importMutation({ sessionId, rows, skipDuplicateEmails });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "Failed to import contacts";
+        setError(message);
+        throw e;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [importMutation, sessionId]
+  );
+
+  return { importContacts, isLoading, error };
+}

@@ -308,3 +308,148 @@ export const bulkUpdateOwner = mutation({
     return { updated };
   },
 });
+
+const csvContactRow = v.object({
+  name: v.string(),
+  email: v.optional(v.string()),
+  phone: v.optional(v.string()),
+  title: v.optional(v.string()),
+  status: v.optional(v.string()),
+  notes: v.optional(v.string()),
+  linkedinUrl: v.optional(v.string()),
+  twitterUrl: v.optional(v.string()),
+});
+
+export const importFromCSV = mutation({
+  args: {
+    sessionId: v.id("sessions"),
+    rows: v.array(csvContactRow),
+    skipDuplicateEmails: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const session = await ctx.db.get(args.sessionId);
+    if (!session || session.expiresAt < Date.now()) {
+      throw new ConvexError("Unauthorized");
+    }
+
+    const user = await ctx.db.get(session.userId);
+    if (!user || user.deletedAt) {
+      throw new ConvexError("User not found");
+    }
+
+    if (user.role === "REP") {
+      throw new ConvexError("You don't have permission to import contacts");
+    }
+
+    await checkOrgNotLocked(ctx, user.organizationId);
+
+    const now = Date.now();
+    const result = {
+      total: args.rows.length,
+      success: 0,
+      failed: 0,
+      errors: [] as Array<{ row: number; error: string; data: Record<string, unknown> }>,
+    };
+
+    const existingContacts = await ctx.db
+      .query("contacts")
+      .withIndex("by_organization_deleted", (q) =>
+        q.eq("organizationId", user.organizationId).eq("deletedAt", undefined)
+      )
+      .collect();
+
+    const existingEmails = new Set(
+      existingContacts
+        .filter((c) => c.email)
+        .map((c) => c.email!.toLowerCase())
+    );
+
+    for (let i = 0; i < args.rows.length; i++) {
+      const row = args.rows[i];
+
+      try {
+        if (!row.name || row.name.trim() === "") {
+          throw new Error("Name is required");
+        }
+
+        if (row.email && row.email.trim() !== "") {
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailRegex.test(row.email)) {
+            throw new Error("Invalid email format");
+          }
+
+          const normalizedEmail = row.email.trim().toLowerCase();
+          if (existingEmails.has(normalizedEmail)) {
+            if (args.skipDuplicateEmails) {
+              result.failed++;
+              result.errors.push({
+                row: i + 2,
+                error: "Duplicate email - skipped",
+                data: row as unknown as Record<string, unknown>,
+              });
+              continue;
+            } else {
+              throw new Error("Email already exists");
+            }
+          }
+
+          existingEmails.add(normalizedEmail);
+        }
+
+        let status: "LEAD" | "PROSPECT" | "CLIENT" | "INACTIVE" = "LEAD";
+        if (row.status) {
+          const normalized = row.status.trim().toUpperCase();
+          if (normalized === "PROSPECT") status = "PROSPECT";
+          else if (normalized === "CLIENT") status = "CLIENT";
+          else if (normalized === "INACTIVE") status = "INACTIVE";
+        }
+
+        await checkResourceLimit(ctx, user.organizationId, "contacts");
+
+        await ctx.db.insert("contacts", {
+          name: row.name.trim(),
+          email: row.email?.trim().toLowerCase() || undefined,
+          phone: row.phone?.trim() || undefined,
+          title: row.title?.trim() || undefined,
+          status,
+          notes: row.notes?.trim() || undefined,
+          linkedinUrl: row.linkedinUrl?.trim() || undefined,
+          twitterUrl: row.twitterUrl?.trim() || undefined,
+          isPrimary: false,
+          organizationId: user.organizationId,
+          ownerId: user._id,
+          createdBy: user._id,
+          updatedBy: user._id,
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        result.success++;
+      } catch (error: unknown) {
+        result.failed++;
+        result.errors.push({
+          row: i + 2,
+          error: error instanceof Error ? error.message : "Unknown error",
+          data: row as unknown as Record<string, unknown>,
+        });
+      }
+    }
+
+    await ctx.db.insert("imports", {
+      organizationId: user.organizationId,
+      userId: user._id,
+      entityType: "contacts",
+      filename: "csv-import",
+      fileUrl: "",
+      status: result.failed === result.total ? "FAILED" : "COMPLETED",
+      totalRows: result.total,
+      successRows: result.success,
+      errorRows: result.failed,
+      errorLog: result.errors.length > 0 ? result.errors : undefined,
+      completedAt: Date.now(),
+      createdAt: now,
+    });
+
+    return result;
+  },
+});

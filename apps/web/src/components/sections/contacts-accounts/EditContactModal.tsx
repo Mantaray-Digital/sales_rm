@@ -13,7 +13,7 @@ const CONTACT_STATUSES = [
 interface Contact {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   phone?: string;
   title?: string;
   accountId?: string;
@@ -88,9 +88,7 @@ export function EditContactModal({
       errors.name = 'Name is required';
     }
 
-    if (!formData.email.trim()) {
-      errors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       errors.email = 'Please enter a valid email address';
     }
 
@@ -235,7 +233,7 @@ export function EditContactModal({
               {/* Email */}
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Email <span className="text-red-500">*</span>
+                  Email
                 </label>
                 <input
                   type="email"
