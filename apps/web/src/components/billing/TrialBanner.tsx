@@ -10,7 +10,10 @@ const BANNER_DISMISSED_KEY = 'salesrm_trial_banner_dismissed';
 
 export function TrialBanner() {
   const currentUser = useCurrentUser();
-  const trialInfo = useTrialInfo(currentUser?.organizationId);
+  
+  // Only query if we have an organizationId - prevents errors for users without orgs
+  const organizationId = currentUser?.organizationId;
+  const trialInfo = useTrialInfo(organizationId);
   const [isDismissed, setIsDismissed] = useState(true);
 
   useEffect(() => {
@@ -22,7 +25,8 @@ export function TrialBanner() {
     }
   }, []);
 
-  if (!trialInfo || isDismissed) {
+  // Don't render if no org, no trial info, or dismissed
+  if (!organizationId || !trialInfo || isDismissed) {
     return null;
   }
 
