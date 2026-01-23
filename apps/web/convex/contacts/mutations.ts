@@ -3,6 +3,7 @@ import { mutation } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
 import { contactStatus } from "../schema";
+import { checkResourceLimit, checkOrgNotLocked } from "../billing/helpers";
 
 export const create = mutation({
   args: {
@@ -30,6 +31,9 @@ export const create = mutation({
     if (!user || user.deletedAt) {
       throw new ConvexError("User not found");
     }
+
+    await checkOrgNotLocked(ctx, user.organizationId);
+    await checkResourceLimit(ctx, user.organizationId, "contacts");
 
     const { sessionId, tagIds, ...contactData } = args;
     const now = Date.now();

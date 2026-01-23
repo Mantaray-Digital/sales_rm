@@ -9,6 +9,7 @@ import {
   getTeamMemberIds,
   type PermissionScope,
 } from "../lib/auth";
+import { checkResourceLimit, checkOrgNotLocked } from "../billing/helpers";
 
 export const create = mutation({
   args: {
@@ -35,6 +36,9 @@ export const create = mutation({
     if (!user || user.deletedAt) {
       throw new ConvexError("User not found");
     }
+
+    await checkOrgNotLocked(ctx, user.organizationId);
+    await checkResourceLimit(ctx, user.organizationId, "deals");
 
     const stage = await ctx.db.get(args.stageId);
     if (!stage || stage.organizationId !== user.organizationId) {

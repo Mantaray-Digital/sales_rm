@@ -280,13 +280,25 @@ export const inviteUser = mutation({
       throw new ConvexError("Organization not found");
     }
 
-    const userCount = await ctx.db
-      .query("users")
+    if (org.isLocked) {
+      throw new ConvexError("Organization is locked. Please resubscribe to invite users.");
+    }
+
+    const subscription = await ctx.db
+      .query("subscriptions")
       .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+      .first();
+
+    const activeUsers = await ctx.db
+      .query("users")
+      .withIndex("by_organization_deleted", (q) => 
+        q.eq("organizationId", user.organizationId).eq("deletedAt", undefined)
+      )
       .collect();
 
-    if (userCount.length >= org.userLimit) {
-      throw new ConvexError("Organization user limit reached");
+    const seatsIncluded = subscription?.seatsIncluded ?? 1;
+    if (activeUsers.length >= seatsIncluded) {
+      throw new ConvexError("Seat limit reached. Please add more seats to invite users.");
     }
 
     const token = generateToken(32);

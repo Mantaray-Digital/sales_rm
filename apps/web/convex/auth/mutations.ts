@@ -43,9 +43,26 @@ export const register = mutation({
       name: args.organizationName || `${args.name}'s Organization`,
       timezone: "UTC",
       currency: "USD",
-      plan: "FREE",
       status: "ACTIVE",
-      userLimit: 5,
+      isLocked: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const TRIAL_DURATION_DAYS = 7;
+    const TRIAL_SEATS_INCLUDED = 3;
+    const trialEndsAt = now + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
+
+    await ctx.db.insert("subscriptions", {
+      organizationId,
+      creemCustomerId: `pending_${organizationId}`,
+      status: "TRIALING",
+      plan: "PRO",
+      seatsIncluded: TRIAL_SEATS_INCLUDED,
+      seatsUsed: 1,
+      trialEndsAt,
+      isTrialing: true,
+      cancelAtPeriodEnd: false,
       createdAt: now,
       updatedAt: now,
     });

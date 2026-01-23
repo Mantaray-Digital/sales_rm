@@ -12,6 +12,7 @@ import {
   Settings,
   ChevronRight,
   Shield,
+  CreditCard,
 } from 'lucide-react';
 
 const settingsLinks = [
@@ -20,6 +21,13 @@ const settingsLinks = [
     icon: Building2,
     title: 'Organization',
     description: 'Company name, timezone, currency, and regional settings',
+    permission: 'settings.organization',
+  },
+  {
+    href: '/settings/billing',
+    icon: CreditCard,
+    title: 'Billing & Subscription',
+    description: 'Manage your subscription, view usage, and update billing',
     permission: 'settings.organization',
   },
   {
