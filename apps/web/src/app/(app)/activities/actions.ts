@@ -15,7 +15,14 @@ export interface Activity {
     | 'DEAL_WON'
     | 'DEAL_LOST'
     | 'DEAL_CREATED'
-    | 'DEAL_REOPENED';
+    | 'STATUS_CHANGE'
+    | 'DEAL_REOPENED'
+    | 'LEAD_CREATED'
+    | 'LEAD_SNOOZED'
+    | 'LEAD_LOST'
+    | 'LEAD_CONVERTED_TO_CONTACT'
+    | 'LEAD_CONVERTED_TO_DEAL'
+    | 'TASK_CREATED';
   subject: string;
   description: string;
   outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';

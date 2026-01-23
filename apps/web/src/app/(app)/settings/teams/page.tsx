@@ -1,66 +1,95 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { usePermissions } from '@/hooks/convex/usePermissions';
+import { useTeams, useOrgUsers, useInvitations, useRoles } from '@/hooks/convex/useTeams';
 import { TeamsManagementClient } from './TeamsManagementClient';
-import { getTeams, getOrgUsers, getInvitations, getRoles } from './actions';
-import { auth } from '@/auth';
-import { redirect } from 'next/navigation';
 import { Settings } from 'lucide-react';
+import { useEffect } from 'react';
 
-// Force dynamic rendering since we use headers() for auth
-export const dynamic = 'force-dynamic';
+export default function TeamsManagementPage() {
+  const router = useRouter();
+  const { user, canManageTeam, isLoading: permissionsLoading } = usePermissions();
+  const { teams, isLoading: teamsLoading } = useTeams();
+  const { users, isLoading: usersLoading } = useOrgUsers();
+  const { invitations, isLoading: invitationsLoading } = useInvitations();
+  const { roles, isLoading: rolesLoading } = useRoles();
 
-export default async function TeamsManagementPage() {
-  const session = await auth();
-  const userRole = (session?.user?.role || 'REP') as 'ADMIN' | 'MANAGER' | 'REP';
+  const hasAccess = canManageTeam();
+  const isLoading = permissionsLoading || teamsLoading || usersLoading || invitationsLoading || rolesLoading;
 
-  // Only ADMIN and MANAGER can access this page
-  if (userRole !== 'ADMIN' && userRole !== 'MANAGER') {
-    redirect('/');
-  }
+  useEffect(() => {
+    if (!permissionsLoading) {
+      if (user === null) {
+        router.push('/signin');
+      } else if (user && !hasAccess) {
+        router.push('/');
+      }
+    }
+  }, [user, hasAccess, router, permissionsLoading]);
 
-  try {
-    const [teams, users, invitations, roles] = await Promise.all([
-      getTeams(),
-      getOrgUsers(),
-      getInvitations(),
-      getRoles(),
-    ]);
-
-    // Log for debugging - check if all values are arrays
-    console.log('Teams page data:', {
-      teamsIsArray: Array.isArray(teams),
-      teamsLength: Array.isArray(teams) ? teams.length : 'not array',
-      usersIsArray: Array.isArray(users),
-      usersLength: Array.isArray(users) ? users.length : 'not array',
-      invitationsIsArray: Array.isArray(invitations),
-      invitationsLength: Array.isArray(invitations) ? invitations.length : 'not array',
-      rolesIsArray: Array.isArray(roles),
-      rolesLength: Array.isArray(roles) ? roles.length : 'not array',
-    });
-
-    return (
-      <TeamsManagementClient
-        initialTeams={teams}
-        initialUsers={users}
-        initialInvitations={invitations}
-        initialRoles={roles}
-        userRole={userRole}
-      />
-    );
-  } catch (error) {
-    console.error('Failed to load teams data:', error);
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
-        <div className="max-w-md mx-auto px-6 py-12 text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-950/30 flex items-center justify-center">
-            <Settings className="w-8 h-8 text-red-600 dark:text-red-400" />
-          </div>
-          <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-            Failed to Load Teams
-          </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            {error instanceof Error ? error.message : 'An error occurred'}
-          </p>
-        </div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
       </div>
     );
   }
+
+  if (user === null || !hasAccess) {
+    return null;
+  }
+
+  const transformedTeams = teams.map((team: any) => ({
+    id: team._id,
+    name: team.name,
+    description: null,
+    managerId: team.managerId,
+    manager: team.manager,
+    _count: team._count,
+    createdAt: new Date(team.createdAt).toISOString(),
+  }));
+
+  const transformedUsers = users.map((u: any) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    avatarUrl: u.avatarUrl,
+    role: u.role,
+    customRoleId: u.customRole?.id ?? null,
+    customRole: u.customRole,
+    isOwner: u.isOwner,
+    team: u.team,
+  }));
+
+  const transformedInvitations = invitations.map((inv: any) => ({
+    id: inv._id,
+    email: inv.email,
+    role: inv.role,
+    customRoleId: inv.customRoleId ?? null,
+    customRole: null,
+    teamId: inv.teamId ?? null,
+    team: null,
+    token: inv.token,
+    expiresAt: new Date(inv.expiresAt).toISOString(),
+    status: inv.status,
+    createdAt: new Date(inv.createdAt).toISOString(),
+    invitedBy: inv.invitedBy,
+  }));
+
+  const transformedRoles = roles.map((role: any) => ({
+    id: role._id,
+    name: role.name,
+    isDefault: role.isDefault,
+  }));
+
+  return (
+    <TeamsManagementClient
+      initialTeams={transformedTeams}
+      initialUsers={transformedUsers}
+      initialInvitations={transformedInvitations}
+      initialRoles={transformedRoles}
+      canManageTeam={hasAccess}
+    />
+  );
 }

@@ -78,12 +78,12 @@ export function FormFieldPreview({ field, onUpdate, onDelete, readonly = false }
       <div className="p-3 space-y-3">
         <div>
           <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-            Field Key
+            Label
           </label>
           <input
             type="text"
-            value={field.key}
-            onChange={(e) => onUpdate?.(field.id, { key: e.target.value })}
+            value={field.label}
+            onChange={(e) => onUpdate?.(field.id, { label: e.target.value })}
             disabled={readonly}
             className="w-full px-2.5 py-1.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded text-sm text-zinc-900 dark:text-zinc-50 disabled:opacity-50"
           />

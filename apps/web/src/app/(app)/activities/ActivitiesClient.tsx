@@ -4,7 +4,25 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogActivityModal } from '@/components/sections/activities-tasks/LogActivityModal';
 import { EditActivityModal } from '@/components/sections/activities-tasks/EditActivityModal';
-import { createActivity, updateActivity, deleteActivity, getDeletedActivities, Activity } from './actions';
+import { useCreateActivity, useUpdateActivity, useDeleteActivity } from '@/hooks/convex/useActivities';
+import type { Id } from '@/convex/_generated/dataModel';
+
+interface Activity {
+  id: string;
+  type: string;
+  subject: string;
+  description: string;
+  outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+  duration?: number;
+  occurredAt: string;
+  editedAt?: string;
+  deletedAt?: string;
+  user: { id: string; name: string; avatarUrl?: string };
+  deal?: { id: string; name: string };
+  contact?: { id: string; name: string };
+  account?: { id: string; name: string };
+  lead?: { id: string; name: string };
+}
 import {
   Plus,
   Phone,
@@ -48,8 +66,12 @@ type ViewTab = 'active' | 'deleted';
 
 export function ActivitiesClient({ initialActivities, initialDeletedActivities, deals, contacts }: ActivitiesClientProps) {
   const router = useRouter();
-  const [activities, setActivities] = useState(initialActivities);
-  const [deletedActivities, setDeletedActivities] = useState(initialDeletedActivities);
+  const activities = initialActivities;
+  const deletedActivities = initialDeletedActivities;
+  
+  const { createActivity } = useCreateActivity();
+  const { updateActivity } = useUpdateActivity();
+  const { deleteActivity } = useDeleteActivity();
   const [activeTab, setActiveTab] = useState<ViewTab>('active');
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -163,12 +185,33 @@ export function ActivitiesClient({ initialActivities, initialDeletedActivities, 
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
-  const handleLogActivity = async (data: Parameters<typeof createActivity>[0]) => {
-    const result = await createActivity(data);
-    if (result.success && result.data) {
-      setActivities((prev) => [result.data!, ...prev]);
+  const handleLogActivity = async (data: {
+    type: 'CALL' | 'EMAIL' | 'MEETING' | 'NOTE';
+    subject: string;
+    description?: string;
+    outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    duration?: number;
+    occurredAt?: string;
+    dealId?: string;
+    contactId?: string;
+    accountId?: string;
+  }) => {
+    try {
+      await createActivity({
+        type: data.type,
+        subject: data.subject,
+        description: data.description,
+        outcome: data.outcome,
+        duration: data.duration,
+        dealId: data.dealId as Id<"deals"> | undefined,
+        contactId: data.contactId as Id<"contacts"> | undefined,
+        accountId: data.accountId as Id<"accounts"> | undefined,
+      });
+      return { success: true };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to log activity';
+      return { success: false, error: message };
     }
-    return result;
   };
 
   const handleEditActivity = (activity: Activity) => {
@@ -179,27 +222,29 @@ export function ActivitiesClient({ initialActivities, initialDeletedActivities, 
 
   const handleUpdateActivity = async (
     id: string,
-    data: Parameters<typeof updateActivity>[1]
-  ) => {
-    const result = await updateActivity(id, data);
-    if (result.success && result.data) {
-      setActivities((prev) =>
-        prev.map((a) => (a.id === id ? result.data! : a))
-      );
+    data: {
+      subject?: string;
+      description?: string;
+      outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+      duration?: number;
+      occurredAt?: string;
     }
-    return result;
+  ) => {
+    try {
+      await updateActivity(id as Id<"activities">, data);
+      return { success: true };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to update activity';
+      return { success: false, error: message };
+    }
   };
 
   const handleDeleteActivity = async (id: string) => {
     if (!confirm('Delete this activity?')) return;
-    const result = await deleteActivity(id);
-    if (result.success) {
-      // Move to deleted activities list
-      const deletedActivity = activities.find((a) => a.id === id);
-      if (deletedActivity) {
-        setDeletedActivities((prev) => [{ ...deletedActivity, deletedAt: new Date().toISOString() }, ...prev]);
-      }
-      setActivities((prev) => prev.filter((a) => a.id !== id));
+    try {
+      await deleteActivity(id as Id<"activities">);
+    } catch (error) {
+      console.error('Failed to delete activity:', error);
     }
   };
 
@@ -468,6 +513,14 @@ export function ActivitiesClient({ initialActivities, initialDeletedActivities, 
                             className="text-orange-600 hover:underline"
                           >
                             {activity.deal.name}
+                          </button>
+                        )}
+                        {!isDeleted && activity.lead && (
+                          <button
+                            onClick={() => router.push(`/leads?lead=${activity.lead!.id}`)}
+                            className="text-orange-600 hover:underline"
+                          >
+                            {activity.lead.name}
                           </button>
                         )}
                       </div>

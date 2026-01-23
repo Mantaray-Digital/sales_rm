@@ -44,7 +44,7 @@ export function FormsList({
   });
 
   const getFormUrl = (slug: string) => {
-    return `${window.location.origin}/forms/${slug}`;
+    return `${window.location.origin}/f/${slug}`;
   };
 
   return (

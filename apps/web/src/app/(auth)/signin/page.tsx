@@ -2,13 +2,13 @@
 
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { Mail, ArrowRight } from 'lucide-react';
 import { AuthLayout } from '@/components/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { useLogin } from '@/hooks/convex/useAuth';
 
 function SignInForm() {
   const router = useRouter();
@@ -16,36 +16,26 @@ function SignInForm() {
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
   const errorParam = searchParams.get('error');
 
+  const { login, isLoading, error: loginError } = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     errorParam === 'CredentialsSignin'
       ? 'Invalid email or password. Please try again.'
       : null
   );
 
+  const displayError = error || loginError;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setIsLoading(true);
     setError(null);
 
     try {
-      const result = await signIn('credentials', {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.error) {
-        setError('Invalid email or password. Please try again.');
-        setIsLoading(false);
-      } else {
-        router.push(callbackUrl);
-      }
+      await login({ email, password });
+      router.push(callbackUrl);
     } catch {
-      setError('An error occurred. Please try again.');
-      setIsLoading(false);
+      setError('Invalid email or password. Please try again.');
     }
   }
 
@@ -60,9 +50,9 @@ function SignInForm() {
         </p>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="text-sm text-red-600 dark:text-red-400">{displayError}</p>
         </div>
       )}
 

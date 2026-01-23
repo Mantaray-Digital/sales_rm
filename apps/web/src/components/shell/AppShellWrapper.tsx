@@ -12,9 +12,11 @@ import {
   UsersRound,
   UserPlus,
   FileText,
+  CheckSquare,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
+import { useTaskStats } from '@/hooks/convex/useTasks';
 
 interface AppShellWrapperProps {
   user: User;
@@ -24,8 +26,10 @@ interface AppShellWrapperProps {
 
 export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: AppShellWrapperProps) {
   const pathname = usePathname();
+  const taskStats = useTaskStats();
 
   const isManagerOrAdmin = user.role === 'Admin' || user.role === 'Manager';
+  const taskBadgeCount = taskStats?.badgeCount || 0;
 
   const navigationItems: NavigationItem[] = [
     {
@@ -59,6 +63,13 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
       icon: <TrendingUp className="w-5 h-5" />,
       badge: 0,
       isActive: pathname.startsWith('/pipeline'),
+    },
+    {
+      label: 'Tasks',
+      href: '/tasks',
+      icon: <CheckSquare className="w-5 h-5" />,
+      badge: taskBadgeCount,
+      isActive: pathname.startsWith('/tasks'),
     },
     {
       label: 'Activities',

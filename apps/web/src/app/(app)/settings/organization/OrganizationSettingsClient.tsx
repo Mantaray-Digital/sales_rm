@@ -16,7 +16,7 @@ import { Organization, updateOrganization } from './actions';
 
 interface OrganizationSettingsClientProps {
   initialOrg: Organization;
-  userRole: 'ADMIN' | 'MANAGER' | 'REP';
+  canEdit: boolean;
 }
 
 const TIMEZONES = [
@@ -63,7 +63,7 @@ const PLAN_BADGES: Record<string, { bg: string; text: string }> = {
 
 export function OrganizationSettingsClient({
   initialOrg,
-  userRole,
+  canEdit,
 }: OrganizationSettingsClientProps) {
   const [org, setOrg] = useState(initialOrg);
   const [form, setForm] = useState({
@@ -76,7 +76,6 @@ export function OrganizationSettingsClient({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isAdmin = userRole === 'ADMIN';
   const hasChanges =
     form.name !== org.name ||
     form.timezone !== org.timezone ||
@@ -118,7 +117,6 @@ export function OrganizationSettingsClient({
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      {/* Header */}
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
         <div className="max-w-3xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
@@ -131,7 +129,7 @@ export function OrganizationSettingsClient({
                 Manage your organization&apos;s profile and preferences
               </p>
             </div>
-            {isAdmin && hasChanges && (
+            {canEdit && hasChanges && (
               <button
                 onClick={handleSave}
                 disabled={saving}
@@ -159,7 +157,6 @@ export function OrganizationSettingsClient({
         </div>
       </div>
 
-      {/* Content */}
       <div className="max-w-3xl mx-auto px-6 py-6 space-y-6">
         {error && (
           <div className="p-4 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 rounded-xl">
@@ -167,7 +164,6 @@ export function OrganizationSettingsClient({
           </div>
         )}
 
-        {/* Plan Info */}
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-4 flex items-center gap-2">
             <Crown className="w-5 h-5 text-orange-500" />
@@ -192,7 +188,6 @@ export function OrganizationSettingsClient({
           </div>
         </div>
 
-        {/* Organization Details */}
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-4">
             Organization Details
@@ -206,7 +201,7 @@ export function OrganizationSettingsClient({
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                disabled={!isAdmin}
+                disabled={!canEdit}
                 className="w-full px-4 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
                 placeholder="Your Company"
               />
@@ -214,7 +209,6 @@ export function OrganizationSettingsClient({
           </div>
         </div>
 
-        {/* Regional Settings */}
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-4">
             Regional Settings
@@ -228,7 +222,7 @@ export function OrganizationSettingsClient({
               <select
                 value={form.timezone}
                 onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-                disabled={!isAdmin}
+                disabled={!canEdit}
                 className="w-full px-4 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {TIMEZONES.map((tz) => (
@@ -247,7 +241,7 @@ export function OrganizationSettingsClient({
               <select
                 value={form.currency}
                 onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                disabled={!isAdmin}
+                disabled={!canEdit}
                 className="w-full px-4 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {CURRENCIES.map((c) => (
@@ -266,7 +260,7 @@ export function OrganizationSettingsClient({
               <select
                 value={form.dateFormat}
                 onChange={(e) => setForm({ ...form, dateFormat: e.target.value })}
-                disabled={!isAdmin}
+                disabled={!canEdit}
                 className="w-full px-4 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {DATE_FORMATS.map((df) => (
@@ -279,9 +273,9 @@ export function OrganizationSettingsClient({
           </div>
         </div>
 
-        {!isAdmin && (
+        {!canEdit && (
           <div className="text-center text-sm text-zinc-500 py-4">
-            Only organization admins can modify these settings.
+            You don&apos;t have permission to modify these settings.
           </div>
         )}
       </div>

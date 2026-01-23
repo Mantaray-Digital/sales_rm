@@ -5,8 +5,14 @@ export interface Form {
   slug: string
   isActive: boolean
   isPublic: boolean
-  stageId: string
+  stageId: string | null
   stage?: {
+    id: string
+    name: string
+    color: string
+  }
+  listId?: string | null
+  list?: {
     id: string
     name: string
     color: string

@@ -1,0 +1,184 @@
+"use client";
+
+import { useMutation, useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { useSessionId } from "./useAuth";
+import { useCallback, useState } from "react";
+
+type TaskStatus = "TODO" | "IN_PROGRESS" | "COMPLETED";
+type Priority = "HIGH" | "MEDIUM" | "LOW";
+
+type TaskListParams = {
+  page?: number;
+  limit?: number;
+  status?: TaskStatus;
+  priority?: Priority;
+  contactId?: Id<"contacts">;
+  dealId?: Id<"deals">;
+  assigneeId?: Id<"users">;
+};
+
+export function useTasks(params?: TaskListParams) {
+  const sessionId = useSessionId();
+  return useQuery(
+    api.tasks.queries.list,
+    sessionId ? { sessionId, ...params } : "skip"
+  );
+}
+
+export function useTask(id: Id<"tasks"> | null) {
+  const sessionId = useSessionId();
+  return useQuery(
+    api.tasks.queries.getById,
+    sessionId && id ? { sessionId, id } : "skip"
+  );
+}
+
+export function useMyTasks(params?: { status?: TaskStatus; priority?: Priority }) {
+  const sessionId = useSessionId();
+  return useQuery(
+    api.tasks.queries.myTasks,
+    sessionId ? { sessionId, ...params } : "skip"
+  );
+}
+
+export function useLeadTasks(leadId: Id<"leads"> | null) {
+  const sessionId = useSessionId();
+  return useQuery(
+    api.tasks.queries.list,
+    sessionId && leadId ? { sessionId, leadId } : "skip"
+  );
+}
+
+type CreateTaskData = {
+  title: string;
+  description?: string;
+  priority?: Priority;
+  dueDate?: number;
+  contactId?: Id<"contacts">;
+  dealId?: Id<"deals">;
+  accountId?: Id<"accounts">;
+  assigneeId?: Id<"users">;
+};
+
+export function useCreateTask() {
+  const createMutation = useMutation(api.tasks.mutations.create);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const createTask = useCallback(
+    async (data: CreateTaskData) => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      setError(null);
+      try {
+        return await createMutation({ sessionId, ...data });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "Failed to create task";
+        setError(message);
+        throw e;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [createMutation, sessionId]
+  );
+
+  return { createTask, isLoading, error };
+}
+
+type UpdateTaskData = Partial<CreateTaskData> & { status?: TaskStatus };
+
+export function useUpdateTask() {
+  const updateMutation = useMutation(api.tasks.mutations.update);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const updateTask = useCallback(
+    async (id: Id<"tasks">, data: UpdateTaskData) => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      try {
+        return await updateMutation({ sessionId, id, ...data });
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [updateMutation, sessionId]
+  );
+
+  return { updateTask, isLoading };
+}
+
+export function useDeleteTask() {
+  const deleteMutation = useMutation(api.tasks.mutations.remove);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const deleteTask = useCallback(
+    async (id: Id<"tasks">) => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      try {
+        return await deleteMutation({ sessionId, id });
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [deleteMutation, sessionId]
+  );
+
+  return { deleteTask, isLoading };
+}
+
+export function useCompleteTask() {
+  const completeMutation = useMutation(api.tasks.mutations.complete);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const completeTask = useCallback(
+    async (id: Id<"tasks">) => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      try {
+        return await completeMutation({ sessionId, id });
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [completeMutation, sessionId]
+  );
+
+  return { completeTask, isLoading };
+}
+
+export function useTaskStats() {
+  const sessionId = useSessionId();
+  return useQuery(
+    api.tasks.queries.stats,
+    sessionId ? { sessionId } : "skip"
+  );
+}
+
+export function useSnoozeTask() {
+  const snoozeMutation = useMutation(api.tasks.mutations.snooze);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const snoozeTask = useCallback(
+    async (id: Id<"tasks">, until: number) => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      try {
+        return await snoozeMutation({ sessionId, id, until });
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [snoozeMutation, sessionId]
+  );
+
+  return { snoozeTask, isLoading };
+}

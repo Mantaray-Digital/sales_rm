@@ -47,10 +47,6 @@ export interface Account {
 }
 
 export type ActivityType =
-  | 'call'
-  | 'email'
-  | 'meeting'
-  | 'note'
   | 'CALL'
   | 'EMAIL'
   | 'MEETING'
@@ -62,6 +58,12 @@ export type ActivityType =
   | 'DEAL_CREATED'
   | 'DEAL_REOPENED'
   | 'STATUS_CHANGE'
+  | 'LEAD_CREATED'
+  | 'LEAD_SNOOZED'
+  | 'LEAD_LOST'
+  | 'LEAD_CONVERTED_TO_CONTACT'
+  | 'LEAD_CONVERTED_TO_DEAL'
+  | 'TASK_CREATED'
 
 export interface Activity {
   id: string

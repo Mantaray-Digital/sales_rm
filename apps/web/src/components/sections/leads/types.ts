@@ -14,6 +14,25 @@ export interface LeadStage {
   }
 }
 
+export type LostReason = 
+  | 'NOT_SUITABLE'
+  | 'BAD_TIMING'
+  | 'COMPETITOR'
+  | 'BUDGET'
+  | 'NO_RESPONSE'
+  | 'NOT_INTERESTED'
+  | 'DUPLICATE'
+  | 'INVALID_CONTACT'
+  | 'OTHER'
+
+export type CallOutcome =
+  | 'CONNECTED'
+  | 'VOICEMAIL'
+  | 'NO_ANSWER'
+  | 'BUSY'
+  | 'WRONG_NUMBER'
+  | 'CALLBACK_REQUESTED'
+
 export interface Lead {
   id: string
   firstName: string | null
@@ -24,11 +43,12 @@ export interface Lead {
   jobTitle: string | null
   website: string | null
   stageId: string
+  listId?: string | null
   ownerId: string | null
   leadSourceId: string | null
   formId: string | null
   score: number
-  status: 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'CONVERTED' | 'LOST'
+  status: 'ACTIVE' | 'CONVERTED' | 'LOST'
   temperature: 'HOT' | 'WARM' | 'COLD'
   priority: 'HIGH' | 'MEDIUM' | 'LOW'
   notes: string | null
@@ -53,6 +73,11 @@ export interface Lead {
   convertedAt: string | null
   convertedToContactId: string | null
   convertedToDealId: string | null
+  lostReason?: LostReason | null
+  lostReasonOther?: string | null
+  lostAt?: string | null
+  snoozeUntil?: string | null
+  snoozeReason?: string | null
   daysInStage?: number
 }
 
@@ -73,23 +98,32 @@ export type Temperature = 'HOT' | 'WARM' | 'COLD'
 export type Priority = 'HIGH' | 'MEDIUM' | 'LOW'
 
 export type LeadActivityType =
-  | 'call'
-  | 'email'
-  | 'meeting'
-  | 'note'
+  | 'CALL'
+  | 'EMAIL'
+  | 'MEETING'
+  | 'NOTE'
   | 'STAGE_CHANGE'
   | 'STATUS_CHANGE'
-  | 'SCORE_CHANGE'
-  | 'CONVERTED_TO_CONTACT'
-  | 'CONVERTED_TO_DEAL'
+  | 'VALUE_CHANGE'
+  | 'DEAL_WON'
+  | 'DEAL_LOST'
+  | 'DEAL_CREATED'
+  | 'DEAL_REOPENED'
+  | 'LEAD_CREATED'
+  | 'LEAD_SNOOZED'
+  | 'LEAD_LOST'
+  | 'LEAD_CONVERTED_TO_CONTACT'
+  | 'LEAD_CONVERTED_TO_DEAL'
+  | 'TASK_CREATED'
 
 export interface LeadActivity {
   id: string
   type: LeadActivityType
-  title: string
-  description: string
-  outcome?: 'positive' | 'neutral' | 'negative'
-  duration?: number
+  subject: string
+  description?: string | null
+  outcome?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE' | null
+  callOutcome?: CallOutcome | null
+  duration?: number | null
   occurredAt: string
   createdAt: string
   user?: {
@@ -213,8 +247,4 @@ export interface PipelineLeadsProps {
   isAdmin?: boolean
   /** Called when admin wants to manage lead stages */
   onManageStages?: () => void
-  /** Called when user creates a new tag */
-  onCreateTag?: (tagData: { name: string; color?: string }) => Promise<LeadTag | null>
-  /** Called when user updates tags for a lead */
-  onUpdateLeadTags?: (leadId: string, tagIds: string[]) => Promise<void>
 }

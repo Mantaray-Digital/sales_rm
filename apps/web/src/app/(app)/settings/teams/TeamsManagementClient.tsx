@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Users,
   UserPlus,
@@ -16,28 +16,79 @@ import {
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import {
-  Team,
-  OrgUser,
-  Invitation,
-  Role,
-  createTeam,
-  updateTeam,
-  deleteTeam,
-  addTeamMember,
-  removeTeamMember,
-  updateUserRole,
-  removeUser,
-  createInvitation,
-  cancelInvitation,
-  getTeam,
-} from './actions';
+  useCreateTeam,
+  useUpdateTeam,
+  useDeleteTeam,
+  useAddTeamMember,
+  useRemoveTeamMember,
+  useUpdateUserRole,
+  useDeleteUser,
+  useInviteUser,
+  useDeleteInvitation,
+  useTeam,
+} from '@/hooks/convex/useTeams';
+import { Id } from '@/convex/_generated/dataModel';
+
+interface Team {
+  id: string;
+  name: string;
+  description: string | null;
+  managerId: string | null;
+  manager: {
+    id: string;
+    name: string;
+    email?: string;
+    avatarUrl: string | null;
+  } | null;
+  _count: {
+    members: number;
+  };
+  createdAt: string;
+}
+
+interface OrgUser {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  role: 'ADMIN' | 'MANAGER' | 'REP';
+  customRoleId: string | null;
+  customRole: { id: string; name: string } | null;
+  isOwner: boolean;
+  team: { id: string; name: string } | null;
+}
+
+interface Invitation {
+  id: string;
+  email: string;
+  role: 'MANAGER' | 'REP';
+  customRoleId: string | null;
+  customRole: { id: string; name: string } | null;
+  teamId: string | null;
+  team: { id: string; name: string } | null;
+  token: string;
+  expiresAt: string;
+  status: 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'CANCELLED';
+  createdAt: string;
+  invitedBy: {
+    id: string;
+    name: string;
+    avatarUrl?: string | null;
+  } | null;
+}
+
+interface Role {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
 
 interface TeamsManagementClientProps {
   initialTeams: Team[];
   initialUsers: OrgUser[];
   initialInvitations: Invitation[];
   initialRoles: Role[];
-  userRole: 'ADMIN' | 'MANAGER' | 'REP';
+  canManageTeam: boolean;
 }
 
 type Tab = 'teams' | 'users' | 'invitations';
@@ -47,7 +98,7 @@ export function TeamsManagementClient({
   initialUsers,
   initialInvitations,
   initialRoles,
-  userRole,
+  canManageTeam,
 }: TeamsManagementClientProps) {
   const [teams, setTeams] = useState(Array.isArray(initialTeams) ? initialTeams : []);
   const [users, setUsers] = useState(Array.isArray(initialUsers) ? initialUsers : []);
@@ -56,22 +107,32 @@ export function TeamsManagementClient({
   const [activeTab, setActiveTab] = useState<Tab>('teams');
   const [isLoading, setIsLoading] = useState(false);
 
-  // Modal states
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showMembersModal, setShowMembersModal] = useState(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<(Team & { members: any[] }) | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
-  // Form states
   const [teamForm, setTeamForm] = useState({ name: '', description: '', managerId: '' });
-  const [inviteForm, setInviteForm] = useState({ email: '', customRoleId: '', teamId: '' });
+  const [inviteForm, setInviteForm] = useState({ email: '', name: '', customRoleId: '', teamId: '' });
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
   const [createdInvitation, setCreatedInvitation] = useState<Invitation | null>(null);
 
-  const isAdmin = userRole === 'ADMIN';
-  const managers = users.filter((u) => u.customRole?.name === 'Manager' || u.customRole?.name === 'Admin');
+  const createTeam = useCreateTeam();
+  const updateTeam = useUpdateTeam();
+  const deleteTeam = useDeleteTeam();
+  const addTeamMember = useAddTeamMember();
+  const removeTeamMember = useRemoveTeamMember();
+  const updateUserRole = useUpdateUserRole();
+  const deleteUser = useDeleteUser();
+  const inviteUser = useInviteUser();
+  const deleteInvitation = useDeleteInvitation();
+
+  const { team: fetchedTeam } = useTeam(selectedTeamId as Id<'teams'> | null);
+
+  const managers = users.filter((u) => u.customRole?.name === 'Manager' || u.customRole?.name === 'Admin' || u.role === 'ADMIN' || u.role === 'MANAGER');
   const defaultRole = roles.find((r) => r.isDefault);
 
   const openTeamModal = (team?: Team) => {
@@ -86,18 +147,26 @@ export function TeamsManagementClient({
     setShowTeamModal(true);
   };
 
-  const openMembersModal = async (team: Team) => {
-    try {
-      const teamWithMembers = await getTeam(team.id);
-      setSelectedTeam({
-        ...teamWithMembers,
-        members: teamWithMembers?.members ?? [],
-      });
-      setShowMembersModal(true);
-    } catch (err) {
-      console.error('Failed to load team members:', err);
-    }
+  const openMembersModal = (team: Team) => {
+    setSelectedTeamId(team.id);
+    setSelectedTeam({ ...team, members: [] });
+    setShowMembersModal(true);
   };
+
+  React.useEffect(() => {
+    if (fetchedTeam && showMembersModal) {
+      setSelectedTeam({
+        id: fetchedTeam._id,
+        name: fetchedTeam.name,
+        description: null,
+        managerId: fetchedTeam.managerId,
+        manager: fetchedTeam.manager ? { ...fetchedTeam.manager, id: fetchedTeam.manager.id as string, avatarUrl: fetchedTeam.manager.avatarUrl ?? null } : null,
+        _count: { members: fetchedTeam.members?.length ?? 0 },
+        createdAt: new Date(fetchedTeam.createdAt).toISOString(),
+        members: fetchedTeam.members ?? [],
+      });
+    }
+  }, [fetchedTeam, showMembersModal]);
 
   const handleSaveTeam = async () => {
     if (!teamForm.name.trim()) {
@@ -110,12 +179,11 @@ export function TeamsManagementClient({
 
     try {
       if (editingTeam) {
-        const result = await updateTeam(editingTeam.id, {
+        await updateTeam(editingTeam.id as Id<'teams'>, {
           name: teamForm.name,
           description: teamForm.description || undefined,
-          managerId: teamForm.managerId || undefined,
+          managerId: teamForm.managerId ? teamForm.managerId as Id<'users'> : undefined,
         });
-        if (!result.success) throw new Error(result.error);
         setTeams((prev) =>
           prev.map((t) =>
             t.id === editingTeam.id
@@ -124,13 +192,21 @@ export function TeamsManagementClient({
           )
         );
       } else {
-        const result = await createTeam({
+        const teamId = await createTeam({
           name: teamForm.name,
           description: teamForm.description || undefined,
-          managerId: teamForm.managerId || undefined,
+          managerId: teamForm.managerId ? teamForm.managerId as Id<'users'> : undefined,
         });
-        if (!result.success) throw new Error(result.error);
-        if (result.team) setTeams((prev) => [...prev, result.team!]);
+        const newTeam: Team = {
+          id: teamId,
+          name: teamForm.name,
+          description: teamForm.description || null,
+          managerId: teamForm.managerId || null,
+          manager: null,
+          _count: { members: 0 },
+          createdAt: new Date().toISOString(),
+        };
+        setTeams((prev) => [...prev, newTeam]);
       }
       setShowTeamModal(false);
     } catch (err) {
@@ -145,8 +221,7 @@ export function TeamsManagementClient({
 
     setIsLoading(true);
     try {
-      const result = await deleteTeam(team.id);
-      if (!result.success) throw new Error(result.error);
+      await deleteTeam(team.id as Id<'teams'>);
       setTeams((prev) => prev.filter((t) => t.id !== team.id));
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete team');
@@ -159,8 +234,7 @@ export function TeamsManagementClient({
     if (!selectedTeam) return;
     setIsLoading(true);
     try {
-      const result = await addTeamMember(selectedTeam.id, userId);
-      if (!result.success) throw new Error(result.error);
+      await addTeamMember(selectedTeam.id as Id<'teams'>, userId as Id<'users'>);
       const user = users.find((u) => u.id === userId);
       if (user) {
         setSelectedTeam((prev) =>
@@ -186,8 +260,7 @@ export function TeamsManagementClient({
     if (!selectedTeam) return;
     setIsLoading(true);
     try {
-      const result = await removeTeamMember(selectedTeam.id, userId);
-      if (!result.success) throw new Error(result.error);
+      await removeTeamMember(selectedTeam.id as Id<'teams'>, userId as Id<'users'>);
       setSelectedTeam((prev) => (prev ? { ...prev, members: prev.members.filter((m: any) => m.userId !== userId) } : null));
       setTeams((prev) =>
         prev.map((t) => (t.id === selectedTeam.id ? { ...t, _count: { members: Math.max(0, (t._count?.members ?? 0) - 1) } } : t))
@@ -202,8 +275,7 @@ export function TeamsManagementClient({
   const handleUpdateRole = async (userId: string, customRoleId: string) => {
     setIsLoading(true);
     try {
-      const result = await updateUserRole(userId, customRoleId);
-      if (!result.success) throw new Error(result.error);
+      await updateUserRole(userId as Id<'users'>, { customRoleId: customRoleId as Id<'roles'> });
       const newRole = roles.find((r) => r.id === customRoleId);
       setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, customRoleId, customRole: newRole || null } : u)));
     } catch (err) {
@@ -217,8 +289,7 @@ export function TeamsManagementClient({
     if (!confirm(`Are you sure you want to remove ${user.name} from your organization?`)) return;
     setIsLoading(true);
     try {
-      const result = await removeUser(user.id);
-      if (!result.success) throw new Error(result.error);
+      await deleteUser(user.id as Id<'users'>);
       setUsers((prev) => prev.filter((u) => u.id !== user.id));
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to remove user');
@@ -232,22 +303,38 @@ export function TeamsManagementClient({
       setError('Email is required');
       return;
     }
+    if (!inviteForm.name.trim()) {
+      setError('Name is required');
+      return;
+    }
 
     setIsLoading(true);
     setError(null);
 
     try {
-      const result = await createInvitation({
+      const result = await inviteUser({
         email: inviteForm.email,
-        customRoleId: inviteForm.customRoleId || defaultRole?.id,
-        teamId: inviteForm.teamId || undefined,
+        name: inviteForm.name,
+        customRoleId: inviteForm.customRoleId ? inviteForm.customRoleId as Id<'roles'> : undefined,
+        teamId: inviteForm.teamId ? inviteForm.teamId as Id<'teams'> : undefined,
       });
-      if (!result.success) throw new Error(result.error);
-      if (result.invitation) {
-        setInvitations((prev) => [...prev, result.invitation!]);
-        setCreatedInvitation(result.invitation);
-      }
-      setInviteForm({ email: '', customRoleId: '', teamId: '' });
+      const newInvitation: Invitation = {
+        id: result.invitationId,
+        email: inviteForm.email,
+        role: 'REP',
+        customRoleId: inviteForm.customRoleId || null,
+        customRole: roles.find((r) => r.id === inviteForm.customRoleId) || null,
+        teamId: inviteForm.teamId || null,
+        team: teams.find((t) => t.id === inviteForm.teamId) ? { id: inviteForm.teamId, name: teams.find((t) => t.id === inviteForm.teamId)!.name } : null,
+        token: result.token,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+        invitedBy: null,
+      };
+      setInvitations((prev) => [...prev, newInvitation]);
+      setCreatedInvitation(newInvitation);
+      setInviteForm({ email: '', name: '', customRoleId: '', teamId: '' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send invitation');
     } finally {
@@ -259,8 +346,7 @@ export function TeamsManagementClient({
     if (!confirm('Cancel this invitation?')) return;
     setIsLoading(true);
     try {
-      const result = await cancelInvitation(invitation.id);
-      if (!result.success) throw new Error(result.error);
+      await deleteInvitation(invitation.id as Id<'invitations'>);
       setInvitations((prev) => prev.filter((i) => i.id !== invitation.id));
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to cancel invitation');
@@ -283,7 +369,7 @@ export function TeamsManagementClient({
   const closeInviteModal = () => {
     setShowInviteModal(false);
     setCreatedInvitation(null);
-    setInviteForm({ email: '', customRoleId: '', teamId: '' });
+    setInviteForm({ email: '', name: '', customRoleId: '', teamId: '' });
     setError(null);
   };
 
@@ -348,7 +434,7 @@ export function TeamsManagementClient({
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Teams</h2>
-              {isAdmin && (
+              {canManageTeam && (
                 <button
                   onClick={() => openTeamModal()}
                   className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium flex items-center gap-2"
@@ -396,7 +482,7 @@ export function TeamsManagementClient({
                         >
                           View Members
                         </button>
-                        {isAdmin && (
+                        {canManageTeam && (
                           <>
                             <button
                               onClick={() => openTeamModal(team)}
@@ -429,7 +515,7 @@ export function TeamsManagementClient({
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Organization Users</h2>
               <button
                 onClick={() => {
-                  setInviteForm({ email: '', customRoleId: '', teamId: '' });
+                  setInviteForm({ email: '', name: '', customRoleId: '', teamId: '' });
                   setError(null);
                   setShowInviteModal(true);
                 }}
@@ -477,7 +563,7 @@ export function TeamsManagementClient({
                           </div>
                         </td>
                         <td className="px-5 py-4">
-                          {isAdmin && !user.isOwner ? (
+                          {canManageTeam && !user.isOwner ? (
                             <select
                               value={user.customRoleId || ''}
                               onChange={(e) => handleUpdateRole(user.id, e.target.value)}
@@ -499,7 +585,7 @@ export function TeamsManagementClient({
                           <span className="text-sm text-zinc-600 dark:text-zinc-400">{user.team?.name || '—'}</span>
                         </td>
                         <td className="px-5 py-4 text-right">
-                          {isAdmin && !user.isOwner && (
+                          {canManageTeam && !user.isOwner && (
                             <button
                               onClick={() => handleRemoveUser(user)}
                               className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg"
@@ -524,7 +610,7 @@ export function TeamsManagementClient({
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Pending Invitations</h2>
               <button
                 onClick={() => {
-                  setInviteForm({ email: '', customRoleId: '', teamId: '' });
+                  setInviteForm({ email: '', name: '', customRoleId: '', teamId: '' });
                   setError(null);
                   setShowInviteModal(true);
                 }}
@@ -782,6 +868,16 @@ export function TeamsManagementClient({
                       {error}
                     </div>
                   )}
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Name</label>
+                    <input
+                      type="text"
+                      value={inviteForm.name}
+                      onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })}
+                      className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+                      placeholder="John Doe"
+                    />
+                  </div>
                   <div>
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email Address</label>
                     <input

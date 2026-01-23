@@ -1,7 +1,5 @@
 'use server';
 
-import { auth } from '@/auth';
-
 export interface Organization {
   id: string;
   name: string;
@@ -27,21 +25,8 @@ export interface UpdateOrganizationData {
   logoUrl?: string | null;
 }
 
-async function getAuthHeaders() {
-  const session = await auth();
-  if (!session?.accessToken) {
-    throw new Error('Not authenticated');
-  }
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${session.accessToken}`,
-  };
-}
-
 export async function getOrganization(): Promise<Organization> {
-  const headers = await getAuthHeaders();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organization`, {
-    headers,
     cache: 'no-store',
   });
 
@@ -56,10 +41,11 @@ export async function updateOrganization(
   data: UpdateOrganizationData
 ): Promise<{ success: boolean; organization?: Organization; error?: string }> {
   try {
-    const headers = await getAuthHeaders();
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organization`, {
       method: 'PATCH',
-      headers,
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(data),
     });
 
@@ -70,7 +56,7 @@ export async function updateOrganization(
 
     const organization = await res.json();
     return { success: true, organization };
-  } catch (error) {
+  } catch {
     return { success: false, error: 'Failed to update organization' };
   }
 }

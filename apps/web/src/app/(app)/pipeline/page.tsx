@@ -1,18 +1,17 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useSession } from 'next-auth/react';
+import { usePermissions } from '@/hooks/convex/usePermissions';
 import { PipelineClient } from './PipelineClient';
 import { usePipelineData } from '@/hooks/usePipeline';
 import { PipelineSkeleton } from '@/components/sections/pipeline-deals/PipelineSkeleton';
 
 export default function PipelinePage() {
   const searchParams = useSearchParams();
-  const { data: session } = useSession();
+  const { can } = usePermissions();
   const initialDealId = searchParams.get('deal') || null;
 
-  const userRole = session?.user?.role || 'REP';
-  const isAdmin = userRole === 'ADMIN';
+  const canManageStages = can('settings.organization');
 
   const {
     dealStages,
@@ -55,7 +54,7 @@ export default function PipelinePage() {
             Failed to Load Pipeline
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            {error instanceof Error ? error.message : 'An error occurred'}
+            {typeof error === 'string' ? error : 'An error occurred'}
           </p>
         </div>
       </div>
@@ -73,7 +72,7 @@ export default function PipelinePage() {
       wonReasons={wonReasons}
       lostReasons={lostReasons}
       pipelineMetrics={pipelineMetrics}
-      isAdmin={isAdmin}
+      isAdmin={canManageStages}
       initialDealId={initialDealId}
     />
   );

@@ -1,62 +1,62 @@
 'use client';
 
-import useSWR from 'swr';
+import { useActivities } from "./convex/useActivities";
+import { useDeals } from "./convex/useDeals";
+import { useContacts } from "./convex/useContacts";
 
 export function useActivitiesPage() {
-  const { data: activitiesData, error: activitiesError, isLoading: activitiesLoading, mutate: mutateActivities } =
-    useSWR<{ data: any[] }>('/activities?limit=50', {
-      revalidateOnFocus: false,
-      dedupingInterval: 5000,
-    });
+  const activitiesResponse = useActivities({ limit: 50 });
+  const dealsResponse = useDeals();
+  const contactsResponse = useContacts();
 
-  const { data: deletedActivitiesData, isLoading: deletedLoading } =
-    useSWR<{ data: any[] }>('/activities?deleted=true&limit=50', {
-      revalidateOnFocus: false,
-      dedupingInterval: 30000,
-    });
-
-  const { data: pipelineData, isLoading: pipelineLoading } =
-    useSWR<any[]>('/deals/pipeline', {
-      revalidateOnFocus: false,
-      dedupingInterval: 30000,
-    });
-
-  const { data: contactsData, isLoading: contactsLoading } =
-    useSWR<{ data: any[] }>('/contacts', {
-      revalidateOnFocus: false,
-      dedupingInterval: 30000,
-    });
-
-  // Extract deals from pipeline response
-  const pipelineArray = Array.isArray(pipelineData) ? pipelineData : [];
-  const deals: { id: string; name: string }[] = [];
-  pipelineArray.forEach((stageData: any) => {
-    if (stageData.deals && Array.isArray(stageData.deals)) {
-      stageData.deals.forEach((deal: any) => {
-        deals.push({ id: deal.id, name: deal.name });
-      });
-    }
-  });
-
-  // Extract contacts
-  const contactsArray = contactsData?.data || [];
-  const contacts: { id: string; name: string }[] = contactsArray.map((c: any) => ({
-    id: c.id,
-    name: c.name,
+  const deals = (dealsResponse?.data ?? []).map((deal) => ({
+    id: deal._id,
+    name: deal.name,
   }));
 
-  const activities = activitiesData?.data || [];
-  const deletedActivities = deletedActivitiesData?.data || [];
+  const contacts = (contactsResponse?.data ?? []).map((contact) => ({
+    id: contact._id,
+    name: contact.name,
+  }));
 
-  const isLoading = activitiesLoading || deletedLoading || pipelineLoading || contactsLoading;
+  const activities = (activitiesResponse?.data ?? [])
+    .filter((activity) => activity.user !== null)
+    .map((activity) => ({
+      id: String(activity._id),
+      type: activity.type,
+      subject: activity.subject,
+      description: activity.description ?? '',
+      outcome: activity.outcome,
+      duration: activity.duration,
+      occurredAt: typeof activity.occurredAt === 'number' 
+        ? new Date(activity.occurredAt).toISOString() 
+        : activity.occurredAt,
+      editedAt: activity.editedAt 
+        ? new Date(activity.editedAt).toISOString() 
+        : undefined,
+      deletedAt: activity.deletedAt 
+        ? new Date(activity.deletedAt).toISOString() 
+        : undefined,
+      user: {
+        id: String(activity.user!.id),
+        name: activity.user!.name,
+        avatarUrl: activity.user!.avatarUrl,
+      },
+      deal: activity.deal ? { id: String(activity.deal.id), name: activity.deal.name } : undefined,
+      contact: activity.contact ? { id: String(activity.contact.id), name: activity.contact.name } : undefined,
+      account: activity.account ? { id: String(activity.account.id), name: activity.account.name } : undefined,
+      lead: activity.lead ? { id: String(activity.lead.id), name: activity.lead.name } : undefined,
+    }));
+
+  const isLoading = activitiesResponse === undefined || dealsResponse === undefined || contactsResponse === undefined;
 
   return {
     activities,
-    deletedActivities,
+    deletedActivities: [],
     deals,
     contacts,
     isLoading,
-    error: activitiesError,
-    mutateActivities,
+    error: null,
+    mutateActivities: () => {},
   };
 }

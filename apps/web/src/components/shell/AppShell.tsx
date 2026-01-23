@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, Plus } from 'lucide-react'
 import { MainNav } from './MainNav'
 import { UserMenu } from './UserMenu'
 import { NotificationsDropdown } from './NotificationsDropdown'
+import { QuickAddTaskModal } from './QuickAddTaskModal'
 
 export interface NavigationItem {
   label: string
@@ -37,6 +38,7 @@ export function AppShell({
 }: AppShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false)
 
   return (
     <div className="flex h-screen bg-zinc-50 dark:bg-zinc-950">
@@ -128,6 +130,20 @@ export function AppShell({
       <main className="flex-1 overflow-auto lg:mr-4">
         <div className="lg:my-4 lg:mr-0">{children}</div>
       </main>
+
+      {/* Floating Action Button for Quick Add Task */}
+      <button
+        onClick={() => setIsQuickAddOpen(true)}
+        className="fixed bottom-6 right-6 w-14 h-14 bg-orange-500 hover:bg-orange-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center z-30 group"
+        aria-label="Quick add task"
+      >
+        <Plus className="w-6 h-6 group-hover:rotate-90 transition-transform" />
+      </button>
+
+      <QuickAddTaskModal
+        isOpen={isQuickAddOpen}
+        onClose={() => setIsQuickAddOpen(false)}
+      />
     </div>
   )
 }

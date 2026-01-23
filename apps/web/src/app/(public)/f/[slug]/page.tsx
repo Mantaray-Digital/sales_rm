@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import type { FormField, FormFieldType } from '@/components/sections/forms/types';
+import { usePublicForm, useSubmitPublicForm, useIncrementFormViewCount } from '@/hooks/convex/useForms';
 import {
   CheckCircle,
   Loader2,
@@ -11,42 +11,42 @@ import {
   Star,
 } from 'lucide-react';
 
-function getApiBaseUrl(): string {
-  if (process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
-  if (typeof window !== 'undefined') {
-    if (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('mantaray.digital')) {
-      return 'https://api-elysia-black.vercel.app/api/v1';
-    }
-  }
-  return 'http://localhost:3001/api/v1';
-}
+type PublicFormFieldType =
+  | 'TEXT'
+  | 'EMAIL'
+  | 'PHONE'
+  | 'NUMBER'
+  | 'CURRENCY'
+  | 'SELECT'
+  | 'MULTI_SELECT'
+  | 'CHECKBOX'
+  | 'RADIO'
+  | 'DATE'
+  | 'DATETIME'
+  | 'TEXTAREA'
+  | 'FILE'
+  | 'URL'
+  | 'RATING'
+  | 'HIDDEN';
 
-interface PublicForm {
+interface PublicFormField {
   id: string;
-  name: string;
-  description: string | null;
-  submitButtonText: string;
-  successMessage: string | null;
-  successRedirectUrl: string | null;
-  primaryColor: string;
-  backgroundColor: string;
-  logoUrl: string | null;
-  landingPageEnabled: boolean;
-  landingPageTitle: string | null;
-  landingPageSubtitle: string | null;
-  landingPageContent: string | null;
-  trackingEnabled: boolean;
-  facebookPixelId: string | null;
-  googleAnalyticsId: string | null;
-  googleTagManagerId: string | null;
-  customTrackingCode: string | null;
-  fields: FormField[];
-  organization?: {
-    name: string;
-    logoUrl: string | null;
-  };
+  key: string;
+  label: string;
+  type: PublicFormFieldType;
+  placeholder?: string;
+  helpText?: string;
+  defaultValue?: string;
+  isRequired: boolean;
+  options?: Array<{ value?: string; label?: string } | string>;
+  minLength?: number;
+  maxLength?: number;
+  minValue?: number;
+  maxValue?: number;
+  pattern?: string;
+  order: number;
+  width: number;
+  isHidden: boolean;
 }
 
 export default function PublicFormPage() {
@@ -54,56 +54,40 @@ export default function PublicFormPage() {
   const searchParams = useSearchParams();
   const slug = params.slug as string;
 
-  const [form, setForm] = useState<PublicForm | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const form = usePublicForm(slug);
+  const { submitForm, isLoading: submitting, error: submitError } = useSubmitPublicForm();
+  const { incrementViewCount } = useIncrementFormViewCount();
+
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchForm();
-  }, [slug]);
-
-  const fetchForm = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const response = await fetch(`${getApiBaseUrl()}/public/forms/${slug}`);
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          setError('Form not found');
-        } else {
-          setError('Failed to load form');
-        }
-        return;
-      }
-
-      const data = await response.json();
-      setForm(data);
-
-      const initialData: Record<string, any> = {};
-      data.fields.forEach((field: FormField) => {
+    if (form && form.fields) {
+      const initialData: Record<string, unknown> = {};
+      form.fields.forEach((field: { key: string; defaultValue?: string }) => {
         if (field.defaultValue) {
           initialData[field.key] = field.defaultValue;
         }
       });
       setFormData(initialData);
-    } catch (err) {
-      console.error('Error fetching form:', err);
-      setError('Failed to load form');
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [form]);
+
+  useEffect(() => {
+    if (slug) {
+      incrementViewCount(slug).catch(console.error);
+    }
+  }, [slug, incrementViewCount]);
 
   const validateForm = (): boolean => {
+    if (!form) return false;
     const errors: Record<string, string> = {};
 
-    form?.fields.forEach((field) => {
+    form.fields.forEach((field: { key: string; label: string; isRequired?: boolean; type: string; minLength?: number; maxLength?: number }) => {
       const value = formData[field.key];
 
       if (field.isRequired && (!value || (typeof value === 'string' && !value.trim()))) {
@@ -111,7 +95,7 @@ export default function PublicFormPage() {
       }
 
       if (value) {
-        if (field.type === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        if (field.type === 'EMAIL' && typeof value === 'string' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
           errors[field.key] = 'Please enter a valid email address';
         }
 
@@ -135,8 +119,7 @@ export default function PublicFormPage() {
     if (!validateForm()) return;
 
     try {
-      setSubmitting(true);
-      setError(null);
+      setGeneralError(null);
 
       const utmParams = {
         utmSource: searchParams.get('utm_source') || undefined,
@@ -146,42 +129,35 @@ export default function PublicFormPage() {
         utmTerm: searchParams.get('utm_term') || undefined,
       };
 
-      const response = await fetch(`${getApiBaseUrl()}/public/forms/${slug}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          data: formData,
-          ...utmParams,
-        }),
+      const result = await submitForm({
+        slug,
+        data: formData,
+        ...utmParams,
       });
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || 'Submission failed');
-      }
-
       setSubmitted(true);
-
+      setSuccessMessage(result.message);
+      
       if (result.redirectUrl) {
-        window.location.href = result.redirectUrl;
+        setRedirectUrl(result.redirectUrl);
+        setTimeout(() => {
+          window.location.href = result.redirectUrl!;
+        }, 2000);
       }
     } catch (err) {
       console.error('Error submitting form:', err);
-      setError(err instanceof Error ? err.message : 'Submission failed');
-    } finally {
-      setSubmitting(false);
+      setGeneralError(err instanceof Error ? err.message : 'Submission failed');
     }
   };
 
-  const handleFieldChange = (key: string, value: any) => {
+  const handleFieldChange = (key: string, value: unknown) => {
     setFormData({ ...formData, [key]: value });
     if (fieldErrors[key]) {
       setFieldErrors({ ...fieldErrors, [key]: '' });
     }
   };
 
-  if (loading) {
+  if (form === undefined) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-zinc-100">
         <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
@@ -189,21 +165,19 @@ export default function PublicFormPage() {
     );
   }
 
-  if (error && !form) {
+  if (form === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-zinc-100">
         <div className="text-center max-w-md p-8">
           <AlertCircle className="w-12 h-12 mx-auto text-red-500 mb-4" />
           <h1 className="text-2xl font-bold text-zinc-900 mb-2">Form Not Found</h1>
           <p className="text-zinc-600">
-            The form you're looking for doesn't exist or is no longer available.
+            The form you&apos;re looking for doesn&apos;t exist or is no longer available.
           </p>
         </div>
       </div>
     );
   }
-
-  if (!form) return null;
 
   if (submitted) {
     return (
@@ -219,15 +193,40 @@ export default function PublicFormPage() {
             <CheckCircle className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-zinc-900 mb-4">
-            {form.successMessage || 'Thank you for your submission!'}
+            {successMessage || form.successMessage || 'Thank you for your submission!'}
           </h1>
           <p className="text-zinc-600">
-            We've received your information and will be in touch soon.
+            We&apos;ve received your information and will be in touch soon.
           </p>
+          {redirectUrl && (
+            <p className="text-zinc-500 mt-4 text-sm">
+              Redirecting you shortly...
+            </p>
+          )}
         </div>
       </div>
     );
   }
+
+  const mappedFields: PublicFormField[] = form.fields.map((field) => ({
+    id: field._id,
+    key: field.key,
+    label: field.label,
+    type: field.type as PublicFormFieldType,
+    placeholder: field.placeholder || undefined,
+    helpText: field.helpText || undefined,
+    defaultValue: field.defaultValue || undefined,
+    options: field.options as PublicFormField['options'],
+    isRequired: field.isRequired ?? false,
+    minLength: field.minLength ?? undefined,
+    maxLength: field.maxLength ?? undefined,
+    minValue: field.minValue ?? undefined,
+    maxValue: field.maxValue ?? undefined,
+    pattern: field.pattern ?? undefined,
+    order: field.order,
+    width: field.width ?? 100,
+    isHidden: field.isHidden ?? false,
+  }));
 
   return (
     <div 
@@ -258,15 +257,15 @@ export default function PublicFormPage() {
             )}
           </div>
 
-          {error && (
+          {(generalError || submitError) && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2">
               <AlertCircle className="w-5 h-5 flex-shrink-0" />
-              {error}
+              {generalError || submitError}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {form.fields.map((field) => (
+            {mappedFields.map((field) => (
               <div key={field.id}>
                 <label className="block text-sm font-medium text-zinc-700 mb-1.5">
                   {field.label}
@@ -315,18 +314,20 @@ export default function PublicFormPage() {
 }
 
 function renderField(
-  field: FormField,
-  value: any,
-  onChange: (value: any) => void
+  field: PublicFormField,
+  value: unknown,
+  onChange: (value: unknown) => void
 ) {
   const baseClassName = "w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent";
+  const stringValue = typeof value === 'string' ? value : '';
+  const numberValue = typeof value === 'number' ? value : (typeof value === 'string' ? value : '');
 
   switch (field.type) {
     case 'TEXT':
       return (
         <input
           type="text"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || ''}
           className={baseClassName}
@@ -337,7 +338,7 @@ function renderField(
       return (
         <input
           type="email"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || 'you@example.com'}
           className={baseClassName}
@@ -348,7 +349,7 @@ function renderField(
       return (
         <input
           type="tel"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || '+1 (555) 000-0000'}
           className={baseClassName}
@@ -359,7 +360,7 @@ function renderField(
       return (
         <input
           type="number"
-          value={value || ''}
+          value={numberValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || '0'}
           min={field.minValue || undefined}
@@ -374,7 +375,7 @@ function renderField(
           <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
           <input
             type="number"
-            value={value || ''}
+            value={numberValue}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder || '0.00'}
             step="0.01"
@@ -386,7 +387,7 @@ function renderField(
     case 'TEXTAREA':
       return (
         <textarea
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || ''}
           rows={4}
@@ -397,15 +398,15 @@ function renderField(
     case 'SELECT':
       return (
         <select
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           className={baseClassName}
         >
           <option value="">Select an option</option>
           {Array.isArray(field.options) &&
-            field.options.map((option: any, index) => (
-              <option key={index} value={option.value || index}>
-                {option.label || option}
+            field.options.map((option, index) => (
+              <option key={index} value={typeof option === 'object' ? option.value || index.toString() : index.toString()}>
+                {typeof option === 'object' ? option.label || option.value : option}
               </option>
             ))}
         </select>
@@ -415,25 +416,28 @@ function renderField(
       return (
         <div className="space-y-2">
           {Array.isArray(field.options) &&
-            field.options.map((option: any, index) => (
-              <label key={index} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={Array.isArray(value) && value.includes(option.value || index.toString())}
-                  onChange={(e) => {
-                    const currentValue = Array.isArray(value) ? value : [];
-                    const optionValue = option.value || index.toString();
-                    if (e.target.checked) {
-                      onChange([...currentValue, optionValue]);
-                    } else {
-                      onChange(currentValue.filter((v: any) => v !== optionValue));
-                    }
-                  }}
-                  className="w-4 h-4 text-orange-600 rounded border-zinc-300"
-                />
-                <span className="text-sm text-zinc-700">{option.label || option}</span>
-              </label>
-            ))}
+            field.options.map((option, index) => {
+              const optionValue = typeof option === 'object' ? option.value || index.toString() : index.toString();
+              const optionLabel = typeof option === 'object' ? option.label || option.value : option;
+              return (
+                <label key={index} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Array.isArray(value) && value.includes(optionValue)}
+                    onChange={(e) => {
+                      const currentValue = Array.isArray(value) ? value : [];
+                      if (e.target.checked) {
+                        onChange([...currentValue, optionValue]);
+                      } else {
+                        onChange(currentValue.filter((v: unknown) => v !== optionValue));
+                      }
+                    }}
+                    className="w-4 h-4 text-orange-600 rounded border-zinc-300"
+                  />
+                  <span className="text-sm text-zinc-700">{optionLabel}</span>
+                </label>
+              );
+            })}
         </div>
       );
 
@@ -441,19 +445,23 @@ function renderField(
       return (
         <div className="space-y-2">
           {Array.isArray(field.options) &&
-            field.options.map((option: any, index) => (
-              <label key={index} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name={field.key}
-                  value={option.value || index}
-                  checked={value === (option.value || index.toString())}
-                  onChange={(e) => onChange(e.target.value)}
-                  className="w-4 h-4 text-orange-600 border-zinc-300"
-                />
-                <span className="text-sm text-zinc-700">{option.label || option}</span>
-              </label>
-            ))}
+            field.options.map((option, index) => {
+              const optionValue = typeof option === 'object' ? option.value || index.toString() : index.toString();
+              const optionLabel = typeof option === 'object' ? option.label || option.value : option;
+              return (
+                <label key={index} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name={field.key}
+                    value={optionValue}
+                    checked={value === optionValue}
+                    onChange={(e) => onChange(e.target.value)}
+                    className="w-4 h-4 text-orange-600 border-zinc-300"
+                  />
+                  <span className="text-sm text-zinc-700">{optionLabel}</span>
+                </label>
+              );
+            })}
         </div>
       );
 
@@ -474,7 +482,7 @@ function renderField(
       return (
         <input
           type="date"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           className={baseClassName}
         />
@@ -484,7 +492,7 @@ function renderField(
       return (
         <input
           type="datetime-local"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           className={baseClassName}
         />
@@ -494,7 +502,7 @@ function renderField(
       return (
         <input
           type="url"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || 'https://'}
           className={baseClassName}
@@ -513,7 +521,7 @@ function renderField(
             >
               <Star
                 className={`w-6 h-6 ${
-                  star <= (value || 0)
+                  star <= (typeof value === 'number' ? value : 0)
                     ? 'fill-orange-500 text-orange-500'
                     : 'fill-zinc-200 text-zinc-200'
                 }`}
@@ -527,7 +535,7 @@ function renderField(
       return (
         <input
           type="text"
-          value={value || ''}
+          value={stringValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder || ''}
           className={baseClassName}

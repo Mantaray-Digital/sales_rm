@@ -24,7 +24,7 @@ import { formatDistanceToNow } from 'date-fns';
 
 interface PendingApprovalsClientProps {
   approvals: PendingApproval[];
-  userRole: 'ADMIN' | 'MANAGER' | 'REP';
+  canApprove: boolean;
 }
 
 const STATUS_COLORS: Record<ApprovalStatus, string> = {
@@ -37,7 +37,7 @@ const STATUS_COLORS: Record<ApprovalStatus, string> = {
 
 export function PendingApprovalsClient({
   approvals: initialApprovals,
-  userRole,
+  canApprove,
 }: PendingApprovalsClientProps) {
   const [approvals, setApprovals] = useState<PendingApproval[]>(
     Array.isArray(initialApprovals) ? initialApprovals : []
@@ -48,8 +48,6 @@ export function PendingApprovalsClient({
   const [rejectNote, setRejectNote] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [filter, setFilter] = useState<ApprovalStatus | 'ALL'>('PENDING');
-
-  const canApprove = userRole === 'ADMIN' || userRole === 'MANAGER';
 
   const handleApprove = async (id: string) => {
     if (!canApprove) return;

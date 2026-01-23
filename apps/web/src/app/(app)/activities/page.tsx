@@ -34,7 +34,7 @@ export default function ActivitiesPage() {
             Failed to Load Activities
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            {error instanceof Error ? error.message : 'An error occurred'}
+            {typeof error === 'string' ? error : 'An error occurred'}
           </p>
         </div>
       </div>

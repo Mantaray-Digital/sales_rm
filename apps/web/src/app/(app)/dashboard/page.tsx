@@ -1,18 +1,11 @@
 'use client';
 
 import { DashboardClient } from './DashboardClient';
-import { useDashboard } from '@/hooks/useDashboard';
+import { useDashboard } from '@/hooks/convex/useDashboard';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useEffect } from 'react';
 
 export default function DashboardPage() {
   const { data, isLoading, error } = useDashboard();
-
-  useEffect(() => {
-    console.log('[Dashboard] State:', { isLoading, hasError: !!error, hasData: !!data });
-    if (data) console.log('[Dashboard] Data keys:', Object.keys(data));
-    if (error) console.log('[Dashboard] Error:', error);
-  }, [data, isLoading, error]);
 
   // Show loading skeleton
   if (isLoading) {

@@ -21,6 +21,8 @@ import {
   CheckCircle2,
   Clock,
   Building,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 
 export function PipelineLeads({
@@ -48,15 +50,24 @@ export function PipelineLeads({
   onConvertToDeal,
   isAdmin = false,
   onManageStages,
-  detailDrawerId: string | null,
+  onCreateTag,
+  onUpdateLeadTags,
 }: PipelineLeadsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'edit'>('overview');
   const [draggedLead, setDraggedLead] = useState<string | null>(null);
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesValue, setNotesValue] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
+
+  const getDetailLead = () => {
+    if (!detailDrawerId) return null;
+    return leads.find(l => l.id === detailDrawerId) || null;
+  };
+
+  const detailLead = getDetailLead();
 
   useEffect(() => {
     if (detailDrawerId) {
@@ -121,12 +132,6 @@ export function PipelineLeads({
     }
   };
 
-  const getDetailLead = () => {
-    if (!detailDrawerId) return null;
-    return leads.find(l => l.id === detailDrawerId) || null;
-  };
-
-  const detailLead = getDetailLead();
   const detailActivities = activities;
   const detailTasks = tasks;
 
@@ -167,8 +172,8 @@ export function PipelineLeads({
             {leadMetrics && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl p-5 text-white">
-                  <div className="text-sm font-medium opacity-90 mb-1">Total Leads</div>
-                  <div className="text-3xl font-bold">{leadMetrics.totalLeads}</div>
+                  <div className="text-sm font-medium opacity-90 mb-1">Active Leads</div>
+                  <div className="text-3xl font-bold">{leadMetrics.byStatus.find(s => s.status === 'ACTIVE')?._count || 0}</div>
                 </div>
                 <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
                   <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Avg Score</div>
@@ -177,9 +182,9 @@ export function PipelineLeads({
                   </div>
                 </div>
                 <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
-                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Qualified</div>
+                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Hot Leads</div>
                   <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
-                    {leadMetrics.byStatus.find(s => s.status === 'QUALIFIED')?._count || 0}
+                    {leadMetrics.byTemperature.find(t => t.temperature === 'HOT')?._count || 0}
                   </div>
                 </div>
                 <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
@@ -206,6 +211,32 @@ export function PipelineLeads({
             />
           </div>
           <div className="flex items-center gap-2">
+            {/* View Toggle */}
+            <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-lg p-1">
+              <button
+                onClick={() => setViewMode('board')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === 'board'
+                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-50 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                Board
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-50 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                }`}
+              >
+                <List className="w-4 h-4" />
+                List
+              </button>
+            </div>
+
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
@@ -213,6 +244,17 @@ export function PipelineLeads({
               <Filter className="w-4 h-4" />
               Filters
             </button>
+
+            {/* Manage Stages Button */}
+            {isAdmin && onManageStages && (
+              <button
+                onClick={onManageStages}
+                className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
+              >
+                <Settings className="w-4 h-4" />
+                Stages
+              </button>
+            )}
           </div>
         </div>
 
@@ -239,9 +281,91 @@ export function PipelineLeads({
           </div>
         )}
 
-        {/* Kanban Board */}
-        <div className="flex gap-4 pb-4 overflow-x-auto overflow-y-hidden">
-          {leadStages.length === 0 ? (
+        {viewMode === 'list' ? (
+          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Name</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Email</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Company</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Stage</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Score</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Temperature</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Owner</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Days</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {filteredLeads.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-12 text-center text-zinc-500">
+                      No leads found
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLeads.map((lead) => {
+                    const stage = leadStages.find(s => s.id === lead.stageId);
+                    const daysInStage = getDaysInStage(lead);
+                    const scoreColor = getScoreColor(lead.score);
+
+                    return (
+                      <tr
+                        key={lead.id}
+                        onClick={() => onViewLead?.(lead.id)}
+                        className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition-colors"
+                      >
+                        <td className="px-4 py-3">
+                          <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                            {getLeadName(lead)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                          {lead.email || '-'}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                          {lead.company || '-'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                            style={{
+                              backgroundColor: stage?.color ? `${stage.color}20` : '#6b728020',
+                              color: stage?.color || '#6b7280',
+                            }}
+                          >
+                            {stage?.name || 'Unknown'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`text-xs font-bold px-2 py-1 rounded ${scoreColor}`}>
+                            {lead.score}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            {lead.temperature && getTemperatureIcon(lead.temperature)}
+                            <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                              {lead.temperature || '-'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                          {lead.owner?.name || 'Unassigned'}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-zinc-500">
+                          {daysInStage}d
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="flex gap-4 pb-4 overflow-x-auto overflow-y-hidden">
+            {leadStages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center mb-4">
                 <svg className="w-8 h-8 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -373,7 +497,8 @@ export function PipelineLeads({
               );
             })
           )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Detail Drawer */}
@@ -580,15 +705,15 @@ export function PipelineLeads({
                           >
                             <div className="flex items-center gap-3 mb-2">
                               <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                                activity.type === 'call' ? 'bg-blue-100 dark:bg-blue-950/30' :
-                                activity.type === 'email' ? 'bg-green-100 dark:bg-green-950/30' :
-                                activity.type === 'meeting' ? 'bg-purple-100 dark:bg-purple-950/30' :
+                                activity.type === 'CALL' ? 'bg-blue-100 dark:bg-blue-950/30' :
+                                activity.type === 'EMAIL' ? 'bg-green-100 dark:bg-green-950/30' :
+                                activity.type === 'MEETING' ? 'bg-purple-100 dark:bg-purple-950/30' :
                                 'bg-zinc-100 dark:bg-zinc-800'
                               }`}>
                                 <Phone className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                               </div>
                               <div className="flex-1">
-                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mb-1">{activity.title || activity.type}</div>
+                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mb-1">{activity.subject || activity.type}</div>
                                 <div className="text-xs text-zinc-500">{new Date(activity.occurredAt || activity.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
                               </div>
                             </div>

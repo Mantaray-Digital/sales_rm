@@ -1,17 +1,58 @@
-import { auth } from '@/auth';
-import { redirect } from 'next/navigation';
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { usePermissions } from '@/hooks/convex/usePermissions';
 import { OrganizationSettingsClient } from './OrganizationSettingsClient';
-import { getOrganization } from './actions';
+import { getOrganization, type Organization } from './actions';
 
-export default async function OrganizationSettingsPage() {
-  const session = await auth();
+export default function OrganizationSettingsPage() {
+  const router = useRouter();
+  const { user, canManageSettings, isLoading } = usePermissions();
+  const [org, setOrg] = useState<Organization | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!session?.user) {
-    redirect('/signin');
+  useEffect(() => {
+    if (user === null) {
+      router.push('/signin');
+    }
+  }, [user, router]);
+
+  useEffect(() => {
+    if (user) {
+      getOrganization()
+        .then(setOrg)
+        .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load organization'));
+    }
+  }, [user]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
   }
 
-  const org = await getOrganization();
-  const userRole = (session.user as any).role || 'REP';
+  if (user === null) {
+    return null;
+  }
 
-  return <OrganizationSettingsClient initialOrg={org} userRole={userRole} />;
+  if (error) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+        <div className="text-red-600 dark:text-red-400">{error}</div>
+      </div>
+    );
+  }
+
+  if (org === null) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  return <OrganizationSettingsClient initialOrg={org} canEdit={canManageSettings()} />;
 }

@@ -1,16 +1,44 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { usePermissions } from '@/hooks/convex/usePermissions';
 import { PendingApprovalsClient } from './PendingApprovalsClient';
 import { getPendingApprovals } from './actions';
-import { auth } from '@/auth';
 
-export default async function PendingApprovalsPage() {
-  const session = await auth();
-  const userRole = (session?.user?.role || 'REP') as 'ADMIN' | 'MANAGER' | 'REP';
+export default function PendingApprovalsPage() {
+  const router = useRouter();
+  const { user, canApprove, isLoading } = usePermissions();
+  const [approvals, setApprovals] = useState<any[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  try {
-    const approvals = await getPendingApprovals();
-    return <PendingApprovalsClient approvals={approvals} userRole={userRole} />;
-  } catch (error) {
-    console.error('Failed to load pending approvals:', error);
+  useEffect(() => {
+    if (user === null) {
+      router.push('/signin');
+    }
+  }, [user, router]);
+
+  useEffect(() => {
+    if (user) {
+      getPendingApprovals()
+        .then(setApprovals)
+        .catch((err) => setError(err instanceof Error ? err.message : 'An error occurred'));
+    }
+  }, [user]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  if (user === null) {
+    return null;
+  }
+
+  if (error) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="max-w-md mx-auto px-6 py-12 text-center">
@@ -32,11 +60,19 @@ export default async function PendingApprovalsPage() {
           <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
             Failed to Load Approvals
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            {error instanceof Error ? error.message : 'An error occurred'}
-          </p>
+          <p className="text-zinc-600 dark:text-zinc-400 mb-6">{error}</p>
         </div>
       </div>
     );
   }
+
+  if (approvals === null) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  return <PendingApprovalsClient approvals={approvals} canApprove={canApprove()} />;
 }

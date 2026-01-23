@@ -3,22 +3,48 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bell, X, Check, CheckCheck, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useNotifications, useUnreadCount, markAsRead, markAllAsRead, deleteNotification, getNotificationIcon, getNotificationColor } from '@/hooks/useNotifications';
+import {
+  useNotifications,
+  useUnreadCount,
+  useMarkNotificationAsRead,
+  useMarkAllNotificationsAsRead,
+  useDeleteNotification,
+  getNotificationIcon,
+  getNotificationColor,
+  type NotificationType,
+} from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
+import type { Id } from '@/convex/_generated/dataModel';
 
 interface NotificationsDropdownProps {
   className?: string;
+}
+
+interface Notification {
+  _id: Id<'notifications'>;
+  type: string;
+  title: string;
+  message: string;
+  link?: string;
+  isRead: boolean;
+  readAt?: number;
+  _creationTime: number;
 }
 
 export function NotificationsDropdown({ className = '' }: NotificationsDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Fetch unread notifications (max 5 for dropdown)
-  const { notifications, isLoading } = useNotifications({ unreadOnly: true, limit: 5 });
-  const { count } = useUnreadCount();
+  const notificationsData = useNotifications({ unreadOnly: true, limit: 5 });
+  const unreadCountData = useUnreadCount();
+  const { markAsRead } = useMarkNotificationAsRead();
+  const { markAllAsRead } = useMarkAllNotificationsAsRead();
+  const { deleteNotification } = useDeleteNotification();
 
-  // Close dropdown when clicking outside
+  const notifications: Notification[] = notificationsData ?? [];
+  const count = unreadCountData?.count ?? 0;
+  const isLoading = notificationsData === undefined;
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -35,7 +61,7 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
     };
   }, [isOpen]);
 
-  const handleMarkAsRead = async (id: string, event: React.MouseEvent) => {
+  const handleMarkAsRead = async (id: Id<'notifications'>, event: React.MouseEvent) => {
     event.stopPropagation();
     event.preventDefault();
     await markAsRead(id);
@@ -45,15 +71,15 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
     await markAllAsRead();
   };
 
-  const handleDelete = async (id: string, event: React.MouseEvent) => {
+  const handleDelete = async (id: Id<'notifications'>, event: React.MouseEvent) => {
     event.stopPropagation();
     event.preventDefault();
     await deleteNotification(id);
   };
 
-  const formatTime = (dateString: string) => {
+  const formatTime = (timestamp: number) => {
     try {
-      return formatDistanceToNow(new Date(dateString), { addSuffix: true });
+      return formatDistanceToNow(new Date(timestamp), { addSuffix: true });
     } catch {
       return 'Just now';
     }
@@ -61,7 +87,6 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      {/* Bell Icon Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`
@@ -92,10 +117,8 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
         )}
       </button>
 
-      {/* Dropdown Panel */}
       {isOpen && (
         <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-700 z-50">
-          {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 dark:border-zinc-700">
             <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
               Notifications
@@ -124,7 +147,6 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
             </div>
           </div>
 
-          {/* Notifications List */}
           <div className="max-h-96 overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
@@ -139,23 +161,20 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
               <div className="divide-y divide-zinc-200 dark:divide-zinc-700">
                 {notifications.map((notification) => (
                   <div
-                    key={notification.id}
+                    key={notification._id}
                     className="group relative px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
                   >
-                    {/* Notification Content */}
                     <div className="flex items-start gap-3">
-                      {/* Icon */}
                       <span
-                        className={`flex-shrink-0 text-xl ${getNotificationColor(notification.type)}`}
+                        className={`flex-shrink-0 text-xl ${getNotificationColor(notification.type as NotificationType)}`}
                       >
-                        {getNotificationIcon(notification.type)}
+                        {getNotificationIcon(notification.type as NotificationType)}
                       </span>
 
-                      {/* Message */}
                       <div className="flex-1 min-w-0">
-                        {notification.actionUrl ? (
+                        {notification.link ? (
                           <Link
-                            href={notification.actionUrl}
+                            href={notification.link}
                             onClick={() => setIsOpen(false)}
                             className="block"
                           >
@@ -166,7 +185,7 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
                               {notification.message}
                             </p>
                             <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-1">
-                              {formatTime(notification.createdAt)}
+                              {formatTime(notification._creationTime)}
                             </p>
                           </Link>
                         ) : (
@@ -178,24 +197,23 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
                               {notification.message}
                             </p>
                             <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-1">
-                              {formatTime(notification.createdAt)}
+                              {formatTime(notification._creationTime)}
                             </p>
                           </>
                         )}
                       </div>
                     </div>
 
-                    {/* Quick Actions */}
                     <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 bg-white dark:bg-zinc-900 pl-2">
                       <button
-                        onClick={(e) => handleMarkAsRead(notification.id, e)}
+                        onClick={(e) => handleMarkAsRead(notification._id, e)}
                         className="p-1 text-zinc-400 hover:text-green-600 dark:hover:text-green-400 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                         title="Mark as read"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={(e) => handleDelete(notification.id, e)}
+                        onClick={(e) => handleDelete(notification._id, e)}
                         className="p-1 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                         title="Delete"
                       >
@@ -208,7 +226,6 @@ export function NotificationsDropdown({ className = '' }: NotificationsDropdownP
             )}
           </div>
 
-          {/* Footer */}
           <div className="px-4 py-3 border-t border-zinc-200 dark:border-zinc-700">
             <Link
               href="/notifications"

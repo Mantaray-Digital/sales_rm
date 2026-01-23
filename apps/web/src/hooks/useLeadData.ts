@@ -1,16 +1,19 @@
-import { useState, useEffect } from 'react';
+'use client';
 
-function getApiBaseUrl(): string {
-  if (process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
-  if (typeof window !== 'undefined') {
-    if (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('mantaray.digital')) {
-      return 'https://api-elysia-black.vercel.app/api/v1';
-    }
-  }
-  return 'http://localhost:3001/api/v1';
-}
+import { useMemo } from 'react';
+import type { Id } from '@/convex/_generated/dataModel';
+import {
+  useLeads,
+  useLeadStages,
+  useCreateLead,
+  useUpdateLead,
+  useMoveLeadStage,
+  useUpdateLeadScore,
+  useDeleteLead,
+  useConvertLeadToContact,
+  useConvertLeadToDeal,
+} from '@/hooks/convex/useLeads';
+import { useCreateTag, useTags } from '@/hooks/convex/useTags';
 
 interface LeadStage {
   id: string;
@@ -20,6 +23,17 @@ interface LeadStage {
   isDefault?: boolean;
   isConvertible: boolean;
 }
+
+type LostReason = 
+  | 'NOT_SUITABLE'
+  | 'BAD_TIMING'
+  | 'COMPETITOR'
+  | 'BUDGET'
+  | 'NO_RESPONSE'
+  | 'NOT_INTERESTED'
+  | 'DUPLICATE'
+  | 'INVALID_CONTACT'
+  | 'OTHER';
 
 interface Lead {
   id: string;
@@ -31,15 +45,16 @@ interface Lead {
   jobTitle: string | null;
   website: string | null;
   stageId: string;
+  listId?: string | null;
   ownerId: string | null;
   leadSourceId: string | null;
   formId: string | null;
   score: number;
-  status: 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'CONVERTED' | 'LOST';
+  status: 'ACTIVE' | 'CONVERTED' | 'LOST';
   temperature: 'HOT' | 'WARM' | 'COLD';
   priority: 'HIGH' | 'MEDIUM' | 'LOW';
   notes: string | null;
-  customFields: any;
+  customFields: unknown;
   tags: { id: string; name: string; color: string }[];
   owner?: { id: string; name: string; avatarUrl?: string };
   leadSource?: { id: string; name: string };
@@ -50,348 +65,262 @@ interface Lead {
   convertedAt: string | null;
   convertedToContactId: string | null;
   convertedToDealId: string | null;
+  lostReason?: LostReason | null;
+  lostReasonOther?: string | null;
+  lostAt?: string | null;
+  snoozeUntil?: string | null;
+  snoozeReason?: string | null;
   daysInStage?: number;
 }
 
+interface LeadTag {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export function useLeadData() {
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [stages, setStages] = useState<LeadStage[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const apiUrl = getApiBaseUrl();
+  const leadsData = useLeads();
+  const stagesData = useLeadStages();
+  const tagsData = useTags();
+  
+  const { createLead: createLeadMutation, isLoading: createLoading, error: createError } = useCreateLead();
+  const { updateLead: updateLeadMutation, isLoading: updateLoading, error: updateError } = useUpdateLead();
+  const { moveLeadStage: moveLeadMutation, isLoading: moveLoading } = useMoveLeadStage();
+  const { updateLeadScore: updateScoreMutation, isLoading: scoreLoading } = useUpdateLeadScore();
+  const { deleteLead: deleteLeadMutation, isLoading: deleteLoading } = useDeleteLead();
+  const { convertToContact: convertContactMutation, isLoading: convertContactLoading, error: convertContactError } = useConvertLeadToContact();
+  const { convertToDeal: convertDealMutation, isLoading: convertDealLoading, error: convertDealError } = useConvertLeadToDeal();
+  const { createTag: createTagMutation, isLoading: createTagLoading } = useCreateTag();
 
-  const getAuthToken = async () => {
-    if (typeof window !== 'undefined') {
-      const { getSession } = await import('next-auth/react');
-      const session = await getSession();
-      return session?.accessToken;
-    }
-    return null;
-  };
+  const leads = useMemo<Lead[]>(() => {
+    if (!leadsData?.data) return [];
+    return leadsData.data.map((lead) => ({
+      id: String(lead._id),
+      firstName: lead.firstName ?? null,
+      lastName: lead.lastName ?? null,
+      email: lead.email ?? null,
+      phone: lead.phone ?? null,
+      company: lead.company ?? null,
+      jobTitle: lead.jobTitle ?? null,
+      website: lead.website ?? null,
+      stageId: String(lead.stageId),
+      listId: lead.listId ? String(lead.listId) : null,
+      ownerId: lead.ownerId ? String(lead.ownerId) : null,
+      leadSourceId: lead.leadSourceId ? String(lead.leadSourceId) : null,
+      formId: lead.formId ? String(lead.formId) : null,
+      score: lead.score,
+      status: lead.status,
+      temperature: lead.temperature,
+      priority: lead.priority,
+      notes: lead.notes ?? null,
+      customFields: lead.customFields,
+      tags: (lead.tags ?? []).filter((t): t is NonNullable<typeof t> => t !== null).map((t) => ({
+        id: String(t._id),
+        name: t.name,
+        color: t.color,
+      })),
+      owner: lead.owner ? {
+        id: String(lead.owner._id),
+        name: lead.owner.name,
+        avatarUrl: lead.owner.avatarUrl,
+      } : undefined,
+      leadSource: lead.leadSource ? {
+        id: String(lead.leadSource._id),
+        name: lead.leadSource.name,
+      } : undefined,
+      stage: lead.stage ? {
+        id: String(lead.stage._id),
+        name: lead.stage.name,
+        order: lead.stage.order,
+        color: lead.stage.color,
+        isConvertible: lead.stage.isConvertible,
+      } : undefined,
+      createdAt: new Date(lead.createdAt).toISOString(),
+      updatedAt: new Date(lead.updatedAt).toISOString(),
+      convertedAt: lead.convertedAt ? new Date(lead.convertedAt).toISOString() : null,
+      convertedToContactId: lead.convertedToContactId ? String(lead.convertedToContactId) : null,
+      convertedToDealId: lead.convertedToDealId ? String(lead.convertedToDealId) : null,
+      lostReason: (lead as any).lostReason ?? null,
+      lostReasonOther: (lead as any).lostReasonOther ?? null,
+      lostAt: (lead as any).lostAt ? new Date((lead as any).lostAt).toISOString() : null,
+      snoozeUntil: (lead as any).snoozeUntil ? new Date((lead as any).snoozeUntil).toISOString() : null,
+      snoozeReason: (lead as any).snoozeReason ?? null,
+    }));
+  }, [leadsData]);
 
-  const fetchStages = async () => {
+  const stages = useMemo<LeadStage[]>(() => {
+    if (!stagesData) return [];
+    return stagesData.map((stage) => ({
+      id: String(stage._id),
+      name: stage.name,
+      order: stage.order,
+      color: stage.color,
+      isDefault: stage.isDefault,
+      isConvertible: stage.isConvertible,
+    }));
+  }, [stagesData]);
+
+  const loading = leadsData === undefined || stagesData === undefined;
+  const error = createError || updateError || convertContactError || convertDealError;
+
+  const createLead = async (data: Partial<Lead>) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/lead-stages`, { headers });
-      
-      if (!response.ok) {
-        if (response.status === 404) {
-          const initResponse = await fetch(`${apiUrl}/lead-stages/init`, { 
-            method: 'POST',
-            headers,
-          });
-          if (initResponse.ok) {
-            const initData = await initResponse.json();
-            setStages(initData.data || []);
-            return initData.data || [];
-          }
-        }
-        return [];
+      if (!data.stageId) {
+        return { success: false, error: 'Stage ID is required' };
       }
-
-      const data = await response.json();
-      setStages(data.data || []);
-      return data.data || [];
-    } catch (err) {
-      console.error('Error fetching stages:', err);
-      return [];
-    }
-  };
-
-  const createLead = async (leadData: Partial<Lead>) => {
-    try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(leadData),
+      await createLeadMutation({
+        firstName: data.firstName ?? undefined,
+        lastName: data.lastName ?? undefined,
+        email: data.email ?? undefined,
+        phone: data.phone ?? undefined,
+        company: data.company ?? undefined,
+        jobTitle: data.jobTitle ?? undefined,
+        website: data.website ?? undefined,
+        stageId: data.stageId as Id<"leadStages">,
+        ownerId: data.ownerId ? data.ownerId as Id<"users"> : undefined,
+        leadSourceId: data.leadSourceId ? data.leadSourceId as Id<"leadSources"> : undefined,
+        score: data.score,
+        temperature: data.temperature,
+        priority: data.priority,
+        notes: data.notes ?? undefined,
+        customFields: data.customFields as Record<string, unknown> | undefined,
+        tagIds: data.tags?.map((t) => t.id as Id<"tags">),
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to create lead');
-      }
-
-      await fetchLeads();
-      return { success: true };
-    } catch (err) {
-      console.error('Error creating lead:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to create lead' };
-    }
-  };
-
-  const fetchLeads = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads`, { headers });
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch leads');
-      }
-
-      const data = await response.json();
-      
-      setLeads(data.data || []);
-      setLoading(false);
-      
-      return { data: data.data, error: null };
-    } catch (err) {
-      console.error('Error fetching leads:', err);
-      setLoading(false);
-      setError(err instanceof Error ? err.message : 'Failed to fetch leads');
-      return { data: [], error: err instanceof Error ? err.message : 'Failed to fetch leads' };
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to create lead' };
     }
   };
 
   const updateLead = async (id: string, updates: Partial<Lead>) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${id}`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify(updates),
+      await updateLeadMutation(id as Id<"leads">, {
+        firstName: updates.firstName ?? undefined,
+        lastName: updates.lastName ?? undefined,
+        email: updates.email ?? undefined,
+        phone: updates.phone ?? undefined,
+        company: updates.company ?? undefined,
+        jobTitle: updates.jobTitle ?? undefined,
+        website: updates.website ?? undefined,
+        stageId: updates.stageId ? updates.stageId as Id<"leadStages"> : undefined,
+        ownerId: updates.ownerId ? updates.ownerId as Id<"users"> : undefined,
+        leadSourceId: updates.leadSourceId ? updates.leadSourceId as Id<"leadSources"> : undefined,
+        score: updates.score,
+        temperature: updates.temperature,
+        priority: updates.priority,
+        notes: updates.notes ?? undefined,
+        customFields: updates.customFields as Record<string, unknown> | undefined,
+        tagIds: updates.tags?.map((t) => t.id as Id<"tags">),
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to update lead');
-      }
-
-      await fetchLeads();
-      
-      return { success: true };
-    } catch (err) {
-      console.error('Error updating lead:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to update lead' };
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to update lead' };
     }
   };
 
-  const moveLead = async (leadId: string, newStageId: string) => {
+  const moveLead = async (id: string, stageId: string) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${leadId}/stage`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ stageId: newStageId }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to move lead');
-      }
-
-      await fetchLeads();
-      
-      return { success: true };
-    } catch (err) {
-      console.error('Error moving lead:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to move lead' };
+      await moveLeadMutation(id as Id<"leads">, stageId as Id<"leadStages">);
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to move lead' };
     }
   };
 
-  const updateLeadScore = async (leadId: string, score: number) => {
+  const updateLeadScore = async (id: string, score: number) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${leadId}/score`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ score }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update lead score');
-      }
-
-      await fetchLeads();
-      
-      return { success: true };
-    } catch (err) {
-      console.error('Error updating lead score:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to update lead score' };
+      await updateScoreMutation(id as Id<"leads">, score);
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to update score' };
     }
   };
 
-  const deleteLead = async (leadId: string) => {
+  const deleteLead = async (id: string) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${leadId}`, {
-        method: 'DELETE',
-        headers,
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete lead');
-      }
-
-      await fetchLeads();
-      
-      return { success: true };
-    } catch (err) {
-      console.error('Error deleting lead:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to delete lead' };
+      await deleteLeadMutation(id as Id<"leads">);
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to delete lead' };
     }
   };
 
-  const convertToContact = async (leadId: string, options: {
-    accountId?: string;
-    createNewAccount?: boolean;
-    accountName?: string;
-  }) => {
+  const convertToContact = async (id: string, options?: Record<string, unknown>) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${leadId}/convert/contact`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(options),
+      await convertContactMutation(id as Id<"leads">, {
+        accountId: options?.accountId ? options.accountId as Id<"accounts"> : undefined,
+        createNewAccount: options?.createNewAccount as boolean | undefined,
+        accountName: options?.accountName as string | undefined,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to convert lead to contact');
-      }
-
-      await fetchLeads();
-      
-      return { success: true };
-    } catch (err) {
-      console.error('Error converting lead:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to convert lead' };
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to convert lead' };
     }
   };
 
-  const convertToDeal = async (leadId: string, options: {
-    accountId?: string;
-    createNewAccount?: boolean;
-    accountName?: string;
-    dealName: string;
-    dealValue?: number;
-    dealStageId?: string;
-    expectedCloseDate?: string;
-  }) => {
+  const convertToDeal = async (id: string, options?: Record<string, unknown>) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${leadId}/convert/deal`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(options),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to convert lead to deal');
+      if (!options?.dealName || !options?.dealStageId) {
+        return { success: false, error: 'Deal name and stage are required' };
       }
-
-      await fetchLeads();
-
-      return { success: true };
-    } catch (err) {
-      console.error('Error converting lead to deal:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to convert lead' };
+      await convertDealMutation(id as Id<"leads">, {
+        accountId: options?.accountId ? options.accountId as Id<"accounts"> : undefined,
+        createNewAccount: options?.createNewAccount as boolean | undefined,
+        accountName: options?.accountName as string | undefined,
+        dealName: options.dealName as string,
+        dealValue: options?.dealValue as number | undefined,
+        dealStageId: options.dealStageId as Id<"dealStages">,
+        expectedCloseDate: options?.expectedCloseDate as number | undefined,
+      });
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to convert lead' };
     }
   };
 
   const createTag = async (tagData: { name: string; color?: string }) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/tags`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(tagData),
+      const tagId = await createTagMutation({
+        name: tagData.name,
+        color: tagData.color ?? '#6B7280',
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to create tag');
-      }
-
-      const tag = await response.json();
-      return { success: true, tag };
-    } catch (err) {
-      console.error('Error creating tag:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to create tag' };
+      return { 
+        success: true, 
+        tag: { id: String(tagId), name: tagData.name, color: tagData.color ?? '#6B7280' } as LeadTag 
+      };
+    } catch {
+      return { success: false, tag: null as LeadTag | null };
     }
   };
 
   const fetchTags = async () => {
-    try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/tags`, { headers });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch tags');
-      }
-
-      const data = await response.json();
-      return data.data || [];
-    } catch (err) {
-      console.error('Error fetching tags:', err);
-      return [];
-    }
+    if (!tagsData) return [] as LeadTag[];
+    return tagsData.map((t: { _id: Id<"tags">; name: string; color: string }) => ({
+      id: String(t._id),
+      name: t.name,
+      color: t.color,
+    })) as LeadTag[];
   };
 
   const updateLeadTags = async (leadId: string, tagIds: string[]) => {
     try {
-      const token = await getAuthToken();
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${apiUrl}/leads/${leadId}`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ tagIds }),
+      await updateLeadMutation(leadId as Id<"leads">, {
+        tagIds: tagIds.map((id) => id as Id<"tags">),
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to update lead tags');
-      }
-
-      await fetchLeads();
-
-      return { success: true };
-    } catch (err) {
-      console.error('Error updating lead tags:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to update lead tags' };
+      return { success: true, error: null };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Failed to update tags' };
     }
   };
 
   return {
     leads,
     stages,
-    loading,
+    loading: loading || createLoading || updateLoading || moveLoading || scoreLoading || deleteLoading || convertContactLoading || convertDealLoading || createTagLoading,
     error,
-    fetchLeads,
-    fetchStages,
+    fetchLeads: async () => ({ data: leads, error: null }),
+    fetchStages: async () => stages,
     createLead,
     updateLead,
     moveLead,
@@ -403,4 +332,4 @@ export function useLeadData() {
     fetchTags,
     updateLeadTags,
   };
-};
+}

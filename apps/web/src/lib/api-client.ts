@@ -1,4 +1,5 @@
-import { auth, signOut } from '@/auth';
+'use client';
+
 import { redirect } from 'next/navigation';
 
 export class AuthError extends Error {
@@ -9,49 +10,32 @@ export class AuthError extends Error {
 }
 
 function getApiBaseUrl(): string {
-  // Explicit override takes precedence
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL;
   }
 
-  // Vercel production - Elysia API
   if (process.env.VERCEL_ENV === 'production') {
     return 'https://api-elysia-black.vercel.app/api/v1';
   }
 
-  // Vercel preview - also use Elysia API
   if (process.env.VERCEL_ENV === 'preview') {
     return 'https://api-elysia-black.vercel.app/api/v1';
   }
 
-  // Local development fallback - Elysia on Bun
   return 'http://localhost:3001/api/v1';
 }
 
 class ApiClient {
   private baseUrl = getApiBaseUrl();
 
-  private async getHeaders() {
-    const session = await auth();
-
-    // Check if session has an error (token refresh failed)
-    if (session?.error === 'RefreshTokenError') {
-      await signOut({ redirect: false });
-      redirect('/signin');
-    }
-
+  private getHeaders() {
     return {
       'Content-Type': 'application/json',
-      ...(session?.accessToken && {
-        Authorization: `Bearer ${session.accessToken}`,
-      }),
     };
   }
 
   private async handleResponse<T>(res: Response): Promise<T> {
     if (res.status === 401) {
-      // Token is invalid/expired and refresh failed
-      await signOut({ redirect: false });
       redirect('/signin');
     }
 
@@ -75,7 +59,7 @@ class ApiClient {
 
     const res = await fetch(url.toString(), {
       method: 'GET',
-      headers: await this.getHeaders(),
+      headers: this.getHeaders(),
       cache: 'no-store',
     });
 
@@ -85,7 +69,7 @@ class ApiClient {
   async post<T>(path: string, data: any): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: 'POST',
-      headers: await this.getHeaders(),
+      headers: this.getHeaders(),
       body: JSON.stringify(data),
     });
 
@@ -95,7 +79,7 @@ class ApiClient {
   async patch<T>(path: string, data: any): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: 'PATCH',
-      headers: await this.getHeaders(),
+      headers: this.getHeaders(),
       body: JSON.stringify(data),
     });
 
@@ -105,31 +89,15 @@ class ApiClient {
   async delete<T>(path: string): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: 'DELETE',
-      headers: await this.getHeaders(),
+      headers: this.getHeaders(),
     });
 
     return this.handleResponse<T>(res);
   }
 
   async upload<T>(path: string, formData: FormData): Promise<T> {
-    const session = await auth();
-
-    // Check if session has an error (token refresh failed)
-    if (session?.error === 'RefreshTokenError') {
-      await signOut({ redirect: false });
-      redirect('/signin');
-    }
-
-    const headers: HeadersInit = {};
-
-    if (session?.accessToken) {
-      headers.Authorization = `Bearer ${session.accessToken}`;
-    }
-    // Don't set Content-Type - let browser set it with boundary for multipart/form-data
-
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: 'POST',
-      headers,
       body: formData,
     });
 

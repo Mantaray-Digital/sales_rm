@@ -13,31 +13,48 @@ import {
 import {
   useNotifications,
   useUnreadCount,
-  markAsRead,
-  markAllAsRead,
-  deleteNotification,
+  useMarkNotificationAsRead,
+  useMarkAllNotificationsAsRead,
+  useDeleteNotification,
   getNotificationIcon,
   getNotificationColor,
   type NotificationType,
 } from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
+import type { Id } from '@/convex/_generated/dataModel';
 
 type TabType = 'all' | 'unread';
+
+interface Notification {
+  _id: Id<'notifications'>;
+  type: string;
+  title: string;
+  message: string;
+  link?: string;
+  isRead: boolean;
+  readAt?: number;
+  _creationTime: number;
+}
 
 export function NotificationsClient() {
   const [activeTab, setActiveTab] = useState<TabType>('unread');
   const [selectedType, setSelectedType] = useState<NotificationType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch notifications based on active tab
-  const { notifications, meta, isLoading } = useNotifications({
+  const notificationsData = useNotifications({
     unreadOnly: activeTab === 'unread',
     limit: 50,
   });
 
-  const { count } = useUnreadCount();
+  const unreadCountData = useUnreadCount();
+  const { markAsRead } = useMarkNotificationAsRead();
+  const { markAllAsRead } = useMarkAllNotificationsAsRead();
+  const { deleteNotification } = useDeleteNotification();
 
-  // Filter notifications by type and search query
+  const notifications: Notification[] = notificationsData ?? [];
+  const count = unreadCountData?.count ?? 0;
+  const isLoading = notificationsData === undefined;
+
   const filteredNotifications = notifications.filter((notification) => {
     const matchesType = selectedType === 'all' || notification.type === selectedType;
     const matchesSearch =
@@ -47,25 +64,24 @@ export function NotificationsClient() {
     return matchesType && matchesSearch;
   });
 
-  const handleMarkAsRead = async (id: string) => {
+  const handleMarkAsRead = async (id: Id<'notifications'>) => {
     await markAsRead(id);
   };
 
   const handleMarkAllAsRead = async () => {
     await markAllAsRead();
-    // If we're on unread tab and all are marked as read, show all notifications
     if (activeTab === 'unread' && count === filteredNotifications.length) {
       setActiveTab('all');
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: Id<'notifications'>) => {
     await deleteNotification(id);
   };
 
-  const formatTime = (dateString: string) => {
+  const formatTime = (timestamp: number) => {
     try {
-      return formatDistanceToNow(new Date(dateString), { addSuffix: true });
+      return formatDistanceToNow(new Date(timestamp), { addSuffix: true });
     } catch {
       return 'Just now';
     }
@@ -73,7 +89,6 @@ export function NotificationsClient() {
 
   return (
     <div className="h-full flex flex-col bg-zinc-50 dark:bg-zinc-900">
-      {/* Header */}
       <div className="bg-white dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 flex-shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
@@ -89,7 +104,6 @@ export function NotificationsClient() {
               )}
             </div>
 
-            {/* Bulk Actions */}
             {count > 1 && (
               <button
                 onClick={handleMarkAllAsRead}
@@ -101,9 +115,7 @@ export function NotificationsClient() {
             )}
           </div>
 
-          {/* Tabs and Filters */}
           <div className="flex items-center gap-4 pb-4">
-            {/* Tabs */}
             <div className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-700 rounded-lg p-1">
               <button
                 onClick={() => setActiveTab('unread')}
@@ -133,15 +145,9 @@ export function NotificationsClient() {
                 `}
               >
                 All
-                {meta?.total !== undefined && (
-                  <span className="ml-2 px-1.5 py-0.5 text-xs bg-zinc-300 dark:bg-zinc-500 text-zinc-700 dark:text-zinc-200 rounded-full">
-                    {meta.total}
-                  </span>
-                )}
               </button>
             </div>
 
-            {/* Type Filter */}
             <div className="relative">
               <select
                 value={selectedType}
@@ -172,7 +178,6 @@ export function NotificationsClient() {
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
             </div>
 
-            {/* Search */}
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
@@ -187,7 +192,6 @@ export function NotificationsClient() {
         </div>
       </div>
 
-      {/* Notifications List */}
       <div className="flex-1 overflow-auto max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
@@ -209,7 +213,7 @@ export function NotificationsClient() {
           <div className="space-y-2">
             {filteredNotifications.map((notification) => (
               <div
-                key={notification.id}
+                key={notification._id}
                 className={`
                   group relative bg-white dark:bg-zinc-800 rounded-lg border transition-all
                   ${notification.readAt
@@ -220,20 +224,18 @@ export function NotificationsClient() {
                 `}
               >
                 <div className="flex items-start gap-4 p-4">
-                  {/* Icon */}
                   <span
-                    className={`flex-shrink-0 text-2xl ${getNotificationColor(notification.type)}`}
+                    className={`flex-shrink-0 text-2xl ${getNotificationColor(notification.type as NotificationType)}`}
                   >
-                    {getNotificationIcon(notification.type)}
+                    {getNotificationIcon(notification.type as NotificationType)}
                   </span>
 
-                  {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                           {notification.title}
-                          {notification.readAt === null && (
+                          {notification.readAt === undefined && (
                             <span className="ml-2 inline-block w-2 h-2 bg-orange-500 rounded-full" />
                           )}
                         </p>
@@ -241,15 +243,14 @@ export function NotificationsClient() {
                           {notification.message}
                         </p>
                         <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-2">
-                          {formatTime(notification.createdAt)}
+                          {formatTime(notification._creationTime)}
                         </p>
                       </div>
 
-                      {/* Actions */}
                       <div className="flex items-center gap-2">
-                        {notification.readAt === null && (
+                        {notification.readAt === undefined && (
                           <button
-                            onClick={() => handleMarkAsRead(notification.id)}
+                            onClick={() => handleMarkAsRead(notification._id)}
                             className="p-2 text-zinc-400 hover:text-green-600 dark:hover:text-green-400 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
                             title="Mark as read"
                           >
@@ -257,7 +258,7 @@ export function NotificationsClient() {
                           </button>
                         )}
                         <button
-                          onClick={() => handleDelete(notification.id)}
+                          onClick={() => handleDelete(notification._id)}
                           className="p-2 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
                           title="Delete"
                         >
@@ -266,10 +267,9 @@ export function NotificationsClient() {
                       </div>
                     </div>
 
-                    {/* Action Link */}
-                    {notification.actionUrl && (
+                    {notification.link && (
                       <a
-                        href={notification.actionUrl}
+                        href={notification.link}
                         className="inline-flex items-center gap-1 mt-2 text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300"
                       >
                         View details
@@ -279,14 +279,6 @@ export function NotificationsClient() {
                 </div>
               </div>
             ))}
-          </div>
-        )}
-
-        {/* Pagination Info */}
-        {meta && filteredNotifications.length > 0 && (
-          <div className="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-            Showing {filteredNotifications.length} of {meta.total} notifications
-            {meta.totalPages > 1 && ` (page ${meta.page} of ${meta.totalPages})`}
           </div>
         )}
       </div>

@@ -2,7 +2,7 @@
 
 import { Dashboard } from '@/components/sections/dashboard/Dashboard';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { completeTask } from './actions';
+import { useCompleteTask } from '@/hooks/convex/useTasks';
 import type { DashboardProps } from '@/components/sections/dashboard/types';
 
 type DashboardClientProps = Omit<
@@ -24,6 +24,7 @@ type DashboardClientProps = Omit<
 export function DashboardClient(props: DashboardClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { completeTask } = useCompleteTask();
 
   const handleTimePeriodChange = (period: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -32,10 +33,10 @@ export function DashboardClient(props: DashboardClientProps) {
   };
 
   const handleCompleteTask = async (taskId: string) => {
-    const result = await completeTask(taskId);
-    if (!result.success) {
-      console.error('Failed to complete task:', result.error);
-      // TODO: Show toast notification
+    try {
+      await completeTask(taskId as any);
+    } catch (error) {
+      console.error('Failed to complete task:', error);
     }
   };
 

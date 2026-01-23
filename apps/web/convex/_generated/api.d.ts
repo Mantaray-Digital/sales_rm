@@ -1,0 +1,143 @@
+/* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
+import type * as accounts_mutations from "../accounts/mutations.js";
+import type * as accounts_queries from "../accounts/queries.js";
+import type * as actions_email from "../actions/email.js";
+import type * as activities_mutations from "../activities/mutations.js";
+import type * as activities_queries from "../activities/queries.js";
+import type * as auth_mutations from "../auth/mutations.js";
+import type * as auth_queries from "../auth/queries.js";
+import type * as contacts_mutations from "../contacts/mutations.js";
+import type * as contacts_queries from "../contacts/queries.js";
+import type * as dashboard_queries from "../dashboard/queries.js";
+import type * as dealReasons_mutations from "../dealReasons/mutations.js";
+import type * as dealReasons_queries from "../dealReasons/queries.js";
+import type * as dealStages_mutations from "../dealStages/mutations.js";
+import type * as dealStages_queries from "../dealStages/queries.js";
+import type * as deals_mutations from "../deals/mutations.js";
+import type * as deals_queries from "../deals/queries.js";
+import type * as emailSequences_mutations from "../emailSequences/mutations.js";
+import type * as emailSequences_queries from "../emailSequences/queries.js";
+import type * as emailTemplates_mutations from "../emailTemplates/mutations.js";
+import type * as emailTemplates_queries from "../emailTemplates/queries.js";
+import type * as forms_mutations from "../forms/mutations.js";
+import type * as forms_queries from "../forms/queries.js";
+import type * as invitations_mutations from "../invitations/mutations.js";
+import type * as jobs_cleanup from "../jobs/cleanup.js";
+import type * as jobs_crons from "../jobs/crons.js";
+import type * as jobs_sequences from "../jobs/sequences.js";
+import type * as jobs_tasks from "../jobs/tasks.js";
+import type * as leadLists_mutations from "../leadLists/mutations.js";
+import type * as leadLists_queries from "../leadLists/queries.js";
+import type * as leadStages_mutations from "../leadStages/mutations.js";
+import type * as leadStages_queries from "../leadStages/queries.js";
+import type * as leads_mutations from "../leads/mutations.js";
+import type * as leads_queries from "../leads/queries.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_permissions from "../lib/permissions.js";
+import type * as lib_rbac from "../lib/rbac.js";
+import type * as lib_utils from "../lib/utils.js";
+import type * as notifications_mutations from "../notifications/mutations.js";
+import type * as notifications_queries from "../notifications/queries.js";
+import type * as roles_mutations from "../roles/mutations.js";
+import type * as roles_queries from "../roles/queries.js";
+import type * as seed from "../seed.js";
+import type * as tags_mutations from "../tags/mutations.js";
+import type * as tags_queries from "../tags/queries.js";
+import type * as tasks_mutations from "../tasks/mutations.js";
+import type * as tasks_queries from "../tasks/queries.js";
+import type * as teams_mutations from "../teams/mutations.js";
+import type * as teams_queries from "../teams/queries.js";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
+declare const fullApi: ApiFromModules<{
+  "accounts/mutations": typeof accounts_mutations;
+  "accounts/queries": typeof accounts_queries;
+  "actions/email": typeof actions_email;
+  "activities/mutations": typeof activities_mutations;
+  "activities/queries": typeof activities_queries;
+  "auth/mutations": typeof auth_mutations;
+  "auth/queries": typeof auth_queries;
+  "contacts/mutations": typeof contacts_mutations;
+  "contacts/queries": typeof contacts_queries;
+  "dashboard/queries": typeof dashboard_queries;
+  "dealReasons/mutations": typeof dealReasons_mutations;
+  "dealReasons/queries": typeof dealReasons_queries;
+  "dealStages/mutations": typeof dealStages_mutations;
+  "dealStages/queries": typeof dealStages_queries;
+  "deals/mutations": typeof deals_mutations;
+  "deals/queries": typeof deals_queries;
+  "emailSequences/mutations": typeof emailSequences_mutations;
+  "emailSequences/queries": typeof emailSequences_queries;
+  "emailTemplates/mutations": typeof emailTemplates_mutations;
+  "emailTemplates/queries": typeof emailTemplates_queries;
+  "forms/mutations": typeof forms_mutations;
+  "forms/queries": typeof forms_queries;
+  "invitations/mutations": typeof invitations_mutations;
+  "jobs/cleanup": typeof jobs_cleanup;
+  "jobs/crons": typeof jobs_crons;
+  "jobs/sequences": typeof jobs_sequences;
+  "jobs/tasks": typeof jobs_tasks;
+  "leadLists/mutations": typeof leadLists_mutations;
+  "leadLists/queries": typeof leadLists_queries;
+  "leadStages/mutations": typeof leadStages_mutations;
+  "leadStages/queries": typeof leadStages_queries;
+  "leads/mutations": typeof leads_mutations;
+  "leads/queries": typeof leads_queries;
+  "lib/auth": typeof lib_auth;
+  "lib/permissions": typeof lib_permissions;
+  "lib/rbac": typeof lib_rbac;
+  "lib/utils": typeof lib_utils;
+  "notifications/mutations": typeof notifications_mutations;
+  "notifications/queries": typeof notifications_queries;
+  "roles/mutations": typeof roles_mutations;
+  "roles/queries": typeof roles_queries;
+  seed: typeof seed;
+  "tags/mutations": typeof tags_mutations;
+  "tags/queries": typeof tags_queries;
+  "tasks/mutations": typeof tasks_mutations;
+  "tasks/queries": typeof tasks_queries;
+  "teams/mutations": typeof teams_mutations;
+  "teams/queries": typeof teams_queries;
+}>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
+export declare const components: {};

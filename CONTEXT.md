@@ -283,18 +283,48 @@ curl -X POST http://localhost:3001/api/v1/auth/login \
   }'
 ```
 
-## Git Remote (Pending)
+## Deployment Configuration
 
-Repository initialized and committed but not yet pushed to remote.
-**Action needed:** Provide remote URL and push with:
+### Environments Overview
+
+| Environment | Frontend URL | Convex Deployment |
+|-------------|--------------|-------------------|
+| **Local** | http://localhost:3002 | `accomplished-wolverine-912` (dev) |
+| **Preview/Dev** | https://dev-salesrm.mantaraydigitalsolutions.com | `accomplished-wolverine-912` (dev) |
+| **Production** | https://salesrm.mantaray.digital | `chatty-panther-379` (prod) |
+
+### Convex Deployments
+
+| Environment | Deployment Name | URL | Dashboard |
+|-------------|-----------------|-----|-----------|
+| **Development** | `accomplished-wolverine-912` | https://accomplished-wolverine-912.convex.cloud | [Dashboard](https://dashboard.convex.dev/d/accomplished-wolverine-912) |
+| **Production** | `chatty-panther-379` | https://chatty-panther-379.convex.cloud | [Dashboard](https://dashboard.convex.dev/d/chatty-panther-379) |
+
+### Deploy Commands
+
 ```bash
-git remote add origin <your-repo-url>
-git push -u origin main
+cd apps/web
+
+# Local development
+npx convex dev          # Convex dev server (watches for changes)
+npm run dev             # Next.js dev server
+
+# Deploy to Preview/Dev
+npx convex dev --once   # Sync Convex functions to dev
+npx vercel              # Deploy frontend to preview
+
+# Deploy to Production  
+npx convex deploy       # Deploy Convex functions to prod
+npx vercel --prod       # Deploy frontend to production
 ```
+
+### Vercel Environment Variables
+
+See `apps/web/DEPLOYMENT.md` for full configuration details.
 
 ---
 
-**Last Updated:** January 4, 2026, 11:59 PM
-**Status:** Dashboard module in progress (TypeScript errors), ready to fix and continue
-**Commit Hash:** 71a7bed (feat: initialize SalesRM CRM application foundation)
-**Known Issues:** 23 TypeScript errors in Dashboard module need fixing
+**Last Updated:** January 23, 2026
+**Status:** Tasks system complete, deployed to production
+**Production URL:** https://salesrm.mantaray.digital
+**Dev URL:** https://dev-salesrm.mantaraydigitalsolutions.com

@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PasswordRequirements, validatePassword } from '@/components/ui/PasswordRequirements';
+import { useRegister } from '@/hooks/convex/useAuth';
 
 export default function SignUpPage() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const { register, isLoading, error: registerError } = useRegister();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [formData, setFormData] = useState({
@@ -25,6 +26,7 @@ export default function SignUpPage() {
 
   const passwordValidation = validatePassword(formData.password);
   const passwordsMatch = formData.password === formData.confirmPassword;
+  const displayError = error || registerError;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -32,48 +34,32 @@ export default function SignUpPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setIsLoading(true);
     setError(null);
 
     if (!passwordsMatch) {
       setError('Passwords do not match');
-      setIsLoading(false);
       return;
     }
 
     if (!passwordValidation.valid) {
       setError('Please meet all password requirements');
-      setIsLoading(false);
       return;
     }
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/auth/register`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            password: formData.password,
-            organizationName: formData.organizationName || undefined,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || 'Registration failed');
-      }
+      await register({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        organizationName: formData.organizationName || undefined,
+      });
 
       setSuccess(true);
       setTimeout(() => {
-        router.push(`/signin?email=${encodeURIComponent(formData.email)}`);
-      }, 2000);
+        router.push('/dashboard');
+      }, 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
-      setIsLoading(false);
     }
   }
 
@@ -106,9 +92,9 @@ export default function SignUpPage() {
         </p>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="text-sm text-red-600 dark:text-red-400">{displayError}</p>
         </div>
       )}
 

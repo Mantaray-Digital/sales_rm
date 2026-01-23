@@ -1,29 +1,20 @@
 'use client';
 
-import { getSession } from 'next-auth/react';
+/**
+ * Legacy REST API utility - kept for SWR compatibility
+ * 
+ * NOTE: This file is deprecated. The app now uses Convex for data fetching.
+ * SWR is still configured but most components should use Convex hooks directly.
+ */
 
 function getApiBaseUrl(): string {
-  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
-  // Default to production API
-  return 'https://api-elysia-black.vercel.app/api/v1';
+  return process.env.NEXT_PUBLIC_API_URL ?? '';
 }
 
 const baseUrl = getApiBaseUrl();
 
 async function getAuthHeaders(): Promise<HeadersInit> {
-  const session = await getSession();
-
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-  };
-
-  if (session?.accessToken) {
-    headers.Authorization = `Bearer ${session.accessToken}`;
-  }
-
-  return headers;
+  return { 'Content-Type': 'application/json' };
 }
 
 // Custom error class for auth errors - SWR won't retry these

@@ -5,30 +5,21 @@ import { CreateDealModal } from '@/components/sections/pipeline-deals/CreateDeal
 import { StageManagementModal } from '@/components/sections/pipeline-deals/StageManagementModal';
 import { CloseDealModal } from '@/components/sections/pipeline-deals/CloseDealModal';
 import { ReasonsManagementModal } from '@/components/sections/pipeline-deals/ReasonsManagementModal';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  createDeal,
-  updateDeal,
-  deleteDeal,
-  moveDeal,
-  closeDeal,
-  reopenDeal,
-  bulkDeleteDeals,
-  createStage,
-  updateStage,
-  deleteStage,
-  setDefaultStage,
-  reorderStages,
-  createWonReason,
-  updateWonReason,
-  deleteWonReason,
-  createLostReason,
-  updateLostReason,
-  deleteLostReason,
-  getActivitiesForDeal,
-} from '@/hooks/usePipeline';
-import { createActivity } from '@/hooks/useActivities';
+  useCreateDeal,
+  useUpdateDeal,
+  useDeleteDeal,
+  useMoveDealStage,
+  useCloseDeal,
+  useReopenDeal,
+  useCreateDealStage,
+  useUpdateDealStage,
+  useDeleteDealStage,
+  useReorderDealStages,
+} from '@/hooks/convex/useDeals';
+import { useCreateActivity, useDealActivities } from '@/hooks/convex/useActivities';
+import type { Id } from '@/convex/_generated/dataModel';
 
 interface Reason {
   id: string;
@@ -59,7 +50,6 @@ interface PipelineClientProps {
 }
 
 export function PipelineClient(props: PipelineClientProps) {
-  const router = useRouter();
   const [selectedDealId, setSelectedDealId] = useState<string | null>(props.initialDealId || null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -67,24 +57,42 @@ export function PipelineClient(props: PipelineClientProps) {
   const [isStageModalOpen, setIsStageModalOpen] = useState(false);
   const [isReasonsModalOpen, setIsReasonsModalOpen] = useState(false);
   const [closingDealId, setClosingDealId] = useState<string | null>(null);
-  const [dealActivities, setDealActivities] = useState<any[]>([]);
 
-  // Note: Auto-refresh removed - SWR handles cache invalidation via onDataChange callback
+  const { createDeal } = useCreateDeal();
+  const { updateDeal } = useUpdateDeal();
+  const { deleteDeal } = useDeleteDeal();
+  const { moveDealStage } = useMoveDealStage();
+  const { closeDeal } = useCloseDeal();
+  const { reopenDeal } = useReopenDeal();
+  const { createDealStage } = useCreateDealStage();
+  const { updateDealStage } = useUpdateDealStage();
+  const { deleteDealStage } = useDeleteDealStage();
+  const { reorderDealStages } = useReorderDealStages();
+  const { createActivity } = useCreateActivity();
 
-  // Fetch activities when a deal is selected
-  useEffect(() => {
-    if (selectedDealId) {
-      getActivitiesForDeal(selectedDealId).then((result) => {
-        if (result.success && result.data) {
-          setDealActivities(result.data);
-        } else {
-          setDealActivities([]);
-        }
-      });
-    } else {
-      setDealActivities([]);
-    }
-  }, [selectedDealId]);
+  const dealActivitiesResult = useDealActivities(selectedDealId as Id<"deals"> | null);
+  const dealActivities = (dealActivitiesResult?.data ?? [])
+    .filter(a => a.user !== null)
+    .map(a => ({
+      id: String(a._id),
+      type: a.type,
+      subject: a.subject,
+      description: a.description ?? '',
+      outcome: a.outcome,
+      duration: a.duration,
+      occurredAt: new Date(a.occurredAt).toISOString(),
+      editedAt: a.editedAt ? new Date(a.editedAt).toISOString() : undefined,
+      deletedAt: a.deletedAt ? new Date(a.deletedAt).toISOString() : undefined,
+      user: {
+        id: String(a.user!.id),
+        name: a.user!.name,
+        avatarUrl: a.user!.avatarUrl,
+      },
+      dealId: selectedDealId ?? undefined,
+      deal: selectedDealId ? { id: selectedDealId, name: '' } : undefined,
+      contact: a.contact ? { id: String(a.contact.id), name: a.contact.name } : undefined,
+      account: undefined,
+    }));
 
   const handleViewDeal = (id: string) => {
     setSelectedDealId(id);
@@ -100,10 +108,19 @@ export function PipelineClient(props: PipelineClientProps) {
 
   const handleCreateDealSubmit = async (data: any) => {
     try {
-      const result = await createDeal(data);
-      if (result.success) {
-              }
-      return result;
+      const stageId = data.stageId as Id<"dealStages">;
+      await createDeal({
+        name: data.name,
+        value: data.value,
+        stageId,
+        contactId: data.contactId as Id<"contacts"> | undefined,
+        accountId: data.accountId as Id<"accounts"> | undefined,
+        temperature: data.temperature,
+        expectedCloseDate: data.expectedCloseDate ? new Date(data.expectedCloseDate).getTime() : undefined,
+        notes: data.description,
+      });
+      setIsCreateModalOpen(false);
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to create deal' };
     }
@@ -112,13 +129,11 @@ export function PipelineClient(props: PipelineClientProps) {
   const handleEditDeal = async (id: string, updates: any) => {
     setIsLoading(true);
     try {
-      const result = await updateDeal(id, updates);
-      if (result.success) {
-        setSelectedDealId(null); // Close drawer on success
-              } else {
-        console.error('Failed to update deal:', result.error);
-        alert('Failed to update deal: ' + result.error);
-      }
+      await updateDeal(id as Id<"deals">, updates);
+      setSelectedDealId(null);
+    } catch (error: any) {
+      console.error('Failed to update deal:', error.message);
+      alert('Failed to update deal: ' + error.message);
     } finally {
       setIsLoading(false);
     }
@@ -131,12 +146,10 @@ export function PipelineClient(props: PipelineClientProps) {
 
     setIsLoading(true);
     try {
-      const result = await deleteDeal(id);
-      if (result.success) {
-        setSelectedDealId(null);
-              } else {
-        console.error('Failed to delete deal:', result.error);
-      }
+      await deleteDeal(id as Id<"deals">);
+      setSelectedDealId(null);
+    } catch (error: any) {
+      console.error('Failed to delete deal:', error.message);
     } finally {
       setIsLoading(false);
     }
@@ -145,11 +158,9 @@ export function PipelineClient(props: PipelineClientProps) {
   const handleMoveDeal = async (dealId: string, newStageId: string) => {
     setIsLoading(true);
     try {
-      const result = await moveDeal(dealId, newStageId);
-      if (result.success) {
-              } else {
-        console.error('Failed to move deal:', result.error);
-      }
+      await moveDealStage(dealId as Id<"deals">, newStageId as Id<"dealStages">);
+    } catch (error: any) {
+      console.error('Failed to move deal:', error.message);
     } finally {
       setIsLoading(false);
     }
@@ -162,30 +173,27 @@ export function PipelineClient(props: PipelineClientProps) {
 
     setIsLoading(true);
     try {
-      const result = await bulkDeleteDeals(ids);
-      if (result.success) {
-        setSelectedIds([]);
-              } else {
-        console.error('Failed to bulk delete:', result.error);
+      for (const id of ids) {
+        await deleteDeal(id as Id<"deals">);
       }
+      setSelectedIds([]);
+    } catch (error: any) {
+      console.error('Failed to bulk delete:', error.message);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleBulkTag = (ids: string[], tagId: string) => {
-    // TODO: Implement bulk tag
-    console.log('Bulk tag:', ids, tagId);
+    console.log('Bulk tag not implemented:', ids, tagId);
   };
 
   const handleBulkAssignOwner = (ids: string[], owner: string) => {
-    // TODO: Implement bulk assign owner
-    console.log('Bulk assign owner:', ids, owner);
+    console.log('Bulk assign owner not implemented:', ids, owner);
   };
 
   const handleCompleteTask = (taskId: string) => {
-    // TODO: Implement task completion
-    console.log('Complete task:', taskId);
+    console.log('Complete task not implemented:', taskId);
   };
 
   const handleLogActivity = async (data: {
@@ -198,15 +206,20 @@ export function PipelineClient(props: PipelineClientProps) {
     dealId?: string;
     contactId?: string;
   }) => {
-    const result = await createActivity(data);
-    if (result.success && selectedDealId) {
-      // Refresh activities for the deal
-      const activitiesResult = await getActivitiesForDeal(selectedDealId);
-      if (activitiesResult.success && activitiesResult.data) {
-        setDealActivities(activitiesResult.data);
-      }
+    try {
+      await createActivity({
+        type: data.type,
+        subject: data.subject,
+        description: data.description,
+        outcome: data.outcome,
+        duration: data.duration,
+        dealId: data.dealId as Id<"deals"> | undefined,
+        contactId: data.contactId as Id<"contacts"> | undefined,
+      });
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
     }
-    return result;
   };
 
   const handleOpenCloseDeal = (id: string) => {
@@ -220,13 +233,12 @@ export function PipelineClient(props: PipelineClientProps) {
     }
     setIsLoading(true);
     try {
-      const result = await reopenDeal(id, stageId);
-      if (result.success) {
-        setSelectedDealId(null); // Close drawer on success
-      } else {
-        console.error('Failed to reopen deal:', result.error);
-        alert('Failed to reopen deal: ' + result.error);
-      }
+      await reopenDeal(id as Id<"deals">);
+      await moveDealStage(id as Id<"deals">, stageId as Id<"dealStages">);
+      setSelectedDealId(null);
+    } catch (error: any) {
+      console.error('Failed to reopen deal:', error.message);
+      alert('Failed to reopen deal: ' + error.message);
     } finally {
       setIsLoading(false);
     }
@@ -243,18 +255,20 @@ export function PipelineClient(props: PipelineClientProps) {
       return { success: false, error: 'No deal selected' };
     }
     try {
-      const result = await closeDeal(closingDealId, data);
-      if (result.success) {
-        setClosingDealId(null);
-        setSelectedDealId(null); // Close drawer too
-              }
-      return result;
+      await closeDeal(
+        closingDealId as Id<"deals">,
+        data.status,
+        data.reasonId as Id<"dealReasons"> | undefined,
+        data.notes
+      );
+      setClosingDealId(null);
+      setSelectedDealId(null);
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to close deal' };
     }
   };
 
-  // Stage management handlers
   const handleManageStages = () => {
     setIsStageModalOpen(true);
   };
@@ -265,10 +279,15 @@ export function PipelineClient(props: PipelineClientProps) {
     color: string;
   }) => {
     try {
-      const result = await createStage(data);
-      if (result.success) {
-              }
-      return result;
+      const stages = props.dealStages;
+      const maxOrder = stages.reduce((max, s) => Math.max(max, s.order || 0), 0);
+      await createDealStage({
+        name: data.name,
+        probability: data.probability,
+        color: data.color,
+        order: maxOrder + 1,
+      });
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to create stage' };
     }
@@ -279,10 +298,8 @@ export function PipelineClient(props: PipelineClientProps) {
     data: { name?: string; probability?: number; color?: string; order?: number }
   ) => {
     try {
-      const result = await updateStage(id, data);
-      if (result.success) {
-              }
-      return result;
+      await updateDealStage(id as Id<"dealStages">, data);
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to update stage' };
     }
@@ -290,97 +307,64 @@ export function PipelineClient(props: PipelineClientProps) {
 
   const handleDeleteStage = async (id: string) => {
     try {
-      const result = await deleteStage(id);
-      if (result.success) {
-              }
-      return result;
+      await deleteDealStage(id as Id<"dealStages">);
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to delete stage' };
     }
   };
 
   const handleSetDefaultStage = async (id: string) => {
-    try {
-      const result = await setDefaultStage(id);
-      if (result.success) {
-              }
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to set default stage' };
-    }
+    console.log('Set default stage not implemented:', id);
+    return { success: false, error: 'Not implemented' };
   };
 
   const handleReorderStages = async (stages: { id: string; order: number }[]) => {
     try {
-      const result = await reorderStages(stages);
-      if (result.success) {
-              }
-      return result;
+      await reorderDealStages(stages.map(s => ({
+        id: s.id as Id<"dealStages">,
+        order: s.order,
+      })));
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message || 'Failed to reorder stages' };
     }
   };
 
-  // Reasons management handlers
   const handleManageReasons = () => {
     setIsReasonsModalOpen(true);
   };
 
   const handleCreateWonReason = async (data: { name: string; category?: string }) => {
-    try {
-      const result = await createWonReason(data);
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to create won reason' };
-    }
+    console.log('Create won reason not implemented:', data);
+    return { success: false, error: 'Not implemented' };
   };
 
   const handleUpdateWonReason = async (id: string, data: { name?: string; category?: string }) => {
-    try {
-      const result = await updateWonReason(id, data);
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to update won reason' };
-    }
+    console.log('Update won reason not implemented:', id, data);
+    return { success: false, error: 'Not implemented' };
   };
 
   const handleDeleteWonReason = async (id: string) => {
-    try {
-      const result = await deleteWonReason(id);
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to delete won reason' };
-    }
+    console.log('Delete won reason not implemented:', id);
+    return { success: false, error: 'Not implemented' };
   };
 
   const handleCreateLostReason = async (data: { name: string; category?: string }) => {
-    try {
-      const result = await createLostReason(data);
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to create lost reason' };
-    }
+    console.log('Create lost reason not implemented:', data);
+    return { success: false, error: 'Not implemented' };
   };
 
   const handleUpdateLostReason = async (id: string, data: { name?: string; category?: string }) => {
-    try {
-      const result = await updateLostReason(id, data);
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to update lost reason' };
-    }
+    console.log('Update lost reason not implemented:', id, data);
+    return { success: false, error: 'Not implemented' };
   };
 
   const handleDeleteLostReason = async (id: string) => {
-    try {
-      const result = await deleteLostReason(id);
-      return result;
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to delete lost reason' };
-    }
+    console.log('Delete lost reason not implemented:', id);
+    return { success: false, error: 'Not implemented' };
   };
 
-  // Get closing deal data for the modal
   const closingDeal = closingDealId
     ? props.deals.find((d) => d.id === closingDealId)
     : null;
@@ -411,7 +395,6 @@ export function PipelineClient(props: PipelineClientProps) {
         onManageReasons={handleManageReasons}
       />
 
-      {/* Create Deal Modal */}
       <CreateDealModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
@@ -422,7 +405,6 @@ export function PipelineClient(props: PipelineClientProps) {
         tags={props.tags}
       />
 
-      {/* Stage Management Modal (Admin Only) */}
       {props.isAdmin && (
         <StageManagementModal
           isOpen={isStageModalOpen}
@@ -436,7 +418,6 @@ export function PipelineClient(props: PipelineClientProps) {
         />
       )}
 
-      {/* Close Deal Modal */}
       <CloseDealModal
         isOpen={!!closingDealId}
         onClose={() => setClosingDealId(null)}
@@ -458,7 +439,6 @@ export function PipelineClient(props: PipelineClientProps) {
         onCreateLostReason={handleCreateLostReason}
       />
 
-      {/* Reasons Management Modal (Admin Only) */}
       {props.isAdmin && (
         <ReasonsManagementModal
           isOpen={isReasonsModalOpen}

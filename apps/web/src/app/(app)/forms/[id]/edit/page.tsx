@@ -1,17 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { use, useEffect, useMemo } from 'react';
 import { FormBuilder } from '@/components/sections/forms/Form-builder';
 import { useFormBuilderData } from '@/hooks/useFormBuilderData';
-import type { Form, FormField } from '@/components/sections/forms/types';
+import { useLeadLists } from '@/hooks/convex/useLeadLists';
+import { useLeadStages } from '@/hooks/convex/useLeads';
 
 interface FormEditorPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export default function FormEditorPage({ params }: FormEditorPageProps) {
+  const { id } = use(params);
+  
   const {
     form,
     fields,
@@ -23,11 +26,32 @@ export default function FormEditorPage({ params }: FormEditorPageProps) {
     updateField,
     deleteField,
     reorderFields,
-  } = useFormBuilderData(params.id);
+  } = useFormBuilderData(id);
+
+  const leadListsData = useLeadLists();
+  const leadStagesData = useLeadStages();
+
+  const leadLists = useMemo(() => {
+    if (!leadListsData) return [];
+    return leadListsData.map((list) => ({
+      id: String(list._id),
+      name: list.name,
+      color: list.color,
+    }));
+  }, [leadListsData]);
+
+  const leadStages = useMemo(() => {
+    if (!leadStagesData) return [];
+    return leadStagesData.map((stage) => ({
+      id: String(stage._id),
+      name: stage.name,
+      color: stage.color,
+    }));
+  }, [leadStagesData]);
 
   useEffect(() => {
     fetchForm();
-  }, [params.id]);
+  }, [id]);
 
   if (loading) {
     return (
@@ -53,6 +77,8 @@ export default function FormEditorPage({ params }: FormEditorPageProps) {
       <FormBuilder
         form={form || null}
         fields={fields || []}
+        leadLists={leadLists}
+        leadStages={leadStages}
         onSave={async (formData) => {
           try {
             await saveForm(formData);
