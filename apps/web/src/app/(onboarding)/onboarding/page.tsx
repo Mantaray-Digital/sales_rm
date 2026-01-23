@@ -12,10 +12,14 @@ import {
   Sparkles,
   Shield,
   Mail,
+  CreditCard,
 } from 'lucide-react';
 import { useCurrentUser, useSessionId } from '@/hooks/convex/useAuth';
-import { useMutation } from 'convex/react';
+import { useMutation, useAction } from 'convex/react';
 import { api } from '@/convex/_generated/api';
+
+// Pro product ID from Creem (test mode)
+const CREEM_PRO_PRODUCT_ID = process.env.NEXT_PUBLIC_CREEM_PRO_PRODUCT_ID || 'prod_lIrIYSINH5z6S2NpxADA8';
 
 type PlanChoice = 'STARTER' | 'PRO';
 
@@ -61,7 +65,7 @@ const PLANS = [
     ],
     cta: 'Start 7-Day Free Trial',
     popular: true,
-    trial: '7-day free trial • No credit card required',
+    trial: '7-day free trial • Cancel anytime',
   },
 ];
 
@@ -70,22 +74,46 @@ export default function OnboardingPage() {
   const sessionId = useSessionId();
   const currentUser = useCurrentUser();
   const completeOnboarding = useMutation(api.auth.mutations.completeOnboarding);
+  const createCheckout = useAction(api.billing.checkout.createCheckoutSession);
   
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>('PRO');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleContinue = async () => {
-    if (!sessionId) return;
+    if (!sessionId || !currentUser) return;
     
     setIsLoading(true);
+    setError(null);
+    
     try {
-      await completeOnboarding({
-        sessionId,
-        plan: selectedPlan,
-      });
-      router.push('/dashboard');
-    } catch (error) {
-      console.error('Failed to complete onboarding:', error);
+      if (selectedPlan === 'STARTER') {
+        await completeOnboarding({
+          sessionId,
+          plan: 'STARTER',
+        });
+        router.push('/dashboard');
+      } else {
+        const baseUrl = window.location.origin;
+        const result = await createCheckout({
+          organizationId: currentUser.organizationId,
+          productId: CREEM_PRO_PRODUCT_ID,
+          seats: 1,
+          successUrl: `${baseUrl}/onboarding/success?session_id=${sessionId}`,
+          cancelUrl: `${baseUrl}/onboarding`,
+          customerEmail: currentUser.email,
+          customerName: currentUser.name,
+        });
+        
+        if (result.checkoutUrl) {
+          window.location.href = result.checkoutUrl;
+        } else {
+          throw new Error('No checkout URL returned');
+        }
+      }
+    } catch (err) {
+      console.error('Failed to continue:', err);
+      setError(err instanceof Error ? err.message : 'Something went wrong');
       setIsLoading(false);
     }
   };
@@ -175,7 +203,8 @@ export default function OnboardingPage() {
                 </p>
 
                 {plan.trial && (
-                  <div className="mb-4 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/20 text-green-700 dark:text-green-400 text-sm font-medium">
+                  <div className="mb-4 px-3 py-2 rounded-lg bg-orange-50 dark:bg-orange-950/20 text-orange-700 dark:text-orange-400 text-sm font-medium flex items-center gap-2">
+                    <CreditCard className="w-4 h-4" />
                     {plan.trial}
                   </div>
                 )}
@@ -203,6 +232,12 @@ export default function OnboardingPage() {
         </div>
 
         <div className="text-center">
+          {error && (
+            <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-sm">
+              {error}
+            </div>
+          )}
+          
           <button
             onClick={handleContinue}
             disabled={isLoading}
@@ -211,7 +246,7 @@ export default function OnboardingPage() {
             {isLoading ? (
               <>
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Setting up your account...
+                {selectedPlan === 'PRO' ? 'Redirecting to checkout...' : 'Setting up your account...'}
               </>
             ) : (
               <>
@@ -223,7 +258,7 @@ export default function OnboardingPage() {
           
           <p className="mt-4 text-sm text-zinc-500">
             {selectedPlan === 'PRO' 
-              ? "No credit card required. You'll have full access for 7 days."
+              ? "You'll be redirected to enter your payment details. Your card won't be charged for 7 days."
               : "You can upgrade to Pro anytime from settings."
             }
           </p>

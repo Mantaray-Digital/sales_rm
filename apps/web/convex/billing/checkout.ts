@@ -37,15 +37,19 @@ export const createCheckoutSession = action({
         },
         customer: args.customerEmail ? {
           email: args.customerEmail,
-          name: args.customerName,
         } : undefined,
       }),
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      console.error("Creem checkout error:", response.status, error);
-      throw new Error(`Failed to create checkout session: ${response.status}`);
+      const errorText = await response.text();
+      console.error("Creem checkout error:", response.status, errorText);
+      console.error("Request body was:", JSON.stringify({
+        product_id: args.productId,
+        units: args.seats,
+        success_url: args.successUrl,
+      }));
+      throw new Error(`Failed to create checkout session: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();

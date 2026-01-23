@@ -355,36 +355,9 @@ export const completeOnboarding = mutation({
           updatedAt: now,
         });
       }
-    } else {
-      const TRIAL_DURATION_DAYS = 7;
-      const TRIAL_SEATS_INCLUDED = 3;
-      const trialEndsAt = now + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
-
-      if (existingSubscription) {
-        await ctx.db.patch(existingSubscription._id, {
-          plan: "PRO",
-          status: "TRIALING",
-          isTrialing: true,
-          trialEndsAt,
-          seatsIncluded: TRIAL_SEATS_INCLUDED,
-          updatedAt: now,
-        });
-      } else {
-        await ctx.db.insert("subscriptions", {
-          organizationId: user.organizationId,
-          creemCustomerId: `pending_${user.organizationId}`,
-          status: "TRIALING",
-          plan: "PRO",
-          seatsIncluded: TRIAL_SEATS_INCLUDED,
-          seatsUsed: 1,
-          trialEndsAt,
-          isTrialing: true,
-          cancelAtPeriodEnd: false,
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
     }
+    // PRO plan: Subscription is created/updated by Creem webhook (checkout.completed)
+    // We just mark onboarding as complete here
 
     await ctx.db.patch(user._id, {
       hasCompletedOnboarding: true,
