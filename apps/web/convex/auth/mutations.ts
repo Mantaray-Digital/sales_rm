@@ -4,6 +4,7 @@ import { Id } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
 import * as bcrypt from "bcryptjs";
 import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "../lib/permissions";
+import { rateLimiter } from "../lib/rateLimiter";
 
 const BCRYPT_COST = 12;
 const ACCESS_TOKEN_EXPIRY = 15 * 60 * 1000;
@@ -27,6 +28,10 @@ export const register = mutation({
   },
   handler: async (ctx, args) => {
     const normalizedEmail = args.email.toLowerCase().trim();
+    
+    // Rate limit registration by email
+    await rateLimiter.limit(ctx, "register", { key: normalizedEmail, throws: true });
+    
     const existingUser = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
@@ -160,6 +165,9 @@ export const login = mutation({
   },
   handler: async (ctx, args) => {
     const normalizedEmail = args.email.toLowerCase().trim();
+    
+    await rateLimiter.limit(ctx, "login", { key: normalizedEmail, throws: true });
+    
     const user = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
@@ -172,6 +180,7 @@ export const login = mutation({
 
     const isPasswordValid = bcrypt.compareSync(args.password, user.passwordHash);
     if (!isPasswordValid) {
+      await rateLimiter.limit(ctx, "loginFailed", { key: normalizedEmail, throws: true });
       throw new ConvexError("Invalid credentials");
     }
 
@@ -277,6 +286,9 @@ export const forgotPassword = mutation({
   },
   handler: async (ctx, args) => {
     const normalizedEmail = args.email.toLowerCase().trim();
+    
+    await rateLimiter.limit(ctx, "forgotPassword", { key: normalizedEmail, throws: true });
+    
     const user = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
@@ -375,6 +387,8 @@ export const resetPassword = mutation({
     confirmPassword: v.string(),
   },
   handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "resetPassword", { key: args.token, throws: true });
+    
     if (args.password !== args.confirmPassword) {
       throw new ConvexError("Passwords do not match");
     }

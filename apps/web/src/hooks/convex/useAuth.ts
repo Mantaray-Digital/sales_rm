@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
+import { analytics } from "@/lib/analytics";
 
 const SESSION_STORAGE_KEY = "salesrm_session";
 const REFRESH_TOKEN_KEY = "salesrm_refresh_token";
@@ -80,6 +81,7 @@ export function useRegister() {
     }) => {
       setIsLoading(true);
       setError(null);
+      analytics.auth.signupStarted();
       try {
         const result = await registerMutation(data);
         storeSession({
@@ -88,10 +90,12 @@ export function useRegister() {
           expiresIn: result.expiresIn,
           createdAt: Date.now(),
         });
+        analytics.auth.signupCompleted(result.user._id, data.organizationName);
         return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Registration failed";
         setError(message);
+        analytics.auth.signupFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -112,6 +116,7 @@ export function useLogin() {
     async (data: { email: string; password: string }) => {
       setIsLoading(true);
       setError(null);
+      analytics.auth.loginStarted();
       try {
         const result = await loginMutation(data);
         storeSession({
@@ -120,10 +125,12 @@ export function useLogin() {
           expiresIn: result.expiresIn,
           createdAt: Date.now(),
         });
+        analytics.auth.loginCompleted(result.user._id);
         return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Login failed";
         setError(message);
+        analytics.auth.loginFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -146,6 +153,7 @@ export function useLogout() {
       if (session?.sessionId) {
         await logoutMutation({ sessionId: session.sessionId as Id<"sessions"> });
       }
+      analytics.auth.logout();
     } catch {
     } finally {
       clearSession();
@@ -196,10 +204,13 @@ export function useForgotPassword() {
       setIsLoading(true);
       setError(null);
       try {
-        return await forgotMutation({ email });
+        const result = await forgotMutation({ email });
+        analytics.auth.passwordResetRequested();
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Request failed";
         setError(message);
+        analytics.auth.passwordResetFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -221,10 +232,13 @@ export function useResetPassword() {
       setIsLoading(true);
       setError(null);
       try {
-        return await resetMutation(data);
+        const result = await resetMutation(data);
+        analytics.auth.passwordResetCompleted();
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Reset failed";
         setError(message);
+        analytics.auth.passwordResetFailed(message);
         throw e;
       } finally {
         setIsLoading(false);

@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
+import { analytics } from "@/lib/analytics";
 
 type LeadStatus = "ACTIVE" | "CONVERTED" | "LOST";
 type Temperature = "HOT" | "WARM" | "COLD";
@@ -88,10 +89,13 @@ export function useCreateLead() {
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        const result = await createMutation({ sessionId, ...data });
+        analytics.leads.created(result);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create lead";
         setError(message);
+        analytics.leads.createFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -236,7 +240,9 @@ export function useConvertLeadToContact() {
       setIsLoading(true);
       setError(null);
       try {
-        return await convertMutation({ sessionId, id, ...data });
+        const result = await convertMutation({ sessionId, id, ...data });
+        analytics.leads.converted(id, 'contact');
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to convert lead";
         setError(message);
@@ -273,7 +279,9 @@ export function useConvertLeadToDeal() {
       setIsLoading(true);
       setError(null);
       try {
-        return await convertMutation({ sessionId, id, ...data });
+        const result = await convertMutation({ sessionId, id, ...data });
+        analytics.leads.converted(id, 'deal');
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to convert lead";
         setError(message);
@@ -466,7 +474,9 @@ export function useMarkLeadAsLost() {
       setIsLoading(true);
       setError(null);
       try {
-        return await markAsLostMutation({ sessionId, id, reason, reasonOther });
+        const result = await markAsLostMutation({ sessionId, id, reason, reasonOther });
+        analytics.leads.lost(id);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to mark lead as lost";
         setError(message);
@@ -493,7 +503,9 @@ export function useSnoozeLead() {
       setIsLoading(true);
       setError(null);
       try {
-        return await snoozeMutation({ sessionId, id, snoozeUntil, reason, createTask });
+        const result = await snoozeMutation({ sessionId, id, snoozeUntil, reason, createTask });
+        analytics.leads.snoozed(id);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to snooze lead";
         setError(message);
