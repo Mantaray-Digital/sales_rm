@@ -410,6 +410,8 @@ export default defineSchema({
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_account", ["organizationId", "accountId"])
+    .index("by_organization_status", ["organizationId", "status"])
+    .index("by_organization_created", ["organizationId", "createdAt"])
     .index("by_email", ["email"]),
 
   accounts: defineTable({
