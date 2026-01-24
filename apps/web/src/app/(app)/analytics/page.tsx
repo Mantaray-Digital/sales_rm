@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AnalyticsReporting } from "@/components/sections/analytics-reporting/AnalyticsReporting";
 import { useAnalytics, getDefaultAnalyticsData } from "@/hooks/convex/useAnalytics";
 import type { TimePeriod } from "@/components/sections/analytics-reporting/types";
+import { exportToCSV, exportToPDF, type AnalyticsExportData } from "@/lib/export";
+import { analytics } from "@/lib/analytics";
 
 // Loading skeleton component
 function AnalyticsSkeleton() {
@@ -84,10 +86,31 @@ export default function AnalyticsPage() {
     }
   };
 
-  // Handle export (placeholder - implement actual export logic)
+  // Handle export
   const handleExport = (format: "csv" | "pdf") => {
-    console.log(`Exporting as ${format}...`);
-    // TODO: Implement export functionality
+    const defaults = getDefaultAnalyticsData();
+    
+    const exportData: AnalyticsExportData = {
+      pipelineMetrics: analyticsData.pipelineMetrics || defaults.pipelineMetrics,
+      stageMetrics: analyticsData.stageMetrics || defaults.stageMetrics,
+      performanceMetrics: analyticsData.performanceMetrics || defaults.performanceMetrics,
+      revenueData: analyticsData.revenueData || defaults.revenueData,
+      teamPerformance: analyticsData.teamPerformance || defaults.teamPerformance,
+      period,
+      exportedAt: new Date().toLocaleString(),
+    };
+
+    try {
+      if (format === "csv") {
+        exportToCSV(exportData);
+      } else {
+        exportToPDF(exportData);
+      }
+      analytics.export.completed("analytics", format, 1);
+    } catch (error) {
+      console.error("Export failed:", error);
+      analytics.export.failed("analytics", error instanceof Error ? error.message : "Unknown error");
+    }
   };
 
   // Handle drill-down (placeholder)
