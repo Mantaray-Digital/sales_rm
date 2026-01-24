@@ -57,6 +57,8 @@ import type * as lib_utils from "../lib/utils.js";
 import type * as migrations_addIsLockedToOrg from "../migrations/addIsLockedToOrg.js";
 import type * as notifications_mutations from "../notifications/mutations.js";
 import type * as notifications_queries from "../notifications/queries.js";
+import type * as organization_mutations from "../organization/mutations.js";
+import type * as organization_queries from "../organization/queries.js";
 import type * as roles_mutations from "../roles/mutations.js";
 import type * as roles_queries from "../roles/queries.js";
 import type * as seed from "../seed.js";
@@ -123,6 +125,8 @@ declare const fullApi: ApiFromModules<{
   "migrations/addIsLockedToOrg": typeof migrations_addIsLockedToOrg;
   "notifications/mutations": typeof notifications_mutations;
   "notifications/queries": typeof notifications_queries;
+  "organization/mutations": typeof organization_mutations;
+  "organization/queries": typeof organization_queries;
   "roles/mutations": typeof roles_mutations;
   "roles/queries": typeof roles_queries;
   seed: typeof seed;
