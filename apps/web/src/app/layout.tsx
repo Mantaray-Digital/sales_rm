@@ -3,6 +3,7 @@ import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SWRProvider } from "@/providers/SWRProvider";
 import { ConvexClientProvider } from "@/providers/ConvexClientProvider";
+import { PostHogProvider } from "@/components/providers/PostHogProvider";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -31,9 +32,11 @@ export default function RootLayout({
       <body
         className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <ConvexClientProvider>
-          <SWRProvider>{children}</SWRProvider>
-        </ConvexClientProvider>
+        <PostHogProvider>
+          <ConvexClientProvider>
+            <SWRProvider>{children}</SWRProvider>
+          </ConvexClientProvider>
+        </PostHogProvider>
       </body>
     </html>
   );
