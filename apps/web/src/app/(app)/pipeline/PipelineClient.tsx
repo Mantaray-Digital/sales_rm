@@ -18,7 +18,7 @@ import {
   useDeleteDealStage,
   useReorderDealStages,
 } from '@/hooks/convex/useDeals';
-import { useCreateActivity, useDealActivities } from '@/hooks/convex/useActivities';
+import { useCreateActivity, useDealActivities, type ActivityType } from '@/hooks/convex/useActivities';
 import type { Id } from '@/convex/_generated/dataModel';
 
 interface Reason {
