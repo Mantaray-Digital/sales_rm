@@ -90,6 +90,7 @@ export const activityType = v.union(
   v.literal("LEAD_LOST"),
   v.literal("LEAD_CONVERTED_TO_CONTACT"),
   v.literal("LEAD_CONVERTED_TO_DEAL"),
+  v.literal("BULK_IMPORT"),
   v.literal("TASK_CREATED")
 );
 
@@ -965,6 +966,7 @@ export default defineSchema({
   invitations: defineTable({
     organizationId: v.id("organizations"),
     email: v.string(),
+    name: v.optional(v.string()),
     role: userRole,
     customRoleId: v.optional(v.id("roles")),
     teamId: v.optional(v.id("teams")),
