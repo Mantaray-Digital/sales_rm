@@ -101,11 +101,11 @@ export function ImportCSVModal({ isOpen, onClose, onImport }: ImportCSVModalProp
               CSV Format Requirements
             </h3>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Your CSV file should include these columns (name and email are required):
+              Your CSV file should include these columns (only name is required):
             </p>
             <ul className="text-sm text-zinc-600 dark:text-zinc-400 list-disc list-inside space-y-1">
               <li><strong>name</strong> - Contact name (required)</li>
-              <li><strong>email</strong> - Contact email address (required)</li>
+              <li><strong>email</strong> - Contact email address (optional)</li>
               <li><strong>phone</strong> - Phone number (optional)</li>
               <li><strong>title</strong> - Job title (optional)</li>
               <li><strong>company</strong> - Company name (optional)</li>

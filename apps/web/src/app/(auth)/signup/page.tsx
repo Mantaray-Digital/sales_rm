@@ -56,7 +56,7 @@ export default function SignUpPage() {
 
       setSuccess(true);
       setTimeout(() => {
-        router.push('/dashboard');
+        router.push('/onboarding');
       }, 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -74,7 +74,7 @@ export default function SignUpPage() {
             Account Created!
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400">
-            Redirecting you to sign in...
+            Setting up your account...
           </p>
         </div>
       </AuthLayout>

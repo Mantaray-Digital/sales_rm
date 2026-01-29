@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
+import { analytics } from "@/lib/analytics";
 
 type TaskStatus = "TODO" | "IN_PROGRESS" | "COMPLETED";
 type Priority = "HIGH" | "MEDIUM" | "LOW";
@@ -74,10 +75,13 @@ export function useCreateTask() {
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        const result = await createMutation({ sessionId, ...data });
+        analytics.tasks.created(result, data.priority);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create task";
         setError(message);
+        analytics.tasks.createFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -122,7 +126,9 @@ export function useDeleteTask() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ sessionId, id });
+        analytics.tasks.deleted(id);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -143,7 +149,9 @@ export function useCompleteTask() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await completeMutation({ sessionId, id });
+        const result = await completeMutation({ sessionId, id });
+        analytics.tasks.completed(id);
+        return result;
       } finally {
         setIsLoading(false);
       }

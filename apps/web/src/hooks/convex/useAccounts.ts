@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
+import { analytics } from "@/lib/analytics";
 
 type AccountListParams = {
   page?: number;
@@ -61,10 +62,13 @@ export function useCreateAccount() {
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        const result = await createMutation({ sessionId, ...data });
+        analytics.accounts.created(result, data.industry);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create account";
         setError(message);
+        analytics.accounts.createFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -90,7 +94,9 @@ export function useUpdateAccount() {
       setIsLoading(true);
       setError(null);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ sessionId, id, ...data });
+        analytics.accounts.updated(id);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to update account";
         setError(message);
@@ -115,7 +121,9 @@ export function useDeleteAccount() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ sessionId, id });
+        analytics.accounts.deleted(id);
+        return result;
       } finally {
         setIsLoading(false);
       }

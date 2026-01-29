@@ -48,9 +48,21 @@ export const seedDemoAccount = mutation({
       timezone: "America/New_York",
       currency: "USD",
       dateFormat: "MM/DD/YYYY",
-      plan: "PRO",
       status: "ACTIVE",
-      userLimit: 25,
+      isLocked: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await ctx.db.insert("subscriptions", {
+      organizationId,
+      creemCustomerId: "seed_customer_" + organizationId,
+      status: "ACTIVE",
+      plan: "PRO",
+      seatsIncluded: 25,
+      seatsUsed: 0,
+      isTrialing: false,
+      cancelAtPeriodEnd: false,
       createdAt: now,
       updatedAt: now,
     });

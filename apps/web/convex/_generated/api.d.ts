@@ -13,8 +13,17 @@ import type * as accounts_queries from "../accounts/queries.js";
 import type * as actions_email from "../actions/email.js";
 import type * as activities_mutations from "../activities/mutations.js";
 import type * as activities_queries from "../activities/queries.js";
+import type * as analytics_queries from "../analytics/queries.js";
 import type * as auth_mutations from "../auth/mutations.js";
 import type * as auth_queries from "../auth/queries.js";
+import type * as billing_checkout from "../billing/checkout.js";
+import type * as billing_features from "../billing/features.js";
+import type * as billing_helpers from "../billing/helpers.js";
+import type * as billing_limits from "../billing/limits.js";
+import type * as billing_planLimits from "../billing/planLimits.js";
+import type * as billing_subscriptions from "../billing/subscriptions.js";
+import type * as billing_webhookHandler from "../billing/webhookHandler.js";
+import type * as billing_webhooks from "../billing/webhooks.js";
 import type * as contacts_mutations from "../contacts/mutations.js";
 import type * as contacts_queries from "../contacts/queries.js";
 import type * as dashboard_queries from "../dashboard/queries.js";
@@ -30,6 +39,7 @@ import type * as emailTemplates_mutations from "../emailTemplates/mutations.js";
 import type * as emailTemplates_queries from "../emailTemplates/queries.js";
 import type * as forms_mutations from "../forms/mutations.js";
 import type * as forms_queries from "../forms/queries.js";
+import type * as http from "../http.js";
 import type * as invitations_mutations from "../invitations/mutations.js";
 import type * as jobs_cleanup from "../jobs/cleanup.js";
 import type * as jobs_crons from "../jobs/crons.js";
@@ -43,10 +53,14 @@ import type * as leads_mutations from "../leads/mutations.js";
 import type * as leads_queries from "../leads/queries.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_permissions from "../lib/permissions.js";
+import type * as lib_rateLimiter from "../lib/rateLimiter.js";
 import type * as lib_rbac from "../lib/rbac.js";
 import type * as lib_utils from "../lib/utils.js";
+import type * as migrations_addIsLockedToOrg from "../migrations/addIsLockedToOrg.js";
 import type * as notifications_mutations from "../notifications/mutations.js";
 import type * as notifications_queries from "../notifications/queries.js";
+import type * as organization_mutations from "../organization/mutations.js";
+import type * as organization_queries from "../organization/queries.js";
 import type * as roles_mutations from "../roles/mutations.js";
 import type * as roles_queries from "../roles/queries.js";
 import type * as seed from "../seed.js";
@@ -69,8 +83,17 @@ declare const fullApi: ApiFromModules<{
   "actions/email": typeof actions_email;
   "activities/mutations": typeof activities_mutations;
   "activities/queries": typeof activities_queries;
+  "analytics/queries": typeof analytics_queries;
   "auth/mutations": typeof auth_mutations;
   "auth/queries": typeof auth_queries;
+  "billing/checkout": typeof billing_checkout;
+  "billing/features": typeof billing_features;
+  "billing/helpers": typeof billing_helpers;
+  "billing/limits": typeof billing_limits;
+  "billing/planLimits": typeof billing_planLimits;
+  "billing/subscriptions": typeof billing_subscriptions;
+  "billing/webhookHandler": typeof billing_webhookHandler;
+  "billing/webhooks": typeof billing_webhooks;
   "contacts/mutations": typeof contacts_mutations;
   "contacts/queries": typeof contacts_queries;
   "dashboard/queries": typeof dashboard_queries;
@@ -86,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   "emailTemplates/queries": typeof emailTemplates_queries;
   "forms/mutations": typeof forms_mutations;
   "forms/queries": typeof forms_queries;
+  http: typeof http;
   "invitations/mutations": typeof invitations_mutations;
   "jobs/cleanup": typeof jobs_cleanup;
   "jobs/crons": typeof jobs_crons;
@@ -99,10 +123,14 @@ declare const fullApi: ApiFromModules<{
   "leads/queries": typeof leads_queries;
   "lib/auth": typeof lib_auth;
   "lib/permissions": typeof lib_permissions;
+  "lib/rateLimiter": typeof lib_rateLimiter;
   "lib/rbac": typeof lib_rbac;
   "lib/utils": typeof lib_utils;
+  "migrations/addIsLockedToOrg": typeof migrations_addIsLockedToOrg;
   "notifications/mutations": typeof notifications_mutations;
   "notifications/queries": typeof notifications_queries;
+  "organization/mutations": typeof organization_mutations;
+  "organization/queries": typeof organization_queries;
   "roles/mutations": typeof roles_mutations;
   "roles/queries": typeof roles_queries;
   seed: typeof seed;
@@ -140,4 +168,139 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: {
+    lib: {
+      checkRateLimit: FunctionReference<
+        "query",
+        "internal",
+        {
+          config:
+            | {
+                capacity?: number;
+                kind: "token bucket";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: null;
+              }
+            | {
+                capacity?: number;
+                kind: "fixed window";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: number;
+              };
+          count?: number;
+          key?: string;
+          name: string;
+          reserve?: boolean;
+          throws?: boolean;
+        },
+        { ok: true; retryAfter?: number } | { ok: false; retryAfter: number }
+      >;
+      clearAll: FunctionReference<
+        "mutation",
+        "internal",
+        { before?: number },
+        null
+      >;
+      getServerTime: FunctionReference<"mutation", "internal", {}, number>;
+      getValue: FunctionReference<
+        "query",
+        "internal",
+        {
+          config:
+            | {
+                capacity?: number;
+                kind: "token bucket";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: null;
+              }
+            | {
+                capacity?: number;
+                kind: "fixed window";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: number;
+              };
+          key?: string;
+          name: string;
+          sampleShards?: number;
+        },
+        {
+          config:
+            | {
+                capacity?: number;
+                kind: "token bucket";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: null;
+              }
+            | {
+                capacity?: number;
+                kind: "fixed window";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: number;
+              };
+          shard: number;
+          ts: number;
+          value: number;
+        }
+      >;
+      rateLimit: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          config:
+            | {
+                capacity?: number;
+                kind: "token bucket";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: null;
+              }
+            | {
+                capacity?: number;
+                kind: "fixed window";
+                maxReserved?: number;
+                period: number;
+                rate: number;
+                shards?: number;
+                start?: number;
+              };
+          count?: number;
+          key?: string;
+          name: string;
+          reserve?: boolean;
+          throws?: boolean;
+        },
+        { ok: true; retryAfter?: number } | { ok: false; retryAfter: number }
+      >;
+      resetRateLimit: FunctionReference<
+        "mutation",
+        "internal",
+        { key?: string; name: string },
+        null
+      >;
+    };
+    time: {
+      getServerTime: FunctionReference<"mutation", "internal", {}, number>;
+    };
+  };
+};

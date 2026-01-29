@@ -19,6 +19,11 @@ export const me = query({
 
     const organization = await ctx.db.get(user.organizationId);
 
+    const subscription = await ctx.db
+      .query("subscriptions")
+      .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+      .first();
+
     let customRole = null;
     let permissions: Array<{ permission: string; scope: string }> = [];
     if (user.customRoleId) {
@@ -49,12 +54,24 @@ export const me = query({
       teamId: user.teamId,
       avatarUrl: user.avatarUrl,
       isOwner: user.isOwner,
+      hasCompletedOnboarding: user.hasCompletedOnboarding ?? false,
       createdAt: user.createdAt,
       organization: organization ? {
         _id: organization._id,
         name: organization.name,
-        plan: organization.plan,
         status: organization.status,
+        isLocked: organization.isLocked ?? false,
+      } : null,
+      subscription: subscription ? {
+        _id: subscription._id,
+        plan: subscription.plan,
+        status: subscription.status,
+        isTrialing: subscription.isTrialing,
+        trialEndsAt: subscription.trialEndsAt,
+        seatsIncluded: subscription.seatsIncluded,
+        seatsUsed: subscription.seatsUsed,
+        currentPeriodEnd: subscription.currentPeriodEnd,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
       } : null,
       customRole: customRole ? {
         _id: customRole._id,

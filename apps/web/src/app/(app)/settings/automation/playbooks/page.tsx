@@ -1,4 +1,5 @@
 import { PlaybooksClient } from './PlaybooksClient';
+import { PlaybooksFeatureGate } from './PlaybooksFeatureGate';
 import { api } from '@/lib/api-client';
 import type { Playbook, TaskTemplate } from './actions';
 
@@ -22,11 +23,13 @@ export default async function PlaybooksPage() {
     ]);
 
     return (
-      <PlaybooksClient
-        playbooks={playbooks}
-        dealStages={dealStages}
-        taskTemplates={taskTemplates}
-      />
+      <PlaybooksFeatureGate>
+        <PlaybooksClient
+          playbooks={playbooks}
+          dealStages={dealStages}
+          taskTemplates={taskTemplates}
+        />
+      </PlaybooksFeatureGate>
     );
   } catch (error) {
     console.error('Failed to load playbooks page:', error);

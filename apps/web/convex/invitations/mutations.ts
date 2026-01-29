@@ -42,6 +42,15 @@ export const accept = mutation({
       throw new ConvexError("Organization not found");
     }
 
+    if (organization.isLocked) {
+      throw new ConvexError("Organization is locked. Please resubscribe to continue.");
+    }
+
+    const subscription = await ctx.db
+      .query("subscriptions")
+      .withIndex("by_organization", (q) => q.eq("organizationId", invitation.organizationId))
+      .first();
+
     const userCount = await ctx.db
       .query("users")
       .withIndex("by_organization_deleted", (q) =>
@@ -49,8 +58,9 @@ export const accept = mutation({
       )
       .collect();
 
-    if (userCount.length >= organization.userLimit) {
-      throw new ConvexError("Organization has reached its user limit");
+    const seatsIncluded = subscription?.seatsIncluded ?? 1;
+    if (userCount.length >= seatsIncluded) {
+      throw new ConvexError("Seat limit reached. Please add more seats to continue.");
     }
 
     const now = Date.now();

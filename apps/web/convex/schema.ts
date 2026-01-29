@@ -11,10 +11,34 @@ export const userRole = v.union(
   v.literal("REP")
 );
 
-export const plan = v.union(
-  v.literal("FREE"),
+// Plan tiers for billing
+export const planTier = v.union(
+  v.literal("STARTER"),
   v.literal("PRO"),
-  v.literal("ENTERPRISE")
+  v.literal("PREMIUM")
+);
+
+// Subscription status for billing
+export const subscriptionStatus = v.union(
+  v.literal("TRIALING"),
+  v.literal("ACTIVE"),
+  v.literal("PAST_DUE"),
+  v.literal("CANCELED"),
+  v.literal("EXPIRED")
+);
+
+// Billing event types for webhook audit
+export const billingEventType = v.union(
+  v.literal("checkout.completed"),
+  v.literal("subscription.active"),
+  v.literal("subscription.paid"),
+  v.literal("subscription.canceled"),
+  v.literal("subscription.expired"),
+  v.literal("subscription.trialing"),
+  v.literal("subscription.update"),
+  v.literal("subscription.paused"),
+  v.literal("refund.created"),
+  v.literal("dispute.created")
 );
 
 export const organizationStatus = v.union(
@@ -252,10 +276,14 @@ export default defineSchema({
     timezone: v.optional(v.string()),
     currency: v.optional(v.string()),
     dateFormat: v.optional(v.string()),
-    plan: plan,
     status: organizationStatus,
-    userLimit: v.number(),
     logoUrl: v.optional(v.string()),
+    billingEmail: v.optional(v.string()),
+    isLocked: v.optional(v.boolean()),
+    lockedAt: v.optional(v.number()),
+    lockReason: v.optional(v.string()),
+    plan: v.optional(v.string()),
+    userLimit: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }),
@@ -290,6 +318,7 @@ export default defineSchema({
     isOwner: v.boolean(),
     avatarUrl: v.optional(v.string()),
     lastLoginAt: v.optional(v.number()),
+    hasCompletedOnboarding: v.optional(v.boolean()),
     tokenVersion: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -381,6 +410,8 @@ export default defineSchema({
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_account", ["organizationId", "accountId"])
+    .index("by_organization_status", ["organizationId", "status"])
+    .index("by_organization_created", ["organizationId", "createdAt"])
     .index("by_email", ["email"]),
 
   accounts: defineTable({
@@ -1195,4 +1226,90 @@ export default defineSchema({
   })
     .index("by_enrollment", ["enrollmentId"])
     .index("by_scheduled", ["scheduledAt", "status"]),
+
+  // ============================================
+  // BILLING & SUBSCRIPTIONS
+  // ============================================
+
+  subscriptions: defineTable({
+    organizationId: v.id("organizations"),
+    
+    creemCustomerId: v.string(),
+    creemSubscriptionId: v.optional(v.string()),
+    creemProductId: v.optional(v.string()),
+    
+    status: subscriptionStatus,
+    plan: planTier,
+    
+    seatsIncluded: v.number(),
+    seatsUsed: v.number(),
+    
+    trialEndsAt: v.optional(v.number()),
+    isTrialing: v.boolean(),
+    
+    currentPeriodStart: v.optional(v.number()),
+    currentPeriodEnd: v.optional(v.number()),
+    cancelAtPeriodEnd: v.boolean(),
+    canceledAt: v.optional(v.number()),
+    
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_creem_customer", ["creemCustomerId"])
+    .index("by_creem_subscription", ["creemSubscriptionId"])
+    .index("by_status", ["status"])
+    .index("by_trial_ends", ["trialEndsAt"]),
+
+  planLimits: defineTable({
+    plan: planTier,
+    
+    maxSeats: v.number(),
+    maxContacts: v.number(),
+    maxDeals: v.number(),
+    maxPipelines: v.number(),
+    maxLeadLists: v.number(),
+    maxForms: v.number(),
+    maxEmailSequences: v.number(),
+    maxStorageMb: v.number(),
+    auditLogRetentionDays: v.number(),
+    
+    hasApiAccess: v.boolean(),
+    hasCustomFields: v.boolean(),
+    hasPlaybooks: v.boolean(),
+    hasEmailSequences: v.boolean(),
+    hasApprovals: v.boolean(),
+    hasIntegrations: v.boolean(),
+    hasAuditLogs: v.boolean(),
+    hasSso: v.boolean(),
+    hasWhiteLabel: v.boolean(),
+    
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_plan", ["plan"]),
+
+  featureOverrides: defineTable({
+    organizationId: v.id("organizations"),
+    feature: v.string(),
+    value: v.any(),
+    reason: v.optional(v.string()),
+    grantedById: v.optional(v.id("users")),
+    expiresAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_organization_feature", ["organizationId", "feature"]),
+
+  billingEvents: defineTable({
+    organizationId: v.optional(v.id("organizations")),
+    creemEventId: v.string(),
+    eventType: v.string(),
+    payload: v.any(),
+    processedAt: v.optional(v.number()),
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_creem_event", ["creemEventId"])
+    .index("by_organization", ["organizationId"])
+    .index("by_type", ["eventType"]),
 });

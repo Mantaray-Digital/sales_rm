@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
+import { analytics } from "@/lib/analytics";
 
 type ContactStatus = "LEAD" | "PROSPECT" | "CLIENT" | "INACTIVE";
 
@@ -21,7 +22,7 @@ type ContactListParams = {
 export function useContacts(params?: ContactListParams) {
   const sessionId = useSessionId();
   return useQuery(
-    api.contacts.queries.list,
+    api.contacts.queries.listLegacy,
     sessionId ? { sessionId, ...params } : "skip"
   );
 }
@@ -61,10 +62,13 @@ export function useCreateContact() {
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        const result = await createMutation({ sessionId, ...data });
+        analytics.contacts.created(result, data.status);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create contact";
         setError(message);
+        analytics.contacts.createFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -90,10 +94,13 @@ export function useUpdateContact() {
       setIsLoading(true);
       setError(null);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ sessionId, id, ...data });
+        analytics.contacts.updated(id);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to update contact";
         setError(message);
+        analytics.contacts.updateFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -115,7 +122,9 @@ export function useDeleteContact() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ sessionId, id });
+        analytics.contacts.deleted(id);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -136,7 +145,9 @@ export function useBulkDeleteContacts() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await bulkDeleteMutation({ sessionId, ids });
+        const result = await bulkDeleteMutation({ sessionId, ids });
+        analytics.contacts.bulkDeleted(ids.length);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -187,4 +198,52 @@ export function useBulkUpdateContactOwner() {
   );
 
   return { bulkUpdateContactOwner, isLoading };
+}
+
+export type CSVContactRow = {
+  name: string;
+  email?: string;
+  phone?: string;
+  title?: string;
+  status?: string;
+  notes?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
+};
+
+export type ImportResult = {
+  total: number;
+  success: number;
+  failed: number;
+  errors: Array<{ row: number; error: string; data: Record<string, unknown> }>;
+};
+
+export function useImportContacts() {
+  const importMutation = useMutation(api.contacts.mutations.importFromCSV);
+  const sessionId = useSessionId();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const importContacts = useCallback(
+    async (rows: CSVContactRow[], skipDuplicateEmails?: boolean): Promise<ImportResult> => {
+      if (!sessionId) throw new Error("Not authenticated");
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await importMutation({ sessionId, rows, skipDuplicateEmails });
+        analytics.contacts.imported(result.total, result.success, result.failed);
+        return result;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "Failed to import contacts";
+        setError(message);
+        analytics.contacts.importFailed(message);
+        throw e;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [importMutation, sessionId]
+  );
+
+  return { importContacts, isLoading, error };
 }

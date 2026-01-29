@@ -4,6 +4,7 @@ import { Id } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
 import * as bcrypt from "bcryptjs";
 import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "../lib/permissions";
+import { rateLimiter } from "../lib/rateLimiter";
 
 const BCRYPT_COST = 12;
 const ACCESS_TOKEN_EXPIRY = 15 * 60 * 1000;
@@ -27,6 +28,10 @@ export const register = mutation({
   },
   handler: async (ctx, args) => {
     const normalizedEmail = args.email.toLowerCase().trim();
+    
+    // Rate limit registration by email
+    await rateLimiter.limit(ctx, "register", { key: normalizedEmail, throws: true });
+    
     const existingUser = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
@@ -43,9 +48,8 @@ export const register = mutation({
       name: args.organizationName || `${args.name}'s Organization`,
       timezone: "UTC",
       currency: "USD",
-      plan: "FREE",
       status: "ACTIVE",
-      userLimit: 5,
+      isLocked: false,
       createdAt: now,
       updatedAt: now,
     });
@@ -161,6 +165,9 @@ export const login = mutation({
   },
   handler: async (ctx, args) => {
     const normalizedEmail = args.email.toLowerCase().trim();
+    
+    await rateLimiter.limit(ctx, "login", { key: normalizedEmail, throws: true });
+    
     const user = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
@@ -173,6 +180,7 @@ export const login = mutation({
 
     const isPasswordValid = bcrypt.compareSync(args.password, user.passwordHash);
     if (!isPasswordValid) {
+      await rateLimiter.limit(ctx, "loginFailed", { key: normalizedEmail, throws: true });
       throw new ConvexError("Invalid credentials");
     }
 
@@ -278,6 +286,9 @@ export const forgotPassword = mutation({
   },
   handler: async (ctx, args) => {
     const normalizedEmail = args.email.toLowerCase().trim();
+    
+    await rateLimiter.limit(ctx, "forgotPassword", { key: normalizedEmail, throws: true });
+    
     const user = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
@@ -309,6 +320,66 @@ export const forgotPassword = mutation({
   },
 });
 
+export const completeOnboarding = mutation({
+  args: {
+    sessionId: v.id("sessions"),
+    plan: v.union(v.literal("STARTER"), v.literal("PRO")),
+  },
+  handler: async (ctx, args) => {
+    const session = await ctx.db.get(args.sessionId);
+    if (!session || session.expiresAt < Date.now()) {
+      throw new ConvexError("Invalid or expired session");
+    }
+
+    const user = await ctx.db.get(session.userId);
+    if (!user || user.deletedAt) {
+      throw new ConvexError("User not found");
+    }
+
+    const now = Date.now();
+
+    const existingSubscription = await ctx.db
+      .query("subscriptions")
+      .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+      .first();
+
+    if (args.plan === "STARTER") {
+      if (existingSubscription) {
+        await ctx.db.patch(existingSubscription._id, {
+          plan: "STARTER",
+          status: "ACTIVE",
+          isTrialing: false,
+          trialEndsAt: undefined,
+          seatsIncluded: 1,
+          updatedAt: now,
+        });
+      } else {
+        await ctx.db.insert("subscriptions", {
+          organizationId: user.organizationId,
+          creemCustomerId: `free_${user.organizationId}`,
+          status: "ACTIVE",
+          plan: "STARTER",
+          seatsIncluded: 1,
+          seatsUsed: 1,
+          isTrialing: false,
+          cancelAtPeriodEnd: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+    // PRO plan: Subscription is created/updated by Creem webhook (checkout.completed)
+    // We just mark onboarding as complete here
+
+    await ctx.db.patch(user._id, {
+      hasCompletedOnboarding: true,
+      updatedAt: now,
+    });
+
+    return { success: true, plan: args.plan };
+  },
+});
+
 export const resetPassword = mutation({
   args: {
     token: v.string(),
@@ -316,6 +387,8 @@ export const resetPassword = mutation({
     confirmPassword: v.string(),
   },
   handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "resetPassword", { key: args.token, throws: true });
+    
     if (args.password !== args.confirmPassword) {
       throw new ConvexError("Passwords do not match");
     }

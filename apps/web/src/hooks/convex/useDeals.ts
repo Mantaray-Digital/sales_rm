@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
+import { analytics } from "@/lib/analytics";
 
 type DealStatus = "OPEN" | "WON" | "LOST";
 type Temperature = "HOT" | "WARM" | "COLD";
@@ -68,10 +69,13 @@ export function useCreateDeal() {
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        const result = await createMutation({ sessionId, ...data });
+        analytics.deals.created(result, data.value);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create deal";
         setError(message);
+        analytics.deals.createFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -97,10 +101,13 @@ export function useUpdateDeal() {
       setIsLoading(true);
       setError(null);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ sessionId, id, ...data });
+        analytics.deals.updated(id);
+        return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to update deal";
         setError(message);
+        analytics.deals.updateFailed(message);
         throw e;
       } finally {
         setIsLoading(false);
@@ -122,7 +129,9 @@ export function useDeleteDeal() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ sessionId, id });
+        analytics.deals.deleted(id);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -139,11 +148,13 @@ export function useMoveDealStage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const moveDealStage = useCallback(
-    async (id: Id<"deals">, stageId: Id<"dealStages">) => {
+    async (id: Id<"deals">, stageId: Id<"dealStages">, fromStageName?: string, toStageName?: string) => {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateMutation({ sessionId, id, stageId });
+        const result = await updateMutation({ sessionId, id, stageId });
+        analytics.deals.stageMoved(id, fromStageName || 'unknown', toStageName || 'unknown');
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -164,7 +175,13 @@ export function useCloseDeal() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await closeMutation({ sessionId, id, status, reasonId, notes });
+        const result = await closeMutation({ sessionId, id, status, reasonId, notes });
+        if (status === "WON") {
+          analytics.deals.won(id, 0);
+        } else {
+          analytics.deals.lost(id, 0, notes);
+        }
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -185,7 +202,9 @@ export function useReopenDeal() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await reopenMutation({ sessionId, id });
+        const result = await reopenMutation({ sessionId, id });
+        analytics.deals.reopened(id);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -214,7 +233,9 @@ export function useCreateDealStage() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await createMutation({ sessionId, ...data });
+        const result = await createMutation({ sessionId, ...data });
+        analytics.pipeline.stageCreated(result);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -235,7 +256,9 @@ export function useUpdateDealStage() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ sessionId, id, ...data });
+        analytics.pipeline.stageUpdated(id);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -256,7 +279,9 @@ export function useDeleteDealStage() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ sessionId, id });
+        analytics.pipeline.stageDeleted(id);
+        return result;
       } finally {
         setIsLoading(false);
       }
@@ -277,7 +302,9 @@ export function useReorderDealStages() {
       if (!sessionId) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await reorderMutation({ sessionId, stages });
+        const result = await reorderMutation({ sessionId, stages });
+        analytics.pipeline.stagesReordered();
+        return result;
       } finally {
         setIsLoading(false);
       }

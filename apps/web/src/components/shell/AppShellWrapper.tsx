@@ -17,6 +17,7 @@ import {
 import { signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { useTaskStats } from '@/hooks/convex/useTasks';
+import { TrialBanner, SubscriptionLockOverlay } from '@/components/billing';
 
 interface AppShellWrapperProps {
   user: User;
@@ -120,13 +121,16 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
   };
 
   return (
-    <AppShell
-      navigationItems={navigationItems}
-      user={user}
-      onLogout={handleLogout}
-      onSearch={handleSearch}
-    >
-      {children}
-    </AppShell>
+    <SubscriptionLockOverlay>
+      <TrialBanner />
+      <AppShell
+        navigationItems={navigationItems}
+        user={user}
+        onLogout={handleLogout}
+        onSearch={handleSearch}
+      >
+        {children}
+      </AppShell>
+    </SubscriptionLockOverlay>
   );
 }
