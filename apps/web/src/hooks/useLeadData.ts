@@ -79,8 +79,8 @@ interface LeadTag {
   color: string;
 }
 
-export function useLeadData() {
-  const leadsData = useLeads();
+export function useLeadData(limit: number = 100) {
+  const leadsData = useLeads({ limit });
   const stagesData = useLeadStages();
   const tagsData = useTags();
   

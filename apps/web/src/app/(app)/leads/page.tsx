@@ -19,6 +19,8 @@ import {
   useLogLeadActivity,
   useCreateLeadTask,
   useCompleteLeadTask,
+  useImportLeads,
+  useLeadStats,
 } from '@/hooks/convex/useLeads';
 import {
   useLeadLists,
@@ -34,6 +36,7 @@ import { useLeadActivities } from '@/hooks/convex/useActivities';
 import { useLeadTasks } from '@/hooks/convex/useTasks';
 import type { Id } from '../../../../convex/_generated/dataModel';
 import type { Lead, LeadActivity, LeadTask, LostReason, CallOutcome, LeadActivityType, ConversionToContactOptions, ConversionToDealOptions } from '@/components/sections/leads/types';
+import { LeadImportModal } from '@/components/sections/leads/LeadImportModal';
 import { X } from 'lucide-react';
 
 interface CreateLeadFormData {
@@ -82,6 +85,7 @@ export default function LeadsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showStageModal, setShowStageModal] = useState(false);
   const [showListModal, setShowListModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [detailDrawerId, setDetailDrawerId] = useState<string | null>(initialLeadId);
   const [creating, setCreating] = useState(false);
   const [availableTags, setAvailableTags] = useState<{ id: string; name: string; color: string }[]>([]);
@@ -95,6 +99,8 @@ export default function LeadsPage() {
   const { logActivity } = useLogLeadActivity();
   const { createTask } = useCreateLeadTask();
   const { completeTask } = useCompleteLeadTask();
+  const { importLeads } = useImportLeads();
+  const leadStats = useLeadStats();
 
   const users = useUsers();
 
@@ -446,21 +452,19 @@ export default function LeadsPage() {
           tags={availableTags}
           leadSources={[]}
           leadMetrics={{
-            totalLeads: filteredLeads?.length || 0,
+            totalLeads: leadStats?.totalLeads || 0,
             byStatus: [
-              { status: 'ACTIVE', _count: filteredLeads?.filter(l => l.status === 'ACTIVE')?.length || 0 },
-              { status: 'CONVERTED', _count: filteredLeads?.filter(l => l.status === 'CONVERTED')?.length || 0 },
-              { status: 'LOST', _count: filteredLeads?.filter(l => l.status === 'LOST')?.length || 0 },
+              { status: 'ACTIVE', _count: leadStats?.byStatus?.['ACTIVE'] || 0 },
+              { status: 'CONVERTED', _count: leadStats?.byStatus?.['CONVERTED'] || 0 },
+              { status: 'LOST', _count: leadStats?.byStatus?.['LOST'] || 0 },
             ],
-            byStage: stages.map(s => ({ stageId: s.id, _count: filteredLeads?.filter(l => l.stageId === s.id)?.length || 0 })),
+            byStage: leadStats?.byStage.map(s => ({ stageId: s.stageId, _count: s.count })) || [],
             byTemperature: [
-              { temperature: 'HOT', _count: filteredLeads?.filter(l => l.temperature === 'HOT')?.length || 0 },
-              { temperature: 'WARM', _count: filteredLeads?.filter(l => l.temperature === 'WARM')?.length || 0 },
-              { temperature: 'COLD', _count: filteredLeads?.filter(l => l.temperature === 'COLD')?.length || 0 },
+              { temperature: 'HOT', _count: leadStats?.byTemperature?.['HOT'] || 0 },
+              { temperature: 'WARM', _count: leadStats?.byTemperature?.['WARM'] || 0 },
+              { temperature: 'COLD', _count: leadStats?.byTemperature?.['COLD'] || 0 },
             ],
-            avgScore: filteredLeads && filteredLeads.length > 0 
-              ? Math.round(filteredLeads.reduce((sum, l) => sum + (l.score || 0), 0) / filteredLeads.length) 
-              : 0,
+            avgScore: leadStats?.avgScore || 0,
           }}
           detailDrawerId={detailDrawerId}
           onCloseDrawer={() => setDetailDrawerId(null)}
@@ -518,6 +522,7 @@ export default function LeadsPage() {
           onUpdateLeadTags={async (leadId, tagIds) => {
             await updateLeadTags(leadId, tagIds);
           }}
+          onImportLeads={() => setShowImportModal(true)}
         />
 
         {selectedLead && (
@@ -643,6 +648,16 @@ export default function LeadsPage() {
         }}
         onReorderLists={async (listIds) => {
           await reorderLeadLists(listIds);
+        }}
+      />
+
+      <LeadImportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onImport={async (leads, skipDuplicates) => {
+          const result = await importLeads(leads, skipDuplicates, selectedListId ?? undefined);
+          await fetchLeads();
+          return result;
         }}
       />
     </div>
