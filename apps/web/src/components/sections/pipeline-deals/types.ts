@@ -64,6 +64,7 @@ export type ActivityType =
   | 'LEAD_CONVERTED_TO_CONTACT'
   | 'LEAD_CONVERTED_TO_DEAL'
   | 'TASK_CREATED'
+  | 'BULK_IMPORT'
 
 export interface Activity {
   id: string

@@ -79,8 +79,25 @@ interface LeadTag {
   color: string;
 }
 
-export function useLeadData() {
-  const leadsData = useLeads();
+interface UseLeadDataParams {
+  stageId?: string;
+  temperature?: 'HOT' | 'WARM' | 'COLD';
+  priority?: 'HIGH' | 'MEDIUM' | 'LOW';
+  ownerId?: string;
+  minScore?: number;
+  maxScore?: number;
+}
+
+export function useLeadData(params?: UseLeadDataParams) {
+  const leadsData = useLeads({
+    limit: 10000,
+    stageId: params?.stageId ? params.stageId as Id<"leadStages"> : undefined,
+    temperature: params?.temperature,
+    priority: params?.priority,
+    ownerId: params?.ownerId ? params.ownerId as Id<"users"> : undefined,
+    minScore: params?.minScore,
+    maxScore: params?.maxScore,
+  });
   const stagesData = useLeadStages();
   const tagsData = useTags();
   

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { PipelineLeadsProps, Lead } from './types';
 import {
   Search,
@@ -17,12 +17,15 @@ import {
   Trophy,
   XCircle,
   ArrowRight,
+  ArrowUpDown,
   Flame,
   CheckCircle2,
   Clock,
   Building,
   LayoutGrid,
   List,
+  ChevronDown,
+  Loader2,
 } from 'lucide-react';
 
 export function PipelineLeads({
@@ -52,6 +55,11 @@ export function PipelineLeads({
   onManageStages,
   onCreateTag,
   onUpdateLeadTags,
+  users = [],
+  filters = {},
+  onFiltersChange,
+  sortBy = 'newest',
+  onSortChange,
 }: PipelineLeadsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -61,6 +69,11 @@ export function PipelineLeads({
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesValue, setNotesValue] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
+
+  const BOARD_PAGE_SIZE = 10;
+  const [boardVisibleCounts, setBoardVisibleCounts] = useState<Record<string, number>>({});
+  const [listPage, setListPage] = useState(1);
+  const [listPageSize, setListPageSize] = useState(20);
 
   const getDetailLead = () => {
     if (!detailDrawerId) return null;
@@ -79,6 +92,17 @@ export function PipelineLeads({
     }
   }, [detailLead, detailDrawerId]);
 
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.stageId) count++;
+    if (filters.temperature) count++;
+    if (filters.priority) count++;
+    if (filters.ownerId) count++;
+    if (filters.minScore !== undefined) count++;
+    if (filters.maxScore !== undefined) count++;
+    return count;
+  }, [filters]);
+
   const filteredLeads = searchQuery
     ? leads.filter(lead =>
         lead.firstName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -89,12 +113,55 @@ export function PipelineLeads({
       )
     : leads;
 
-  const getLeadsByStage = (stageId: string) => {
-    return filteredLeads.filter(lead => lead.stageId === stageId);
-  };
-
   const getLeadName = (lead: Lead) => {
     return [lead.firstName, lead.lastName].filter(Boolean).join(' ') || 'Unknown';
+  };
+
+  const sortedLeads = useMemo(() => {
+    const sorted = [...filteredLeads];
+    switch (sortBy) {
+      case 'oldest':
+        sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        break;
+      case 'score-desc':
+        sorted.sort((a, b) => b.score - a.score);
+        break;
+      case 'score-asc':
+        sorted.sort((a, b) => a.score - b.score);
+        break;
+      case 'name-asc':
+        sorted.sort((a, b) => getLeadName(a).localeCompare(getLeadName(b)));
+        break;
+      case 'name-desc':
+        sorted.sort((a, b) => getLeadName(b).localeCompare(getLeadName(a)));
+        break;
+      case 'newest':
+      default:
+        sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        break;
+    }
+    return sorted;
+  }, [filteredLeads, sortBy]);
+
+  const getLeadsByStage = (stageId: string) => {
+    return sortedLeads.filter(lead => lead.stageId === stageId);
+  };
+
+  const getVisibleLeadsForStage = (stageId: string) => {
+    const stageLeads = getLeadsByStage(stageId);
+    const visibleCount = boardVisibleCounts[stageId] || BOARD_PAGE_SIZE;
+    return {
+      visible: stageLeads.slice(0, visibleCount),
+      total: stageLeads.length,
+      hasMore: stageLeads.length > visibleCount,
+    };
+  };
+
+  const handleLoadMore = (stageId: string) => {
+    setBoardVisibleCounts(prev => ({
+      ...prev,
+      [stageId]: (prev[stageId] || BOARD_PAGE_SIZE) + BOARD_PAGE_SIZE,
+    }));
   };
 
   const getScoreColor = (score: number) => {
@@ -114,7 +181,7 @@ export function PipelineLeads({
     const created = new Date(lead.createdAt);
     const now = new Date();
     const diffTime = now.getTime() - created.getTime();
-    return Math.floor(diffTime / (1000 * 60 * 24));
+    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
   };
 
   const handleDragStart = (leadId: string) => {
@@ -151,13 +218,6 @@ export function PipelineLeads({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg font-medium transition-colors"
-                >
-                  <Filter className="w-4 h-4" />
-                  Filters
-                </button>
                 <button
                   onClick={onCreateLead}
                   className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
@@ -239,11 +299,33 @@ export function PipelineLeads({
 
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
+              className={`relative flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
+                activeFilterCount > 0
+                  ? 'bg-orange-100 hover:bg-orange-200 dark:bg-orange-950/30 dark:hover:bg-orange-950/50 text-orange-700 dark:text-orange-300'
+                  : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50'
+              }`}
             >
               <Filter className="w-4 h-4" />
               Filters
+              {activeFilterCount > 0 && (
+                <span className="flex items-center justify-center w-5 h-5 text-[10px] font-bold bg-orange-500 text-white rounded-full">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
+
+            <select
+              value={sortBy}
+              onChange={(e) => onSortChange?.(e.target.value)}
+              className="px-3 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="score-desc">Score: High to Low</option>
+              <option value="score-asc">Score: Low to High</option>
+              <option value="name-asc">Name A–Z</option>
+              <option value="name-desc">Name Z–A</option>
+            </select>
 
             {/* Manage Stages Button */}
             {isAdmin && onManageStages && (
@@ -257,6 +339,97 @@ export function PipelineLeads({
             )}
           </div>
         </div>
+
+        {showFilters && (
+          <div className="mb-6 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Stage</label>
+                <select
+                  value={filters.stageId || ''}
+                  onChange={(e) => onFiltersChange?.({ ...filters, stageId: e.target.value || undefined })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="">All Stages</option>
+                  {leadStages.map(s => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Temperature</label>
+                <select
+                  value={filters.temperature || ''}
+                  onChange={(e) => onFiltersChange?.({ ...filters, temperature: (e.target.value || undefined) as typeof filters.temperature })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="">All</option>
+                  <option value="HOT">Hot</option>
+                  <option value="WARM">Warm</option>
+                  <option value="COLD">Cold</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Priority</label>
+                <select
+                  value={filters.priority || ''}
+                  onChange={(e) => onFiltersChange?.({ ...filters, priority: (e.target.value || undefined) as typeof filters.priority })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="">All</option>
+                  <option value="HIGH">High</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="LOW">Low</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Owner</label>
+                <select
+                  value={filters.ownerId || ''}
+                  onChange={(e) => onFiltersChange?.({ ...filters, ownerId: e.target.value || undefined })}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="">All Owners</option>
+                  {users.map(u => (
+                    <option key={u.id} value={u.id}>{u.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 mt-4">
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Score:</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="Min"
+                  value={filters.minScore ?? ''}
+                  onChange={(e) => onFiltersChange?.({ ...filters, minScore: e.target.value ? Number(e.target.value) : undefined })}
+                  className="w-20 px-2 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+                <span className="text-zinc-400">–</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="Max"
+                  value={filters.maxScore ?? ''}
+                  onChange={(e) => onFiltersChange?.({ ...filters, maxScore: e.target.value ? Number(e.target.value) : undefined })}
+                  className="w-20 px-2 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={() => onFiltersChange?.({})}
+                  className="text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 transition-colors"
+                >
+                  Clear all filters
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Bulk Actions Bar */}
         {selectedIds.length > 0 && (
@@ -297,14 +470,14 @@ export function PipelineLeads({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {filteredLeads.length === 0 ? (
+                {sortedLeads.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="px-4 py-12 text-center text-zinc-500">
                       No leads found
                     </td>
                   </tr>
                 ) : (
-                  filteredLeads.map((lead) => {
+                  sortedLeads.slice((listPage - 1) * listPageSize, listPage * listPageSize).map((lead) => {
                     const stage = leadStages.find(s => s.id === lead.stageId);
                     const daysInStage = getDaysInStage(lead);
                     const scoreColor = getScoreColor(lead.score);
@@ -362,6 +535,48 @@ export function PipelineLeads({
                 )}
               </tbody>
             </table>
+
+            {sortedLeads.length > listPageSize && (() => {
+              const totalPages = Math.ceil(sortedLeads.length / listPageSize);
+              return (
+                <div className="px-4 py-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <p className="text-sm text-zinc-500">
+                      Showing {((listPage - 1) * listPageSize) + 1}–{Math.min(listPage * listPageSize, sortedLeads.length)} of {sortedLeads.length}
+                    </p>
+                    <select
+                      value={listPageSize}
+                      onChange={(e) => { setListPageSize(Number(e.target.value)); setListPage(1); }}
+                      className="px-2 py-1 text-sm bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      <option value={10}>10 / page</option>
+                      <option value={20}>20 / page</option>
+                      <option value={50}>50 / page</option>
+                      <option value={100}>100 / page</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setListPage(p => p - 1)}
+                      disabled={listPage <= 1}
+                      className="px-3 py-1.5 text-sm font-medium border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-sm text-zinc-500">
+                      Page {listPage} of {totalPages}
+                    </span>
+                    <button
+                      onClick={() => setListPage(p => p + 1)}
+                      disabled={listPage >= totalPages}
+                      className="px-3 py-1.5 text-sm font-medium border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         ) : (
           <div className="flex gap-4 pb-4 overflow-x-auto overflow-y-hidden">
@@ -385,7 +600,7 @@ export function PipelineLeads({
             </div>
           ) : (
             leadStages.map((stage) => {
-              const stageLeads = getLeadsByStage(stage.id);
+              const { visible: stageLeads, total: stageTotal, hasMore } = getVisibleLeadsForStage(stage.id);
 
               return (
                 <div
@@ -394,7 +609,6 @@ export function PipelineLeads({
                   onDrop={() => handleDrop(stage.id)}
                   className="w-80 flex-shrink-0 lg:w-80 xl:w-80 2xl:w-96"
                 >
-                  {/* Stage Header */}
                   <div className="mb-4 px-3">
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 uppercase tracking-wide">
@@ -405,12 +619,11 @@ export function PipelineLeads({
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                      <span>{stageLeads.length} leads</span>
+                      <span>{stageTotal} leads</span>
                     </div>
                   </div>
 
-                  {/* Leads Column */}
-                  <div className="space-y-3 min-h-[200px]">
+                  <div className="space-y-3 min-h-[200px] max-h-[calc(100vh-320px)] overflow-y-auto">
                     {stageLeads.map((lead) => {
                       const daysInStage = getDaysInStage(lead);
                       const scoreColor = getScoreColor(lead.score);
@@ -492,6 +705,14 @@ export function PipelineLeads({
                         </div>
                       );
                     })}
+                    {hasMore && (
+                      <button
+                        onClick={() => handleLoadMore(stage.id)}
+                        className="w-full py-2.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/20 rounded-lg transition-colors"
+                      >
+                        Load more ({stageTotal - stageLeads.length} remaining)
+                      </button>
+                    )}
                   </div>
                 </div>
               );

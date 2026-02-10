@@ -247,4 +247,16 @@ export interface PipelineLeadsProps {
   isAdmin?: boolean
   /** Called when admin wants to manage lead stages */
   onManageStages?: () => void
+  users?: { id: string; name: string }[]
+  filters?: {
+    stageId?: string;
+    temperature?: 'HOT' | 'WARM' | 'COLD';
+    priority?: 'HIGH' | 'MEDIUM' | 'LOW';
+    ownerId?: string;
+    minScore?: number;
+    maxScore?: number;
+  }
+  onFiltersChange?: (filters: NonNullable<PipelineLeadsProps['filters']>) => void
+  sortBy?: string;
+  onSortChange?: (sort: string) => void;
 }

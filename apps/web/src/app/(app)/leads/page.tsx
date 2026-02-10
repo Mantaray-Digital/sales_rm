@@ -50,6 +50,15 @@ interface CreateLeadFormData {
 export default function LeadsPage() {
   const searchParams = useSearchParams();
   const initialLeadId = searchParams.get('lead') || null;
+  const [leadFilters, setLeadFilters] = useState<{
+    stageId?: string;
+    temperature?: 'HOT' | 'WARM' | 'COLD';
+    priority?: 'HIGH' | 'MEDIUM' | 'LOW';
+    ownerId?: string;
+    minScore?: number;
+    maxScore?: number;
+  }>({});
+  const [sortBy, setSortBy] = useState('newest');
   
   const {
     leads,
@@ -68,7 +77,7 @@ export default function LeadsPage() {
     createTag,
     fetchTags,
     updateLeadTags,
-  } = useLeadData();
+  } = useLeadData(leadFilters);
 
   const leadLists = useLeadLists();
   const allLeadsCount = useAllLeadsCount();
@@ -506,6 +515,11 @@ export default function LeadsPage() {
           }}
           isAdmin={true}
           onManageStages={() => setShowStageModal(true)}
+          users={usersList}
+          filters={leadFilters}
+          onFiltersChange={setLeadFilters}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
           onCreateTag={async (tagData) => {
             const result = await createTag(tagData);
             if (result.success) {

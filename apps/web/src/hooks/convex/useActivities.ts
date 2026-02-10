@@ -7,7 +7,7 @@ import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
 
-type ActivityType = "CALL" | "EMAIL" | "MEETING" | "NOTE" | "STAGE_CHANGE" | "VALUE_CHANGE" | "DEAL_WON" | "DEAL_LOST" | "DEAL_CREATED" | "STATUS_CHANGE" | "DEAL_REOPENED" | "LEAD_CREATED" | "LEAD_SNOOZED" | "LEAD_LOST" | "LEAD_CONVERTED_TO_CONTACT" | "LEAD_CONVERTED_TO_DEAL" | "BULK_IMPORT" | "TASK_CREATED";
+export type ActivityType = "CALL" | "EMAIL" | "MEETING" | "NOTE" | "STAGE_CHANGE" | "VALUE_CHANGE" | "DEAL_WON" | "DEAL_LOST" | "DEAL_CREATED" | "STATUS_CHANGE" | "DEAL_REOPENED" | "LEAD_CREATED" | "LEAD_SNOOZED" | "LEAD_LOST" | "LEAD_CONVERTED_TO_CONTACT" | "LEAD_CONVERTED_TO_DEAL" | "BULK_IMPORT" | "TASK_CREATED";
 type Outcome = "POSITIVE" | "NEUTRAL" | "NEGATIVE";
 
 type ActivityListParams = {
