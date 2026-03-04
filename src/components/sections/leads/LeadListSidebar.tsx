@@ -79,7 +79,7 @@ export function LeadListSidebar({
 
   if (isCollapsed) {
     return (
-      <div className="w-12 h-full bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex flex-col items-center py-3">
+      <div className="hidden lg:flex w-12 h-full flex-shrink-0 bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex-col items-center py-3">
         <button
           onClick={onToggleCollapse}
           className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
@@ -145,7 +145,7 @@ export function LeadListSidebar({
 
   return (
     <>
-      <div className="w-56 h-full bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex flex-col">
+      <div className="hidden lg:flex w-56 h-full flex-shrink-0 bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex-col">
         <div className="p-3 border-b border-zinc-200 dark:border-zinc-800">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Lead Lists</h3>

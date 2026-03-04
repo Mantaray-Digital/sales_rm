@@ -203,53 +203,62 @@ export function PipelineLeads({
   const detailTasks = tasks;
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <div className="w-full p-6">
+    <div className="h-full bg-zinc-50 dark:bg-zinc-950 overflow-y-auto">
+      <div className="min-h-full flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-          <div className="p-6">
-            <div className="flex items-start justify-between mb-4">
+        <div className="z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="pl-14 pr-6 py-4 lg:px-6">
+            <div className="flex items-center justify-between mb-3">
               <div>
-                <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+                <h1 className="text-xl lg:text-2xl font-bold text-zinc-900 dark:text-zinc-50">
                   Leads
                 </h1>
-                <p className="text-zinc-600 dark:text-zinc-400">
+                <p className="hidden sm:block text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
                   Manage and track your leads through the pipeline
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={onCreateLead}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 lg:px-4 lg:py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
                 >
                   <Plus className="w-4 h-4" />
-                  Add Lead
+                  <span className="hidden sm:inline">Add Lead</span>
                 </button>
               </div>
             </div>
 
             {/* Pipeline Metrics */}
             {leadMetrics && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl p-5 text-white">
-                  <div className="text-sm font-medium opacity-90 mb-1">Active Leads</div>
-                  <div className="text-3xl font-bold">{leadMetrics.byStatus.find(s => s.status === 'ACTIVE')?._count || 0}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+                    <div className="w-2 h-2 rounded-full bg-orange-500" />
+                    Active Leads
+                  </div>
+                  <div className="text-2xl font-bold text-orange-500">{leadMetrics.byStatus.find(s => s.status === 'ACTIVE')?._count || 0}</div>
                 </div>
-                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
-                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Avg Score</div>
-                  <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+                  <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Avg Score</div>
+                  <div className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
                     {Math.round(leadMetrics.avgScore)}
                   </div>
                 </div>
-                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
-                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Hot Leads</div>
-                  <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+                    <Flame className="w-3.5 h-3.5 text-red-500" />
+                    Hot Leads
+                  </div>
+                  <div className="text-2xl font-bold text-red-500">
                     {leadMetrics.byTemperature.find(t => t.temperature === 'HOT')?._count || 0}
                   </div>
                 </div>
-                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-5">
-                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-1">Converted</div>
-                  <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                    Converted
+                  </div>
+                  <div className="text-2xl font-bold text-green-500">
                     {leadMetrics.byStatus.find(s => s.status === 'CONVERTED')?._count || 0}
                   </div>
                 </div>
@@ -259,7 +268,7 @@ export function PipelineLeads({
         </div>
 
         {/* Search and Filters */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3 mt-4 mb-4 px-4 lg:px-6">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
             <input
@@ -270,7 +279,7 @@ export function PipelineLeads({
               className="w-full pl-10 pr-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {/* View Toggle */}
             <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-lg p-1">
               <button
@@ -317,7 +326,7 @@ export function PipelineLeads({
             <select
               value={sortBy}
               onChange={(e) => onSortChange?.(e.target.value)}
-              className="px-3 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="hidden sm:block px-3 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -331,7 +340,7 @@ export function PipelineLeads({
             {isAdmin && onManageStages && (
               <button
                 onClick={onManageStages}
-                className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
+                className="hidden sm:flex items-center gap-2 px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-50 rounded-lg font-medium transition-colors"
               >
                 <Settings className="w-4 h-4" />
                 Stages
@@ -341,7 +350,7 @@ export function PipelineLeads({
         </div>
 
         {showFilters && (
-          <div className="mb-6 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
+          <div className="mb-4 mx-6 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Stage</label>
@@ -433,7 +442,7 @@ export function PipelineLeads({
 
         {/* Bulk Actions Bar */}
         {selectedIds.length > 0 && (
-          <div className="mt-4 flex items-center justify-between p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 rounded-lg">
+          <div className="mt-4 mx-6 flex items-center justify-between p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800 rounded-lg">
             <span className="text-sm font-medium text-orange-900 dark:text-orange-100">
               {selectedIds.length} lead{selectedIds.length > 1 ? 's' : ''} selected
             </span>
@@ -455,7 +464,7 @@ export function PipelineLeads({
         )}
 
         {viewMode === 'list' ? (
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <div className="mx-6 mb-4 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
@@ -579,7 +588,7 @@ export function PipelineLeads({
             })()}
           </div>
         ) : (
-          <div className="flex gap-4 pb-4 overflow-x-auto overflow-y-hidden">
+          <div className="flex-1 flex items-stretch gap-4 px-4 lg:px-6 pb-4 overflow-x-auto min-h-[60vh]">
             {leadStages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center mb-4">
@@ -607,112 +616,126 @@ export function PipelineLeads({
                   key={stage.id}
                   onDragOver={handleDragOver}
                   onDrop={() => handleDrop(stage.id)}
-                  className="w-80 flex-shrink-0 lg:w-80 xl:w-80 2xl:w-96"
+                  className="w-80 flex-shrink-0 lg:w-80 xl:w-80 2xl:w-96 flex flex-col"
                 >
-                  <div className="mb-4 px-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 uppercase tracking-wide">
-                        {stage.name}
-                      </h3>
-                      {stage.isConvertible && (
-                        <Trophy className="w-3.5 h-3.5 text-green-500" />
+                  <div className="bg-zinc-100/50 dark:bg-zinc-900/50 rounded-xl overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50 flex flex-col flex-1">
+                    <div className="h-1 flex-shrink-0" style={{ backgroundColor: stage.color || '#6b7280' }} />
+
+                    <div className="px-4 pt-3 pb-2 flex-shrink-0">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: stage.color || '#6b7280' }} />
+                          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                            {stage.name}
+                          </h3>
+                          <span className="text-xs font-medium bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 px-1.5 py-0.5 rounded-full">
+                            {stageTotal}
+                          </span>
+                        </div>
+                        {stage.isConvertible && (
+                          <Trophy className="w-3.5 h-3.5 text-green-500" />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="px-3 pb-3 space-y-3 flex-1 overflow-y-auto">
+                      {stageLeads.length === 0 ? (
+                        <div className="border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-lg p-6 text-center mt-1">
+                          <p className="text-sm text-zinc-400 dark:text-zinc-500">No leads yet</p>
+                          <p className="text-xs text-zinc-300 dark:text-zinc-600 mt-1">Drag a lead here or add a new one</p>
+                        </div>
+                      ) : (
+                        stageLeads.map((lead) => {
+                          const daysInStage = getDaysInStage(lead);
+                          const scoreColor = getScoreColor(lead.score);
+
+                          return (
+                            <div
+                              key={lead.id}
+                              draggable
+                              onDragStart={() => handleDragStart(lead.id)}
+                              onClick={() => onViewLead?.(lead.id)}
+                              className="bg-white dark:bg-zinc-900 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800 hover:shadow-lg hover:border-orange-300 dark:hover:border-orange-700 transition-all cursor-move group"
+                            >
+                              {/* Lead Name and Score */}
+                              <div className="mb-3">
+                                <div className="flex items-start justify-between mb-1">
+                                  <h4 className="font-semibold text-zinc-900 dark:text-zinc-50 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors line-clamp-1 flex-1">
+                                    {getLeadName(lead)}
+                                  </h4>
+                                  <div className="flex items-center gap-2">
+                                    <span className={`text-xs font-bold px-2 py-1 rounded ${scoreColor}`}>
+                                      {lead.score}
+                                    </span>
+                                    {lead.temperature && getTemperatureIcon(lead.temperature)}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Company and Email */}
+                              <div className="space-y-1.5 mb-3 text-sm">
+                                {lead.company && (
+                                  <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                                    <Building className="w-3.5 h-3.5" />
+                                    <span className="line-clamp-1">{lead.company}</span>
+                                  </div>
+                                )}
+                                {lead.email && (
+                                  <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                                    <Mail className="w-3.5 h-3.5" />
+                                    <span className="line-clamp-1">{lead.email}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Tags */}
+                              {lead.tags && lead.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 mb-3">
+                                  {lead.tags.slice(0, 2).map((tag) => (
+                                    <span
+                                      key={tag.id}
+                                      className={`px-2 py-0.5 text-xs font-medium rounded bg-${tag.color}-100 dark:bg-${tag.color}-950/30 text-${tag.color}-700 dark:text-${tag.color}-300`}
+                                    >
+                                      {tag.name}
+                                    </span>
+                                  ))}
+                                  {lead.tags.length > 2 && (
+                                    <span className="px-2 py-0.5 text-xs font-medium rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                                      +{lead.tags.length - 2}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Source and Owner */}
+                              <div className="space-y-1 mb-3">
+                                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                                  <span className="font-medium">{lead.leadSource?.name}</span>
+                                  <span>•</span>
+                                  <span>Owner: {lead.owner?.name || 'Unassigned'}</span>
+                                </div>
+                              </div>
+
+                              {/* Days in Stage */}
+                              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  <span>{daysInStage} day{daysInStage === 1 ? '' : 's'} in stage</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                      {hasMore && (
+                        <button
+                          onClick={() => handleLoadMore(stage.id)}
+                          className="w-full py-2.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/20 rounded-lg transition-colors"
+                        >
+                          Load more ({stageTotal - stageLeads.length} remaining)
+                        </button>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                      <span>{stageTotal} leads</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 min-h-[200px] max-h-[calc(100vh-320px)] overflow-y-auto">
-                    {stageLeads.map((lead) => {
-                      const daysInStage = getDaysInStage(lead);
-                      const scoreColor = getScoreColor(lead.score);
-
-                      return (
-                        <div
-                          key={lead.id}
-                          draggable
-                          onDragStart={() => handleDragStart(lead.id)}
-                          onClick={() => onViewLead?.(lead.id)}
-                          className="bg-white dark:bg-zinc-900 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800 hover:shadow-lg hover:border-orange-300 dark:hover:border-orange-700 transition-all cursor-move group"
-                        >
-                          {/* Lead Name and Score */}
-                          <div className="mb-3">
-                            <div className="flex items-start justify-between mb-1">
-                              <h4 className="font-semibold text-zinc-900 dark:text-zinc-50 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors line-clamp-1 flex-1">
-                                {getLeadName(lead)}
-                              </h4>
-                              <div className="flex items-center gap-2">
-                                <span className={`text-xs font-bold px-2 py-1 rounded ${scoreColor}`}>
-                                  {lead.score}
-                                </span>
-                                {lead.temperature && getTemperatureIcon(lead.temperature)}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Company and Email */}
-                          <div className="space-y-1.5 mb-3 text-sm">
-                            {lead.company && (
-                              <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
-                                <Building className="w-3.5 h-3.5" />
-                                <span className="line-clamp-1">{lead.company}</span>
-                              </div>
-                            )}
-                            {lead.email && (
-                              <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
-                                <Mail className="w-3.5 h-3.5" />
-                                <span className="line-clamp-1">{lead.email}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Tags */}
-                          {lead.tags && lead.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 mb-3">
-                              {lead.tags.slice(0, 2).map((tag) => (
-                                <span
-                                  key={tag.id}
-                                  className={`px-2 py-0.5 text-xs font-medium rounded bg-${tag.color}-100 dark:bg-${tag.color}-950/30 text-${tag.color}-700 dark:text-${tag.color}-300`}
-                                >
-                                  {tag.name}
-                                </span>
-                              ))}
-                              {lead.tags.length > 2 && (
-                                <span className="px-2 py-0.5 text-xs font-medium rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                                  +{lead.tags.length - 2}
-                                </span>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Source and Owner */}
-                          <div className="space-y-1 mb-3">
-                            <div className="flex items-center gap-2 text-xs text-zinc-500">
-                              <span className="font-medium">{lead.leadSource?.name}</span>
-                              <span>•</span>
-                              <span>Owner: {lead.owner?.name || 'Unassigned'}</span>
-                            </div>
-                          </div>
-
-                          {/* Days in Stage */}
-                          <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                            <div className="flex items-center gap-2 text-xs text-zinc-500">
-                              <Clock className="w-3.5 h-3.5" />
-                              <span>{daysInStage} day{daysInStage === 1 ? '' : 's'} in stage</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {hasMore && (
-                      <button
-                        onClick={() => handleLoadMore(stage.id)}
-                        className="w-full py-2.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/20 rounded-lg transition-colors"
-                      >
-                        Load more ({stageTotal - stageLeads.length} remaining)
-                      </button>
-                    )}
                   </div>
                 </div>
               );

@@ -15,7 +15,6 @@ import {
   Pencil,
   Filter,
   Search,
-  ChevronDown,
   X,
   Link2,
   AlarmClock,
@@ -296,126 +295,66 @@ export function TasksClient({ tasks, myTasks, stats, users }: TasksClientProps) 
   const hasActiveFilters = statusFilter || priorityFilter || searchQuery;
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 p-6">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Tasks</h1>
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            New Task
-          </button>
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      {/* Header */}
+      <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="pl-14 pr-6 py-4 lg:px-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl lg:text-2xl font-bold text-zinc-900 dark:text-zinc-100">Tasks</h1>
+              <p className="hidden sm:block text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Manage and track your tasks</p>
+            </div>
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex items-center gap-2 px-3 py-2 lg:px-4 lg:py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">New Task</span>
+            </button>
+          </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4">
-            <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-sm mb-1">
-              <ListTodo className="w-4 h-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 px-4 lg:px-6 pt-4">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+              <ListTodo className="w-3.5 h-3.5" />
               Active Tasks
             </div>
             <div className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{stats.total}</div>
           </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-red-200 dark:border-red-900/50 p-4">
-            <div className="flex items-center gap-2 text-red-500 text-sm mb-1">
-              <AlertTriangle className="w-4 h-4" />
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+              <AlertTriangle className="w-3.5 h-3.5 text-red-500" />
               Overdue
             </div>
-            <div className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.overdue}</div>
+            <div className="text-2xl font-bold text-red-500">{stats.overdue}</div>
           </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-amber-200 dark:border-amber-900/50 p-4">
-            <div className="flex items-center gap-2 text-amber-500 text-sm mb-1">
-              <Clock className="w-4 h-4" />
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+              <Clock className="w-3.5 h-3.5 text-amber-500" />
               Due Today
             </div>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">{stats.dueToday}</div>
+            <div className="text-2xl font-bold text-amber-500">{stats.dueToday}</div>
           </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-orange-200 dark:border-orange-900/50 p-4">
-            <div className="flex items-center gap-2 text-orange-500 text-sm mb-1">
-              <Target className="w-4 h-4" />
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+              <Target className="w-3.5 h-3.5 text-orange-500" />
               High Priority
             </div>
-            <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{stats.highPriority}</div>
+            <div className="text-2xl font-bold text-orange-500">{stats.highPriority}</div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex rounded-lg border border-zinc-200 dark:border-zinc-700 overflow-hidden">
-            <button
-              onClick={() => setViewMode('my')}
-              className={`px-4 py-2 text-sm font-medium transition-colors ${
-                viewMode === 'my'
-                  ? 'bg-orange-500 text-white'
-                  : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-              }`}
-            >
-              My Tasks
-            </button>
-            <button
-              onClick={() => setViewMode('all')}
-              className={`px-4 py-2 text-sm font-medium transition-colors ${
-                viewMode === 'all'
-                  ? 'bg-orange-500 text-white'
-                  : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-              }`}
-            >
-              All Tasks
-            </button>
-          </div>
-
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className="appearance-none px-4 py-2 pr-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500"
-            >
-              <option value="">All Status</option>
-              <option value="TODO">To Do</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
-            </select>
-            <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-          </div>
-
-          <div className="relative">
-            <select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value as PriorityFilter)}
-              className="appearance-none px-4 py-2 pr-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500"
-            >
-              <option value="">All Priority</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-            <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-          </div>
-
-          <div className="relative">
-            <select
-              value={groupBy}
-              onChange={(e) => setGroupBy(e.target.value as GroupBy)}
-              className="appearance-none px-4 py-2 pr-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500"
-            >
-              <option value="none">No Grouping</option>
-              <option value="dueDate">Group by Due Date</option>
-              <option value="priority">Group by Priority</option>
-              <option value="related">Group by Related</option>
-            </select>
-            <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-          </div>
-
-          <div className="flex-1" />
-
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+        <div className="flex flex-col sm:flex-row gap-3 px-4 lg:px-6 py-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
             <input
               type="text"
               placeholder="Search tasks..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-64 pl-10 pr-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-700 dark:text-zinc-300 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full pl-10 pr-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
             {searchQuery && (
               <button
@@ -426,23 +365,80 @@ export function TasksClient({ tasks, myTasks, stats, users }: TasksClientProps) 
               </button>
             )}
           </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-lg p-1">
+              <button
+                onClick={() => setViewMode('my')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === 'my'
+                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-50 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                }`}
+              >
+                My Tasks
+              </button>
+              <button
+                onClick={() => setViewMode('all')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === 'all'
+                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-50 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
+                }`}
+              >
+                All Tasks
+              </button>
+            </div>
 
-          {hasActiveFilters && (
-            <button
-              onClick={() => {
-                setStatusFilter('');
-                setPriorityFilter('');
-                setSearchQuery('');
-              }}
-              className="text-sm text-orange-600 hover:text-orange-700 dark:text-orange-400"
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              className="px-3 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
-              Clear filters
-            </button>
-          )}
+              <option value="">All Status</option>
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as PriorityFilter)}
+              className="px-3 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="">All Priority</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+
+            <select
+              value={groupBy}
+              onChange={(e) => setGroupBy(e.target.value as GroupBy)}
+              className="hidden sm:block px-3 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="none">No Grouping</option>
+              <option value="dueDate">Group by Due Date</option>
+              <option value="priority">Group by Priority</option>
+              <option value="related">Group by Related</option>
+            </select>
+
+            {hasActiveFilters && (
+              <button
+                onClick={() => {
+                  setStatusFilter('');
+                  setPriorityFilter('');
+                  setSearchQuery('');
+                }}
+                className="text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 transition-colors"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
         </div>
 
         {filteredTasks.length === 0 ? (
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+          <div className="mx-4 lg:mx-6 mb-4 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
               <ListTodo className="w-8 h-8 text-zinc-400" />
             </div>
@@ -465,7 +461,7 @@ export function TasksClient({ tasks, myTasks, stats, users }: TasksClientProps) 
             )}
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="px-4 lg:px-6 pb-4 space-y-6">
             {Object.entries(groupedTasks).map(([groupName, groupTasks]) => (
               <div key={groupName}>
                 {groupBy !== 'none' && (
@@ -646,7 +642,7 @@ export function TasksClient({ tasks, myTasks, stats, users }: TasksClientProps) 
             ))}
           </div>
         )}
-      </div>
+
 
       {isCreateModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

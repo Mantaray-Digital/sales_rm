@@ -268,14 +268,14 @@ export default function LeadsPage() {
 
   if (!initialized) {
     return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
+      <div className="h-full bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex">
+    <div className="h-[calc(100vh-2rem)] bg-zinc-50 dark:bg-zinc-950 flex overflow-hidden max-lg:h-screen">
       <LeadListSidebar
         lists={leadLists ?? []}
         selectedListId={selectedListId}
@@ -301,7 +301,7 @@ export default function LeadsPage() {
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
 
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 overflow-y-auto">
         {showCreateModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-xl w-full max-w-lg">

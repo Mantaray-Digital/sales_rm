@@ -65,7 +65,7 @@ export function AppShell({
           border border-zinc-200 dark:border-zinc-800
           lg:rounded-xl lg:shadow-lg
           transition-all duration-200 ease-in-out
-          z-40 flex flex-col
+          z-40 flex flex-col overflow-hidden
         `}
       >
         {/* Logo and collapse toggle */}
@@ -80,12 +80,14 @@ export function AppShell({
               </span>
             </div>
           )}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors ml-auto"
-          >
-            <Menu className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
-          </button>
+          {!isCollapsed && (
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="hidden lg:flex p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors ml-auto"
+            >
+              <Menu className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+            </button>
+          )}
           {isCollapsed && (
             <button
               onClick={() => setIsCollapsed(!isCollapsed)}
@@ -127,14 +129,14 @@ export function AppShell({
       )}
 
       {/* Main content area */}
-      <main className="flex-1 overflow-auto lg:mr-4">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden lg:mr-4">
         <div className="lg:my-4 lg:mr-0">{children}</div>
       </main>
 
       {/* Floating Action Button for Quick Add Task */}
       <button
         onClick={() => setIsQuickAddOpen(true)}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-orange-500 hover:bg-orange-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center z-30 group"
+        className="fixed bottom-20 right-4 w-12 h-12 lg:bottom-6 lg:right-6 lg:w-14 lg:h-14 bg-orange-500 hover:bg-orange-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center z-30 group"
         aria-label="Quick add task"
       >
         <Plus className="w-6 h-6 group-hover:rotate-90 transition-transform" />
