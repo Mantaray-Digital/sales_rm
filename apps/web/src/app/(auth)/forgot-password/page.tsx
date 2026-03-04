@@ -6,39 +6,21 @@ import { Mail, ArrowRight, ArrowLeft, Check } from 'lucide-react';
 import { AuthLayout } from '@/components/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useForgotPassword } from '@/hooks/convex/useAuth';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { forgotPassword, isLoading, error } = useForgotPassword();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setIsLoading(true);
-    setError(null);
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/auth/forgot-password`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setIsSuccess(true);
-      } else {
-        setError(data.message || 'Something went wrong. Please try again.');
-      }
+      await forgotPassword(email);
+      setIsSuccess(true);
     } catch {
-      setError('Network error. Please check your connection and try again.');
-    } finally {
-      setIsLoading(false);
+      // Error is handled by the hook
     }
   }
 

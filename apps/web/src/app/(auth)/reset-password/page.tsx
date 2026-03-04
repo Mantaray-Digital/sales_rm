@@ -1,62 +1,42 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { ArrowRight, ArrowLeft, Check, AlertCircle } from 'lucide-react';
 import { AuthLayout } from '@/components/auth';
 import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PasswordRequirements, validatePassword } from '@/components/ui/PasswordRequirements';
+import { useResetPassword, useValidateResetToken } from '@/hooks/convex/useAuth';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
 
+  const tokenValidation = useValidateResetToken(token);
+  const { resetPassword, isLoading, error: resetError } = useResetPassword();
+
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [tokenStatus, setTokenStatus] = useState<'loading' | 'valid' | 'invalid'>('loading');
 
   const passwordValidation = validatePassword(password);
   const passwordsMatch = password === confirmPassword;
   const canSubmit = passwordValidation.valid && passwordsMatch && confirmPassword.length > 0;
 
-  useEffect(() => {
-    if (!token) {
-      setTokenStatus('invalid');
-      setError('Invalid reset link. Please request a new one.');
-      return;
-    }
+  const displayError = error || resetError;
 
-    async function validateToken() {
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/auth/validate-reset-token?token=${token}`
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-          setTokenStatus(data.valid ? 'valid' : 'invalid');
-          if (!data.valid) {
-            setError('Invalid or expired reset link. Please request a new one.');
-          }
-        } else {
-          setTokenStatus('invalid');
-          setError('Invalid or expired reset link. Please request a new one.');
-        }
-      } catch {
-        setTokenStatus('invalid');
-        setError('Network error. Please check your connection and try again.');
-      }
-    }
-
-    validateToken();
-  }, [token]);
+  // Derive token status from the Convex query
+  const tokenStatus: 'loading' | 'valid' | 'invalid' = !token
+    ? 'invalid'
+    : tokenValidation === undefined
+      ? 'loading'
+      : tokenValidation?.valid
+        ? 'valid'
+        : 'invalid';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -71,34 +51,18 @@ function ResetPasswordForm() {
       return;
     }
 
-    setIsLoading(true);
+    if (!token) return;
+
     setError(null);
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/auth/reset-password`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, password, confirmPassword }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setIsSuccess(true);
-        await signOut({ redirect: false });
-        setTimeout(() => {
-          router.push('/signin');
-        }, 3000);
-      } else {
-        setError(data.message || 'Something went wrong. Please try again.');
-      }
+      await resetPassword({ token, password, confirmPassword });
+      setIsSuccess(true);
+      setTimeout(() => {
+        router.push('/signin');
+      }, 3000);
     } catch {
-      setError('Network error. Please check your connection and try again.');
-    } finally {
-      setIsLoading(false);
+      // Error is handled by the hook
     }
   }
 
@@ -128,7 +92,7 @@ function ResetPasswordForm() {
             Invalid Link
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            {error || 'This reset link is invalid or has expired.'}
+            This reset link is invalid or has expired.
           </p>
           <Link href="/forgot-password">
             <Button rightIcon={<ArrowRight className="w-4 h-4" />}>
@@ -174,9 +138,9 @@ function ResetPasswordForm() {
         </p>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="text-sm text-red-600 dark:text-red-400">{displayError}</p>
         </div>
       )}
 
