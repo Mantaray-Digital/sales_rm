@@ -2,10 +2,10 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { priority, taskStatus } from "../schema";
+import { requireAuth } from "../lib/auth";
 
 export const create = mutation({
   args: {
-    sessionId: v.id("sessions"),
     title: v.string(),
     description: v.optional(v.string()),
     dueDate: v.optional(v.number()),
@@ -18,15 +18,7 @@ export const create = mutation({
     leadId: v.optional(v.id("leads")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (args.assigneeId) {
       const assignee = await ctx.db.get(args.assigneeId);
@@ -49,7 +41,7 @@ export const create = mutation({
       }
     }
 
-    const { sessionId, ...data } = args;
+    const data = args;
     const now = Date.now();
 
     const taskId = await ctx.db.insert("tasks", {
@@ -71,7 +63,6 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("tasks"),
     title: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -81,15 +72,7 @@ export const update = mutation({
     assigneeId: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const task = await ctx.db.get(args.id);
     if (!task || task.deletedAt || task.organizationId !== user.organizationId) {
@@ -103,7 +86,7 @@ export const update = mutation({
       }
     }
 
-    const { sessionId, id, ...updateData } = args;
+    const { id, ...updateData } = args;
 
     await ctx.db.patch(id, {
       ...updateData,
@@ -116,19 +99,10 @@ export const update = mutation({
 
 export const complete = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("tasks"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const task = await ctx.db.get(args.id);
     if (!task || task.deletedAt || task.organizationId !== user.organizationId) {
@@ -149,20 +123,11 @@ export const complete = mutation({
 
 export const snooze = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("tasks"),
     until: v.number(),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const task = await ctx.db.get(args.id);
     if (!task || task.deletedAt || task.organizationId !== user.organizationId) {
@@ -180,19 +145,10 @@ export const snooze = mutation({
 
 export const remove = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("tasks"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const task = await ctx.db.get(args.id);
     if (!task || task.deletedAt || task.organizationId !== user.organizationId) {

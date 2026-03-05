@@ -1,21 +1,16 @@
 import { v } from "convex/values";
-import { query } from "../_generated/server";
-import { ConvexError } from "convex/values";
+import { query, internalQuery } from "../_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
+
 
 export const me = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
-  handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Invalid or expired session");
-    }
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
 
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await ctx.db.get(userId);
+    if (!user || user.deletedAt) return null;
 
     const organization = await ctx.db.get(user.organizationId);
 
@@ -112,23 +107,17 @@ export const validateResetToken = query({
   },
 });
 
-export const getSession = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
-  handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session) {
-      return null;
-    }
+// ---------------------------------------------------------------------------
+// Internal query used by ConvexCredentials authorize handler
+// ---------------------------------------------------------------------------
 
-    const isExpired = session.expiresAt < Date.now();
-    
-    return {
-      _id: session._id,
-      userId: session.userId,
-      expiresAt: session.expiresAt,
-      isExpired,
-    };
+export const getUserByEmail = internalQuery({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("users")
+      .withIndex("email", (q) => q.eq("email", args.email))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
+      .first();
   },
 });

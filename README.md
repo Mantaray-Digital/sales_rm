@@ -1,4 +1,4 @@
-# SalesRM.
+# SalesRm
 
 CRM for small to mid-size sales teams. Visual pipeline management, client health tracking, and sales analytics.
 

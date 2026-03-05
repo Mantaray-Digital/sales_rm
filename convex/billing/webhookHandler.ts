@@ -1,5 +1,54 @@
 import { httpAction } from "../_generated/server";
-import { internal } from "../_generated/api";
+import { makeFunctionReference } from "convex/server";
+import type { Doc } from "../_generated/dataModel";
+
+// Use makeFunctionReference to avoid TS2589 "excessively deep" error caused by
+// FilterApi recursively traversing 59 tables when resolving `internal.*` types.
+const getEventByIdRef = makeFunctionReference<
+  "query",
+  { creemEventId: string },
+  Doc<"billingEvents"> | null
+>("billing/webhooks:getEventById");
+
+const handleCheckoutCompletedRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleCheckoutCompleted");
+
+const handleSubscriptionPaidRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleSubscriptionPaid");
+
+const handleSubscriptionCanceledRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleSubscriptionCanceled");
+
+const handleSubscriptionExpiredRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleSubscriptionExpired");
+
+const handleTrialStartedRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleTrialStarted");
+
+const handleSubscriptionUpdatedRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleSubscriptionUpdated");
+
+const handleSubscriptionPausedRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown }
+>("billing/webhooks:handleSubscriptionPaused");
+
+const logBillingEventRef = makeFunctionReference<
+  "mutation",
+  { creemEventId: string; eventType: string; payload: unknown; error?: string; organizationId?: string }
+>("billing/webhooks:logBillingEvent");
 
 async function verifyCreemSignature(payload: string, signature: string, secret: string): Promise<boolean> {
   const encoder = new TextEncoder();
@@ -49,7 +98,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
     return new Response("Invalid JSON", { status: 400 });
   }
 
-  const existingEvent = await ctx.runQuery(internal.billing.webhooks.getEventById, {
+  const existingEvent = await ctx.runQuery(getEventByIdRef, {
     creemEventId: event.id,
   });
 
@@ -63,7 +112,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
 
     switch (event.eventType) {
       case "checkout.completed":
-        await ctx.runMutation(internal.billing.webhooks.handleCheckoutCompleted, {
+        await ctx.runMutation(handleCheckoutCompletedRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -72,7 +121,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
 
       case "subscription.active":
       case "subscription.paid":
-        await ctx.runMutation(internal.billing.webhooks.handleSubscriptionPaid, {
+        await ctx.runMutation(handleSubscriptionPaidRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -80,7 +129,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
         break;
 
       case "subscription.canceled":
-        await ctx.runMutation(internal.billing.webhooks.handleSubscriptionCanceled, {
+        await ctx.runMutation(handleSubscriptionCanceledRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -88,7 +137,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
         break;
 
       case "subscription.expired":
-        await ctx.runMutation(internal.billing.webhooks.handleSubscriptionExpired, {
+        await ctx.runMutation(handleSubscriptionExpiredRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -96,7 +145,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
         break;
 
       case "subscription.trialing":
-        await ctx.runMutation(internal.billing.webhooks.handleTrialStarted, {
+        await ctx.runMutation(handleTrialStartedRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -104,7 +153,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
         break;
 
       case "subscription.update":
-        await ctx.runMutation(internal.billing.webhooks.handleSubscriptionUpdated, {
+        await ctx.runMutation(handleSubscriptionUpdatedRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -112,7 +161,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
         break;
 
       case "subscription.paused":
-        await ctx.runMutation(internal.billing.webhooks.handleSubscriptionPaused, {
+        await ctx.runMutation(handleSubscriptionPausedRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -121,7 +170,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
 
       case "refund.created":
       case "dispute.created":
-        await ctx.runMutation(internal.billing.webhooks.logBillingEvent, {
+        await ctx.runMutation(logBillingEventRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -130,7 +179,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
 
       default:
         console.log(`Creem webhook: Unknown event type ${event.eventType}`);
-        await ctx.runMutation(internal.billing.webhooks.logBillingEvent, {
+        await ctx.runMutation(logBillingEventRef, {
           creemEventId: event.id,
           eventType: event.eventType,
           payload: event.object,
@@ -141,7 +190,7 @@ export const creemWebhook = httpAction(async (ctx, request) => {
   } catch (error) {
     console.error("Creem webhook: Processing error", error);
     
-    await ctx.runMutation(internal.billing.webhooks.logBillingEvent, {
+    await ctx.runMutation(logBillingEventRef, {
       creemEventId: event.id,
       eventType: event.eventType,
       payload: event.object,

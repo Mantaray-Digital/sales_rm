@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "outDir": "./_generated"
+  },
+  "include": ["./**/*.ts", "./**/*.tsx"],
+  "exclude": ["./_generated", "./**/*.test.ts", "./**/*.test.tsx", "./test.setup.ts", "./**/__tests__/**"]
+}

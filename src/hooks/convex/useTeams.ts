@@ -1,16 +1,15 @@
 'use client';
 
-import { useQuery, useMutation } from 'convex/react';
+import { useQuery, useMutation, useConvexAuth } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
-import { useSessionId } from './useAuth';
 import { Id } from '../../../convex/_generated/dataModel';
 
 export function useTeams() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const teams = useQuery(
     api.teams.queries.list,
-    sessionId ? { sessionId } : 'skip'
+    isAuthenticated ? {} : 'skip'
   );
 
   return {
@@ -20,11 +19,11 @@ export function useTeams() {
 }
 
 export function useTeam(id: Id<'teams'> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const team = useQuery(
     api.teams.queries.getById,
-    sessionId && id ? { sessionId, id } : 'skip'
+    isAuthenticated && id ? { id } : 'skip'
   );
 
   return {
@@ -34,11 +33,11 @@ export function useTeam(id: Id<'teams'> | null) {
 }
 
 export function useOrgUsers() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const users = useQuery(
     api.teams.queries.getUsers,
-    sessionId ? { sessionId } : 'skip'
+    isAuthenticated ? {} : 'skip'
   );
 
   return {
@@ -48,11 +47,11 @@ export function useOrgUsers() {
 }
 
 export function useInvitations() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const invitations = useQuery(
     api.teams.queries.getInvitations,
-    sessionId ? { sessionId } : 'skip'
+    isAuthenticated ? {} : 'skip'
   );
 
   return {
@@ -62,11 +61,11 @@ export function useInvitations() {
 }
 
 export function useOrganization() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const organization = useQuery(
     api.teams.queries.getOrganization,
-    sessionId ? { sessionId } : 'skip'
+    isAuthenticated ? {} : 'skip'
   );
 
   return {
@@ -76,60 +75,60 @@ export function useOrganization() {
 }
 
 export function useCreateTeam() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const createTeamMutation = useMutation(api.teams.mutations.create);
 
   return async (data: { name: string; description?: string; managerId?: Id<'users'> }) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return createTeamMutation({ sessionId, ...data });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return createTeamMutation({ ...data });
   };
 }
 
 export function useUpdateTeam() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const updateTeamMutation = useMutation(api.teams.mutations.update);
 
   return async (
     id: Id<'teams'>,
     data: { name?: string; description?: string; managerId?: Id<'users'> }
   ) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return updateTeamMutation({ sessionId, id, ...data });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return updateTeamMutation({ id, ...data });
   };
 }
 
 export function useDeleteTeam() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const deleteTeamMutation = useMutation(api.teams.mutations.remove);
 
   return async (id: Id<'teams'>) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return deleteTeamMutation({ sessionId, id });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return deleteTeamMutation({ id });
   };
 }
 
 export function useAddTeamMember() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const addMemberMutation = useMutation(api.teams.mutations.addMember);
 
   return async (teamId: Id<'teams'>, userId: Id<'users'>) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return addMemberMutation({ sessionId, teamId, userId });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return addMemberMutation({ teamId, userId });
   };
 }
 
 export function useRemoveTeamMember() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const removeMemberMutation = useMutation(api.teams.mutations.removeMember);
 
   return async (teamId: Id<'teams'>, userId: Id<'users'>) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return removeMemberMutation({ sessionId, teamId, userId });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return removeMemberMutation({ teamId, userId });
   };
 }
 
 export function useInviteUser() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const inviteUserMutation = useMutation(api.teams.mutations.inviteUser);
 
   return async (data: {
@@ -139,46 +138,46 @@ export function useInviteUser() {
     customRoleId?: Id<'roles'>;
     teamId?: Id<'teams'>;
   }) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return inviteUserMutation({ sessionId, ...data });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return inviteUserMutation({ ...data });
   };
 }
 
 export function useUpdateUserRole() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const updateUserRoleMutation = useMutation(api.teams.mutations.updateUserRole);
 
   return async (
     userId: Id<'users'>,
     data: { role?: 'ADMIN' | 'MANAGER' | 'REP'; customRoleId?: Id<'roles'> }
   ) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return updateUserRoleMutation({ sessionId, userId, ...data });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return updateUserRoleMutation({ userId, ...data });
   };
 }
 
 export function useDeleteUser() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const deleteUserMutation = useMutation(api.teams.mutations.deleteUser);
 
   return async (userId: Id<'users'>) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return deleteUserMutation({ sessionId, userId });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return deleteUserMutation({ userId });
   };
 }
 
 export function useDeleteInvitation() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const deleteInvitationMutation = useMutation(api.teams.mutations.deleteInvitation);
 
   return async (invitationId: Id<'invitations'>) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return deleteInvitationMutation({ sessionId, invitationId });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return deleteInvitationMutation({ invitationId });
   };
 }
 
 export function useUpdateOrganization() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const updateOrgMutation = useMutation(api.teams.mutations.updateOrganization);
 
   return async (data: {
@@ -188,17 +187,17 @@ export function useUpdateOrganization() {
     dateFormat?: string;
     logoUrl?: string;
   }) => {
-    if (!sessionId) throw new Error('Not authenticated');
-    return updateOrgMutation({ sessionId, ...data });
+    if (!isAuthenticated) throw new Error('Not authenticated');
+    return updateOrgMutation({ ...data });
   };
 }
 
 export function useRoles() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const roles = useQuery(
     api.roles.queries.list,
-    sessionId ? { sessionId } : 'skip'
+    isAuthenticated ? {} : 'skip'
   );
 
   return {

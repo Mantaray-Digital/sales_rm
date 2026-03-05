@@ -1,10 +1,28 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import {
+  convexAuthNextjsMiddleware,
+  createRouteMatcher,
+  nextjsMiddlewareRedirect,
+} from "@convex-dev/auth/nextjs/server";
 
-export function middleware(_request: NextRequest) {
-  return NextResponse.next();
-}
+const isAuthPage = createRouteMatcher(["/signin", "/signup", "/forgot-password", "/reset-password"]);
+const isPublicPage = createRouteMatcher(["/", "/pricing", "/features", "/about", "/api/auth"]);
+
+export default convexAuthNextjsMiddleware(
+  async (request, { convexAuth }) => {
+    const isAuthenticated = await convexAuth.isAuthenticated();
+
+    // Authenticated user on auth pages → redirect to dashboard
+    if (isAuthenticated && isAuthPage(request)) {
+      return nextjsMiddlewareRedirect(request, "/dashboard");
+    }
+
+    // Unauthenticated user on protected pages → redirect to signin
+    if (!isAuthenticated && !isAuthPage(request) && !isPublicPage(request)) {
+      return nextjsMiddlewareRedirect(request, "/signin");
+    }
+  },
+);
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|convex|f/).*)'],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|convex|f/).*)"],
 };

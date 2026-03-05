@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { requireAuth } from "../lib/auth";
 
 export const create = mutation({
   args: {
-    sessionId: v.id("sessions"),
     name: v.string(),
     description: v.optional(v.string()),
     permissions: v.optional(v.array(v.object({
@@ -13,15 +13,7 @@ export const create = mutation({
     }))),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN") {
       throw new ConvexError("Only admins can create roles");
@@ -65,7 +57,6 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("roles"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -75,15 +66,7 @@ export const update = mutation({
     }))),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN") {
       throw new ConvexError("Only admins can update roles");
@@ -112,7 +95,7 @@ export const update = mutation({
       }
     }
 
-    const { sessionId, id, permissions, ...updateData } = args;
+    const { id, permissions, ...updateData } = args;
 
     await ctx.db.patch(id, {
       ...updateData,
@@ -144,19 +127,10 @@ export const update = mutation({
 
 export const remove = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("roles"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN") {
       throw new ConvexError("Only admins can delete roles");

@@ -1,21 +1,12 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { requireAuth } from "../lib/auth";
 
 export const list = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
+  args: {},
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lists = await ctx.db
       .query("leadLists")
@@ -58,19 +49,10 @@ export const list = query({
 
 export const getById = query({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leadLists"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const list = await ctx.db.get(args.id);
     if (!list || list.deletedAt || list.organizationId !== user.organizationId) {
@@ -110,19 +92,10 @@ export const getById = query({
 
 export const getStagesForList = query({
   args: {
-    sessionId: v.id("sessions"),
     listId: v.optional(v.id("leadLists")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (args.listId) {
       const list = await ctx.db.get(args.listId);
@@ -150,19 +123,9 @@ export const getStagesForList = query({
 });
 
 export const getAllLeadsCount = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
+  args: {},
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const leads = await ctx.db
       .query("leads")

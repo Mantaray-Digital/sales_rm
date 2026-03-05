@@ -1,4 +1,5 @@
 import { defineSchema, defineTable } from "convex/server";
+import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
 // ============================================
@@ -268,6 +269,10 @@ export const stepStatus = v.union(
 // ============================================
 
 export default defineSchema({
+  // Convex Auth tables (authSessions, authAccounts, authRefreshTokens,
+  // authVerificationCodes, authVerifiers, authRateLimits)
+  ...authTables,
+
   // ============================================
   // CORE ORGANIZATION & USER TABLES
   // ============================================
@@ -309,10 +314,20 @@ export default defineSchema({
     .index("by_role_permission", ["roleId", "permission"]),
 
   users: defineTable({
+    // --- Convex Auth fields ---
+    // name is required in our app (not optional like auth default)
+    image: v.optional(v.string()),
+    // email is required in our app (not optional like auth default)
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+
+    // --- App-specific fields ---
     organizationId: v.id("organizations"),
     teamId: v.optional(v.id("teams")),
     email: v.string(),
-    passwordHash: v.optional(v.string()),
+    passwordHash: v.optional(v.string()), // kept temporarily for data migration
     name: v.string(),
     role: userRole,
     customRoleId: v.optional(v.id("roles")),
@@ -325,7 +340,10 @@ export default defineSchema({
     updatedAt: v.number(),
     deletedAt: v.optional(v.number()),
   })
-    .index("by_email", ["email"])
+    // Auth library indexes
+    .index("email", ["email"])
+    .index("phone", ["phone"])
+    // App indexes
     .index("by_organization", ["organizationId"])
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_team", ["organizationId", "teamId"]),

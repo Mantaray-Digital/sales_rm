@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { requireAuth } from "../lib/auth";
 
 export const create = mutation({
   args: {
-    sessionId: v.id("sessions"),
     name: v.string(),
     description: v.optional(v.string()),
     color: v.string(),
@@ -14,15 +14,7 @@ export const create = mutation({
     useCustomStages: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && user.role !== "MANAGER") {
       throw new ConvexError("Only admins and managers can create lead lists");
@@ -58,7 +50,6 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leadLists"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -77,15 +68,7 @@ export const update = mutation({
     }))),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && user.role !== "MANAGER") {
       throw new ConvexError("Only admins and managers can update lead lists");
@@ -96,7 +79,7 @@ export const update = mutation({
       throw new ConvexError("List not found");
     }
 
-    const { sessionId, id, ...updateData } = args;
+    const { id, ...updateData } = args;
 
     await ctx.db.patch(id, {
       ...updateData,
@@ -109,19 +92,10 @@ export const update = mutation({
 
 export const remove = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leadLists"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN") {
       throw new ConvexError("Only admins can delete lead lists");
@@ -147,19 +121,10 @@ export const remove = mutation({
 
 export const setDefault = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leadLists"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN") {
       throw new ConvexError("Only admins can set default list");
@@ -191,19 +156,10 @@ export const setDefault = mutation({
 
 export const reorder = mutation({
   args: {
-    sessionId: v.id("sessions"),
     listIds: v.array(v.id("leadLists")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && user.role !== "MANAGER") {
       throw new ConvexError("Only admins and managers can reorder lists");
@@ -223,20 +179,11 @@ export const reorder = mutation({
 
 export const linkForm = mutation({
   args: {
-    sessionId: v.id("sessions"),
     listId: v.id("leadLists"),
     formId: v.id("forms"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const list = await ctx.db.get(args.listId);
     if (!list || list.deletedAt || list.organizationId !== user.organizationId) {
@@ -259,19 +206,10 @@ export const linkForm = mutation({
 
 export const unlinkForm = mutation({
   args: {
-    sessionId: v.id("sessions"),
     formId: v.id("forms"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const form = await ctx.db.get(args.formId);
     if (!form || form.organizationId !== user.organizationId) {

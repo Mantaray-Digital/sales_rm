@@ -1,21 +1,12 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { requireAuth } from "../lib/auth";
 
 export const list = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
+  args: {},
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const teams = await ctx.db
       .query("teams")
@@ -52,19 +43,10 @@ export const list = query({
 
 export const getById = query({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("teams"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const team = await ctx.db.get(args.id);
     if (!team || team.deletedAt || team.organizationId !== user.organizationId) {
@@ -113,19 +95,9 @@ export const getById = query({
 });
 
 export const getOrganization = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
+  args: {},
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const org = await ctx.db.get(user.organizationId);
     return org;
@@ -133,19 +105,9 @@ export const getOrganization = query({
 });
 
 export const getUsers = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
+  args: {},
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const users = await ctx.db
       .query("users")
@@ -183,19 +145,9 @@ export const getUsers = query({
 });
 
 export const getInvitations = query({
-  args: {
-    sessionId: v.id("sessions"),
-  },
+  args: {},
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const invitations = await ctx.db
       .query("invitations")

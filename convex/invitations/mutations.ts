@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { requireAuth } from "../lib/auth";
+import bcrypt from "bcryptjs";
 
 export const accept = mutation({
   args: {
@@ -30,7 +32,7 @@ export const accept = mutation({
     const normalizedEmail = invitation.email.toLowerCase().trim();
     const existingUser = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
+      .withIndex("email", (q) => q.eq("email", normalizedEmail))
       .first();
 
     if (existingUser && !existingUser.deletedAt) {
@@ -69,7 +71,7 @@ export const accept = mutation({
       organizationId: invitation.organizationId,
       teamId: invitation.teamId,
       email: normalizedEmail,
-      passwordHash: args.password,
+      passwordHash: bcrypt.hashSync(args.password, 12),
       name: args.name,
       role: invitation.role,
       customRoleId: invitation.customRoleId,
@@ -85,20 +87,8 @@ export const accept = mutation({
       updatedAt: now,
     });
 
-    const refreshToken = `refresh_${Math.random().toString(36).substring(2)}${Date.now()}`;
-    const sessionExpiresAt = now + 7 * 24 * 60 * 60 * 1000;
-
-    const sessionId = await ctx.db.insert("sessions", {
-      userId,
-      refreshToken,
-      expiresAt: sessionExpiresAt,
-      createdAt: now,
-    });
-
     return {
       userId,
-      sessionId,
-      refreshToken,
       user: {
         _id: userId,
         email: normalizedEmail,
@@ -146,19 +136,10 @@ export const getByToken = mutation({
 
 export const resend = mutation({
   args: {
-    sessionId: v.id("sessions"),
     invitationId: v.id("invitations"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -192,19 +173,10 @@ export const resend = mutation({
 
 export const revoke = mutation({
   args: {
-    sessionId: v.id("sessions"),
     invitationId: v.id("invitations"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");

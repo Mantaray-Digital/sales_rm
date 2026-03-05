@@ -1,8 +1,7 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useSessionId } from "./useAuth";
 import type {
   PipelineMetrics,
   PerformanceMetrics,
@@ -197,31 +196,31 @@ function generateAtRiskAlerts(
 }
 
 export function useDashboard() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
 
   const stats = useQuery(
     api.dashboard.queries.stats,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 
   const pipelineByStage = useQuery(
     api.dashboard.queries.pipelineByStage,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 
   const recentActivity = useQuery(
     api.dashboard.queries.recentActivity,
-    sessionId ? { sessionId, limit: 10 } : "skip"
+    isAuthenticated ? { limit: 10 } : "skip"
   );
 
   const upcomingTasks = useQuery(
     api.dashboard.queries.upcomingTasks,
-    sessionId ? { sessionId, limit: 10 } : "skip"
+    isAuthenticated ? { limit: 10 } : "skip"
   );
 
   const dealsClosingSoon = useQuery(
     api.dashboard.queries.dealsClosingSoon,
-    sessionId ? { sessionId, limit: 10, daysAhead: 30 } : "skip"
+    isAuthenticated ? { limit: 10, daysAhead: 30 } : "skip"
   );
 
   const isLoading = 
@@ -231,7 +230,7 @@ export function useDashboard() {
     upcomingTasks === undefined || 
     dealsClosingSoon === undefined;
 
-  const error = !sessionId ? new Error("Not authenticated") : null;
+  const error = !isAuthenticated ? new Error("Not authenticated") : null;
 
   const data: DashboardStats | undefined = !isLoading && stats && pipelineByStage
     ? {
@@ -296,43 +295,41 @@ export function useDashboard() {
 }
 
 export function useDashboardStats() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.dashboard.queries.stats,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function usePipelineOverview() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.dashboard.queries.pipelineByStage,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function useRecentActivity(limit?: number) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.dashboard.queries.recentActivity,
-    sessionId ? { sessionId, limit } : "skip"
+    isAuthenticated ? { limit } : "skip"
   );
 }
 
 export function useDashboardUpcomingTasks(limit?: number) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.dashboard.queries.upcomingTasks,
-    sessionId ? { sessionId, limit } : "skip"
+    isAuthenticated ? { limit } : "skip"
   );
 }
 
 export function useDealsClosingSoon(daysAhead?: number, limit?: number) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.dashboard.queries.dealsClosingSoon,
-    sessionId ? { sessionId, daysAhead, limit } : "skip"
+    isAuthenticated ? { daysAhead, limit } : "skip"
   );
 }
-
-

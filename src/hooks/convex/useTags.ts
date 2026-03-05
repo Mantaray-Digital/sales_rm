@@ -1,16 +1,15 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 
 export function useTags() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.tags.queries.list,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
@@ -22,17 +21,17 @@ type CreateTagData = {
 
 export function useCreateTag() {
   const createMutation = useMutation(api.tags.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createTag = useCallback(
     async (data: CreateTagData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        return await createMutation({ ...data });
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create tag";
         setError(message);
@@ -41,7 +40,7 @@ export function useCreateTag() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createTag, isLoading, error };
@@ -49,20 +48,20 @@ export function useCreateTag() {
 
 export function useUpdateTag() {
   const updateMutation = useMutation(api.tags.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const updateTag = useCallback(
     async (id: Id<"tags">, data: { name?: string; color?: string }) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        return await updateMutation({ id, ...data });
       } finally {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateTag, isLoading };
@@ -70,20 +69,20 @@ export function useUpdateTag() {
 
 export function useDeleteTag() {
   const deleteMutation = useMutation(api.tags.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteTag = useCallback(
     async (id: Id<"tags">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        return await deleteMutation({ id });
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteTag, isLoading };

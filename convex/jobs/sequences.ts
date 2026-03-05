@@ -1,5 +1,4 @@
 import { internalMutation, internalAction } from "../_generated/server";
-import { internal } from "../_generated/api";
 
 export const processScheduledEmails = internalMutation({
   args: {},

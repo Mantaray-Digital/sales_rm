@@ -27,7 +27,7 @@ export const seedDemoAccount = mutation({
     // Check if demo account already exists
     const existingUser = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", "demo@salesrm.com"))
+      .withIndex("email", (q) => q.eq("email", "demo@salesrm.com"))
       .first();
 
     if (existingUser) {

@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
 
@@ -18,18 +17,18 @@ type AccountListParams = {
 };
 
 export function useAccounts(params?: AccountListParams) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.accounts.queries.list,
-    sessionId ? { sessionId, ...params } : "skip"
+    isAuthenticated ? { ...params } : "skip"
   );
 }
 
 export function useAccount(id: Id<"accounts"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.accounts.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
@@ -52,17 +51,17 @@ type CreateAccountData = {
 
 export function useCreateAccount() {
   const createMutation = useMutation(api.accounts.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createAccount = useCallback(
     async (data: CreateAccountData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await createMutation({ sessionId, ...data });
+        const result = await createMutation({ ...data });
         analytics.accounts.created(result, data.industry);
         return result;
       } catch (e) {
@@ -74,7 +73,7 @@ export function useCreateAccount() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createAccount, isLoading, error };
@@ -84,17 +83,17 @@ type UpdateAccountData = Partial<CreateAccountData>;
 
 export function useUpdateAccount() {
   const updateMutation = useMutation(api.accounts.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const updateAccount = useCallback(
     async (id: Id<"accounts">, data: UpdateAccountData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ id, ...data });
         analytics.accounts.updated(id);
         return result;
       } catch (e) {
@@ -105,7 +104,7 @@ export function useUpdateAccount() {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateAccount, isLoading, error };
@@ -113,22 +112,22 @@ export function useUpdateAccount() {
 
 export function useDeleteAccount() {
   const deleteMutation = useMutation(api.accounts.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteAccount = useCallback(
     async (id: Id<"accounts">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ id });
         analytics.accounts.deleted(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteAccount, isLoading };

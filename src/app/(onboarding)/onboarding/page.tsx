@@ -14,8 +14,8 @@ import {
   Mail,
   CreditCard,
 } from 'lucide-react';
-import { useCurrentUser, useSessionId } from '@/hooks/convex/useAuth';
-import { useMutation, useAction } from 'convex/react';
+import { useCurrentUser } from '@/hooks/convex/useAuth';
+import { useConvexAuth, useMutation, useAction } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 
 // Pro product ID from Creem (test mode)
@@ -71,7 +71,7 @@ const PLANS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const currentUser = useCurrentUser();
   const completeOnboarding = useMutation(api.auth.mutations.completeOnboarding);
   const createCheckout = useAction(api.billing.checkout.createCheckoutSession);
@@ -81,7 +81,7 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
 
   const handleContinue = async () => {
-    if (!sessionId || !currentUser) return;
+    if (!isAuthenticated || !currentUser) return;
     
     setIsLoading(true);
     setError(null);
@@ -89,7 +89,6 @@ export default function OnboardingPage() {
     try {
       if (selectedPlan === 'STARTER') {
         await completeOnboarding({
-          sessionId,
           plan: 'STARTER',
         });
         router.push('/dashboard');
@@ -99,7 +98,7 @@ export default function OnboardingPage() {
           organizationId: currentUser.organizationId,
           productId: CREEM_PRO_PRODUCT_ID,
           seats: 1,
-          successUrl: `${baseUrl}/onboarding/success?session_id=${sessionId}`,
+          successUrl: `${baseUrl}/onboarding/success`,
           cancelUrl: `${baseUrl}/onboarding`,
           customerEmail: currentUser.email,
           customerName: currentUser.name,
@@ -118,7 +117,7 @@ export default function OnboardingPage() {
     }
   };
 
-  if (!currentUser || !sessionId) {
+  if (!currentUser || !isAuthenticated) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="animate-pulse text-zinc-500">Loading...</div>

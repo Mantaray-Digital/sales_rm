@@ -1,8 +1,7 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 
 export type Organization = {
@@ -24,10 +23,10 @@ export type Organization = {
 };
 
 export function useOrganization() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.organization.queries.get,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
@@ -42,18 +41,17 @@ export type UpdateOrganizationData = {
 
 export function useUpdateOrganization() {
   const updateMutation = useMutation(api.organization.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const updateOrganization = useCallback(
     async (data: UpdateOrganizationData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
         await updateMutation({
-          sessionId,
           ...data,
           logoUrl: data.logoUrl ?? undefined,
           billingEmail: data.billingEmail ?? undefined,
@@ -67,7 +65,7 @@ export function useUpdateOrganization() {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateOrganization, isLoading, error };

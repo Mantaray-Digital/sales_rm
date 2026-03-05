@@ -1,42 +1,49 @@
-import { cronJobs } from "convex/server";
-import { internal } from "../_generated/api";
+import { cronJobs, makeFunctionReference } from "convex/server";
 
+// Use makeFunctionReference to avoid TS2589 "excessively deep" error caused by
+// FilterApi recursively traversing 59 tables when resolving `internal.*` types.
+const processRemindersRef = makeFunctionReference<"mutation">("jobs/tasks:processReminders");
+const processEscalationsRef = makeFunctionReference<"mutation">("jobs/tasks:processEscalations");
+const processOverdueRef = makeFunctionReference<"mutation">("jobs/tasks:processOverdue");
+const processScheduledEmailsRef = makeFunctionReference<"mutation">("jobs/sequences:processScheduledEmails");
+const expiredSessionsRef = makeFunctionReference<"mutation">("jobs/cleanup:expiredSessions");
+const expiredInvitationsRef = makeFunctionReference<"mutation">("jobs/cleanup:expiredInvitations");
 const crons = cronJobs();
 
 crons.interval(
   "process task reminders",
   { minutes: 5 },
-  internal.jobs.tasks.processReminders
+  processRemindersRef
 );
 
 crons.interval(
   "process task escalations",
   { minutes: 15 },
-  internal.jobs.tasks.processEscalations
+  processEscalationsRef
 );
 
 crons.interval(
   "process overdue tasks",
   { hours: 1 },
-  internal.jobs.tasks.processOverdue
+  processOverdueRef
 );
 
 crons.interval(
   "process email sequences",
   { minutes: 5 },
-  internal.jobs.sequences.processScheduledEmails
+  processScheduledEmailsRef
 );
 
 crons.interval(
   "cleanup expired sessions",
   { hours: 6 },
-  internal.jobs.cleanup.expiredSessions
+  expiredSessionsRef
 );
 
 crons.interval(
   "cleanup expired invitations",
   { hours: 24 },
-  internal.jobs.cleanup.expiredInvitations
+  expiredInvitationsRef
 );
 
 export default crons;

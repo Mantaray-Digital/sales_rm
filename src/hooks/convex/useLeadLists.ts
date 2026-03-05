@@ -1,40 +1,39 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 
 export function useLeadLists() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leadLists.queries.list,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function useLeadList(id: Id<"leadLists"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leadLists.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
 export function useLeadListStages(listId?: Id<"leadLists"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leadLists.queries.getStagesForList,
-    sessionId ? { sessionId, listId: listId ?? undefined } : "skip"
+    isAuthenticated ? { listId: listId ?? undefined } : "skip"
   );
 }
 
 export function useAllLeadsCount() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leadLists.queries.getAllLeadsCount,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
@@ -50,17 +49,17 @@ type CreateLeadListData = {
 
 export function useCreateLeadList() {
   const createMutation = useMutation(api.leadLists.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createLeadList = useCallback(
     async (data: CreateLeadListData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        return await createMutation({ sessionId, ...data });
+        return await createMutation({ ...data });
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create lead list";
         setError(message);
@@ -69,7 +68,7 @@ export function useCreateLeadList() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createLeadList, isLoading, error };
@@ -95,17 +94,17 @@ type UpdateLeadListData = {
 
 export function useUpdateLeadList() {
   const updateMutation = useMutation(api.leadLists.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const updateLeadList = useCallback(
     async (id: Id<"leadLists">, data: UpdateLeadListData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        return await updateMutation({ id, ...data });
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to update lead list";
         setError(message);
@@ -114,7 +113,7 @@ export function useUpdateLeadList() {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateLeadList, isLoading, error };
@@ -122,20 +121,20 @@ export function useUpdateLeadList() {
 
 export function useDeleteLeadList() {
   const deleteMutation = useMutation(api.leadLists.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteLeadList = useCallback(
     async (id: Id<"leadLists">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        return await deleteMutation({ id });
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteLeadList, isLoading };
@@ -143,20 +142,20 @@ export function useDeleteLeadList() {
 
 export function useSetDefaultLeadList() {
   const setDefaultMutation = useMutation(api.leadLists.mutations.setDefault);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const setDefaultLeadList = useCallback(
     async (id: Id<"leadLists">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await setDefaultMutation({ sessionId, id });
+        return await setDefaultMutation({ id });
       } finally {
         setIsLoading(false);
       }
     },
-    [setDefaultMutation, sessionId]
+    [setDefaultMutation, isAuthenticated]
   );
 
   return { setDefaultLeadList, isLoading };
@@ -164,20 +163,20 @@ export function useSetDefaultLeadList() {
 
 export function useReorderLeadLists() {
   const reorderMutation = useMutation(api.leadLists.mutations.reorder);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const reorderLeadLists = useCallback(
     async (listIds: Id<"leadLists">[]) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await reorderMutation({ sessionId, listIds });
+        return await reorderMutation({ listIds });
       } finally {
         setIsLoading(false);
       }
     },
-    [reorderMutation, sessionId]
+    [reorderMutation, isAuthenticated]
   );
 
   return { reorderLeadLists, isLoading };
@@ -185,20 +184,20 @@ export function useReorderLeadLists() {
 
 export function useLinkFormToList() {
   const linkMutation = useMutation(api.leadLists.mutations.linkForm);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const linkFormToList = useCallback(
     async (listId: Id<"leadLists">, formId: Id<"forms">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await linkMutation({ sessionId, listId, formId });
+        return await linkMutation({ listId, formId });
       } finally {
         setIsLoading(false);
       }
     },
-    [linkMutation, sessionId]
+    [linkMutation, isAuthenticated]
   );
 
   return { linkFormToList, isLoading };
@@ -206,20 +205,20 @@ export function useLinkFormToList() {
 
 export function useUnlinkFormFromList() {
   const unlinkMutation = useMutation(api.leadLists.mutations.unlinkForm);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const unlinkFormFromList = useCallback(
     async (formId: Id<"forms">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await unlinkMutation({ sessionId, formId });
+        return await unlinkMutation({ formId });
       } finally {
         setIsLoading(false);
       }
     },
-    [unlinkMutation, sessionId]
+    [unlinkMutation, isAuthenticated]
   );
 
   return { unlinkFormFromList, isLoading };

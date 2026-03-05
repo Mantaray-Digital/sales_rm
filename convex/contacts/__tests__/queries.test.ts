@@ -32,18 +32,13 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const sessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'test-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
-        });
+      const authedT = t.withIdentity({
+        subject: userId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + userId,
       });
 
-      const result = await t.query(api.contacts.queries.listLegacy, {
-        sessionId,
-      });
+      const result = await authedT.query(api.contacts.queries.listLegacy, {});
 
       expect(result.data).toEqual([]);
       expect(result.meta.total).toBe(0);
@@ -75,15 +70,6 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const sessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'test-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
-        });
-      });
-
       await t.run(async (ctx) => {
         await ctx.db.insert('contacts', {
           organizationId: orgId,
@@ -111,9 +97,13 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const result = await t.query(api.contacts.queries.listLegacy, {
-        sessionId,
+      const authedT = t.withIdentity({
+        subject: userId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + userId,
       });
+
+      const result = await authedT.query(api.contacts.queries.listLegacy, {});
 
       expect(result.data).toHaveLength(2);
       expect(result.meta.total).toBe(2);
@@ -141,15 +131,6 @@ describe('Contacts Queries', () => {
           tokenVersion: 0,
           createdAt: Date.now(),
           updatedAt: Date.now(),
-        });
-      });
-
-      const sessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'test-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
         });
       });
 
@@ -189,8 +170,13 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const result = await t.query(api.contacts.queries.listLegacy, {
-        sessionId,
+      const authedT = t.withIdentity({
+        subject: userId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + userId,
+      });
+
+      const result = await authedT.query(api.contacts.queries.listLegacy, {
         status: 'LEAD',
       });
 
@@ -223,15 +209,6 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const sessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'test-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
-        });
-      });
-
       await t.run(async (ctx) => {
         await ctx.db.insert('contacts', {
           organizationId: orgId,
@@ -259,8 +236,13 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const result = await t.query(api.contacts.queries.listLegacy, {
-        sessionId,
+      const authedT = t.withIdentity({
+        subject: userId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + userId,
+      });
+
+      const result = await authedT.query(api.contacts.queries.listLegacy, {
         search: 'john',
       });
 
@@ -268,42 +250,11 @@ describe('Contacts Queries', () => {
       expect(result.data[0].name).toBe('John Doe');
     });
 
-    it('should throw error for expired session', async () => {
+    it('should throw error for unauthenticated user', async () => {
       const t = convexTest(schema, modules);
 
-      const orgId = await t.run(async (ctx) => {
-        return await ctx.db.insert('organizations', {
-          name: 'Test Org',
-          status: 'ACTIVE',
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        });
-      });
-
-      const userId = await t.run(async (ctx) => {
-        return await ctx.db.insert('users', {
-          organizationId: orgId,
-          email: 'admin@test.com',
-          name: 'Admin User',
-          role: 'ADMIN',
-          isOwner: true,
-          tokenVersion: 0,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        });
-      });
-
-      const expiredSessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'expired-token',
-          expiresAt: Date.now() - 1000,
-          createdAt: Date.now() - 2000,
-        });
-      });
-
       await expect(
-        t.query(api.contacts.queries.listLegacy, { sessionId: expiredSessionId })
+        t.query(api.contacts.queries.listLegacy, {})
       ).rejects.toThrow('Unauthorized');
     });
 
@@ -345,15 +296,6 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const repSessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId: repId,
-          refreshToken: 'rep-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
-        });
-      });
-
       await t.run(async (ctx) => {
         await ctx.db.insert('contacts', {
           organizationId: orgId,
@@ -379,9 +321,13 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const result = await t.query(api.contacts.queries.listLegacy, {
-        sessionId: repSessionId,
+      const repAuthedT = t.withIdentity({
+        subject: repId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + repId,
       });
+
+      const result = await repAuthedT.query(api.contacts.queries.listLegacy, {});
 
       expect(result.data).toHaveLength(1);
       expect(result.data[0].name).toBe('Rep Contact');
@@ -414,15 +360,6 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const sessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'test-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
-        });
-      });
-
       const contactId = await t.run(async (ctx) => {
         return await ctx.db.insert('contacts', {
           organizationId: orgId,
@@ -438,8 +375,13 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const result = await t.query(api.contacts.queries.getById, {
-        sessionId,
+      const authedT = t.withIdentity({
+        subject: userId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + userId,
+      });
+
+      const result = await authedT.query(api.contacts.queries.getById, {
         id: contactId,
       });
 
@@ -474,15 +416,6 @@ describe('Contacts Queries', () => {
         });
       });
 
-      const sessionId = await t.run(async (ctx) => {
-        return await ctx.db.insert('sessions', {
-          userId,
-          refreshToken: 'test-token',
-          expiresAt: Date.now() + 1000 * 60 * 60,
-          createdAt: Date.now(),
-        });
-      });
-
       const contactId = await t.run(async (ctx) => {
         return await ctx.db.insert('contacts', {
           organizationId: orgId,
@@ -498,8 +431,14 @@ describe('Contacts Queries', () => {
         });
       });
 
+      const authedT = t.withIdentity({
+        subject: userId,
+        issuer: 'https://example.com',
+        tokenIdentifier: 'https://example.com|' + userId,
+      });
+
       await expect(
-        t.query(api.contacts.queries.getById, { sessionId, id: contactId })
+        authedT.query(api.contacts.queries.getById, { id: contactId })
       ).rejects.toThrow('Contact not found');
     });
   });
