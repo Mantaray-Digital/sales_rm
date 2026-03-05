@@ -1,5 +1,0 @@
-.vercel
-.env*.local
-
-# Vercel build output (generated from src/index.ts)
-api/index.js
