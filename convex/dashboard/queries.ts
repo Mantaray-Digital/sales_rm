@@ -1,21 +1,13 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { requireAuth } from "../lib/auth";
 
 export const stats = query({
   args: {
-    sessionId: v.id("sessions"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const [contacts, accounts, deals, tasks] = await Promise.all([
       ctx.db
@@ -76,18 +68,9 @@ export const stats = query({
 
 export const pipelineByStage = query({
   args: {
-    sessionId: v.id("sessions"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const [stages, deals] = await Promise.all([
       ctx.db
@@ -124,19 +107,10 @@ export const pipelineByStage = query({
 
 export const recentActivity = query({
   args: {
-    sessionId: v.id("sessions"),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const limit = args.limit || 10;
 
@@ -172,19 +146,10 @@ export const recentActivity = query({
 
 export const upcomingTasks = query({
   args: {
-    sessionId: v.id("sessions"),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const limit = args.limit || 5;
 
@@ -221,20 +186,11 @@ export const upcomingTasks = query({
 
 export const dealsClosingSoon = query({
   args: {
-    sessionId: v.id("sessions"),
     daysAhead: v.optional(v.number()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const daysAhead = args.daysAhead || 30;
     const limit = args.limit || 5;
@@ -276,19 +232,10 @@ export const dealsClosingSoon = query({
 
 export const performanceMetrics = query({
   args: {
-    sessionId: v.id("sessions"),
     period: v.optional(v.union(v.literal("month"), v.literal("quarter"), v.literal("year"))),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const now = Date.now();
     const period = args.period || "month";
@@ -365,19 +312,10 @@ export const performanceMetrics = query({
 
 export const activityByType = query({
   args: {
-    sessionId: v.id("sessions"),
     days: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const days = args.days || 30;
     const startDate = Date.now() - days * 24 * 60 * 60 * 1000;
@@ -407,20 +345,11 @@ export const activityByType = query({
 
 export const stalledDeals = query({
   args: {
-    sessionId: v.id("sessions"),
     stalledDays: v.optional(v.number()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const stalledDays = args.stalledDays || 7;
     const limit = args.limit || 10;
@@ -473,21 +402,12 @@ export const stalledDeals = query({
 
 export const orgWideTasks = query({
   args: {
-    sessionId: v.id("sessions"),
     status: v.optional(v.union(v.literal("TODO"), v.literal("IN_PROGRESS"), v.literal("COMPLETED"))),
     overdueOnly: v.optional(v.boolean()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const limit = args.limit || 20;
     const now = Date.now();

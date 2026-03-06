@@ -2,10 +2,10 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { leadStatus, temperature, priority, lostReason, activityType, callOutcome, outcome } from "../schema";
+import { requireAuth } from "../lib/auth";
 
 export const create = mutation({
   args: {
-    sessionId: v.id("sessions"),
     firstName: v.optional(v.string()),
     lastName: v.optional(v.string()),
     email: v.optional(v.string()),
@@ -24,22 +24,14 @@ export const create = mutation({
     tagIds: v.optional(v.array(v.id("tags"))),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const stage = await ctx.db.get(args.stageId);
     if (!stage || stage.organizationId !== user.organizationId) {
       throw new ConvexError("Invalid stage");
     }
 
-    const { sessionId, tagIds, ...leadData } = args;
+    const { tagIds, ...leadData } = args;
     const now = Date.now();
 
     const leadId = await ctx.db.insert("leads", {
@@ -69,7 +61,6 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     firstName: v.optional(v.string()),
     lastName: v.optional(v.string()),
@@ -89,15 +80,7 @@ export const update = mutation({
     tagIds: v.optional(v.array(v.id("tags"))),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -108,7 +91,7 @@ export const update = mutation({
       throw new ConvexError("Permission denied");
     }
 
-    const { sessionId, id, tagIds, stageId, ...updateData } = args;
+    const { id, tagIds, stageId, ...updateData } = args;
     const now = Date.now();
 
     if (stageId && stageId !== lead.stageId) {
@@ -160,20 +143,11 @@ export const update = mutation({
 
 export const moveStage = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     stageId: v.id("leadStages"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -215,20 +189,11 @@ export const moveStage = mutation({
 
 export const updateScore = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     score: v.number(),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -254,20 +219,11 @@ export const updateScore = mutation({
 
 export const updateOwner = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     ownerId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -294,22 +250,13 @@ export const updateOwner = mutation({
 
 export const convertToContact = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     accountId: v.optional(v.id("accounts")),
     createNewAccount: v.optional(v.boolean()),
     accountName: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -381,7 +328,6 @@ export const convertToContact = mutation({
 
 export const convertToDeal = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     accountId: v.optional(v.id("accounts")),
     createNewAccount: v.optional(v.boolean()),
@@ -392,15 +338,7 @@ export const convertToDeal = mutation({
     expectedCloseDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -508,19 +446,10 @@ export const convertToDeal = mutation({
 
 export const remove = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -542,20 +471,11 @@ export const remove = mutation({
 
 export const bulkMoveStage = mutation({
   args: {
-    sessionId: v.id("sessions"),
     leadIds: v.array(v.id("leads")),
     stageId: v.id("leadStages"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role === "REP") {
       throw new ConvexError("Permission denied");
@@ -586,20 +506,11 @@ export const bulkMoveStage = mutation({
 
 export const bulkUpdateOwner = mutation({
   args: {
-    sessionId: v.id("sessions"),
     leadIds: v.array(v.id("leads")),
     ownerId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role === "REP") {
       throw new ConvexError("Permission denied");
@@ -630,19 +541,10 @@ export const bulkUpdateOwner = mutation({
 
 export const bulkDelete = mutation({
   args: {
-    sessionId: v.id("sessions"),
     leadIds: v.array(v.id("leads")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role === "REP") {
       throw new ConvexError("Permission denied");
@@ -668,21 +570,12 @@ export const bulkDelete = mutation({
 
 export const markAsLost = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     reason: lostReason,
     reasonOther: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -721,22 +614,13 @@ export const markAsLost = mutation({
 
 export const snoozeLead = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("leads"),
     snoozeUntil: v.number(),
     reason: v.optional(v.string()),
     createTask: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.id);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -792,7 +676,6 @@ export const snoozeLead = mutation({
 
 export const logActivity = mutation({
   args: {
-    sessionId: v.id("sessions"),
     leadId: v.id("leads"),
     type: activityType,
     subject: v.string(),
@@ -803,15 +686,7 @@ export const logActivity = mutation({
     occurredAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.leadId);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -845,7 +720,6 @@ export const logActivity = mutation({
 
 export const createTask = mutation({
   args: {
-    sessionId: v.id("sessions"),
     leadId: v.id("leads"),
     title: v.string(),
     description: v.optional(v.string()),
@@ -854,15 +728,7 @@ export const createTask = mutation({
     assigneeId: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const lead = await ctx.db.get(args.leadId);
     if (!lead || lead.deletedAt || lead.organizationId !== user.organizationId) {
@@ -908,19 +774,10 @@ export const createTask = mutation({
 
 export const completeTask = mutation({
   args: {
-    sessionId: v.id("sessions"),
     taskId: v.id("tasks"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const task = await ctx.db.get(args.taskId);
     if (!task || task.deletedAt || task.organizationId !== user.organizationId) {

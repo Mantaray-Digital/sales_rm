@@ -1,14 +1,12 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
-import { Id } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
 import * as bcrypt from "bcryptjs";
-import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "../lib/permissions";
 import { rateLimiter } from "../lib/rateLimiter";
+import { requireAuth } from "../lib/auth";
+import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "../lib/permissions";
 
 const BCRYPT_COST = 12;
-const ACCESS_TOKEN_EXPIRY = 15 * 60 * 1000;
-const REFRESH_TOKEN_EXPIRY = 7 * 24 * 60 * 60 * 1000;
 
 function generateToken(length: number = 64): string {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -19,33 +17,23 @@ function generateToken(length: number = 64): string {
   return token;
 }
 
-export const register = mutation({
+// ---------------------------------------------------------------------------
+// Internal mutations used by ConvexCredentials authorize handler
+// ---------------------------------------------------------------------------
+
+export const createUserWithOrg = internalMutation({
   args: {
     email: v.string(),
-    password: v.string(),
     name: v.string(),
-    organizationName: v.optional(v.string()),
+    passwordHash: v.string(),
+    organizationName: v.string(),
   },
   handler: async (ctx, args) => {
-    const normalizedEmail = args.email.toLowerCase().trim();
-    
-    // Rate limit registration by email
-    await rateLimiter.limit(ctx, "register", { key: normalizedEmail, throws: true });
-    
-    const existingUser = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
-      .first();
-
-    if (existingUser) {
-      throw new ConvexError("User with this email already exists");
-    }
-
-    const passwordHash = bcrypt.hashSync(args.password, BCRYPT_COST);
     const now = Date.now();
 
+    // Create organization
     const organizationId = await ctx.db.insert("organizations", {
-      name: args.organizationName || `${args.name}'s Organization`,
+      name: args.organizationName,
       timezone: "UTC",
       currency: "USD",
       status: "ACTIVE",
@@ -54,6 +42,7 @@ export const register = mutation({
       updatedAt: now,
     });
 
+    // Create default roles
     const adminRoleData = DEFAULT_ROLES.ADMIN;
     const adminRoleId = await ctx.db.insert("roles", {
       organizationId,
@@ -91,6 +80,7 @@ export const register = mutation({
       }
     }
 
+    // Create default deal stages
     for (const stage of DEFAULT_DEAL_STAGES) {
       await ctx.db.insert("dealStages", {
         organizationId,
@@ -104,6 +94,7 @@ export const register = mutation({
       });
     }
 
+    // Create default lead stages
     for (const stage of DEFAULT_LEAD_STAGES) {
       await ctx.db.insert("leadStages", {
         organizationId,
@@ -118,9 +109,10 @@ export const register = mutation({
       });
     }
 
+    // Create user
     const userId = await ctx.db.insert("users", {
-      email: normalizedEmail,
-      passwordHash,
+      email: args.email,
+      passwordHash: args.passwordHash,
       name: args.name,
       role: "ADMIN",
       organizationId,
@@ -131,211 +123,27 @@ export const register = mutation({
       updatedAt: now,
     });
 
-    const refreshToken = generateToken();
-    const sessionId = await ctx.db.insert("sessions", {
-      userId,
-      refreshToken,
-      expiresAt: now + REFRESH_TOKEN_EXPIRY,
-      createdAt: now,
-    });
-
-    const user = await ctx.db.get(userId);
-
-    return {
-      user: {
-        _id: userId,
-        email: user!.email,
-        name: user!.name,
-        role: user!.role,
-        organizationId: user!.organizationId,
-        isOwner: user!.isOwner,
-        createdAt: user!.createdAt,
-      },
-      sessionId,
-      refreshToken,
-      expiresIn: ACCESS_TOKEN_EXPIRY,
-    };
+    return { userId, organizationId };
   },
 });
 
-export const login = mutation({
-  args: {
-    email: v.string(),
-    password: v.string(),
-  },
+export const updateLastLogin = internalMutation({
+  args: { userId: v.id("users") },
   handler: async (ctx, args) => {
-    const normalizedEmail = args.email.toLowerCase().trim();
-    
-    await rateLimiter.limit(ctx, "login", { key: normalizedEmail, throws: true });
-    
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .first();
-
-    if (!user || !user.passwordHash) {
-      throw new ConvexError("Invalid credentials");
-    }
-
-    const isPasswordValid = bcrypt.compareSync(args.password, user.passwordHash);
-    if (!isPasswordValid) {
-      await rateLimiter.limit(ctx, "loginFailed", { key: normalizedEmail, throws: true });
-      throw new ConvexError("Invalid credentials");
-    }
-
-    const now = Date.now();
-
-    await ctx.db.patch(user._id, { lastLoginAt: now });
-
-    const refreshToken = generateToken();
-    const sessionId = await ctx.db.insert("sessions", {
-      userId: user._id,
-      refreshToken,
-      expiresAt: now + REFRESH_TOKEN_EXPIRY,
-      createdAt: now,
-    });
-
-    return {
-      user: {
-        _id: user._id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        organizationId: user.organizationId,
-        teamId: user.teamId,
-        avatarUrl: user.avatarUrl,
-        customRoleId: user.customRoleId,
-        isOwner: user.isOwner,
-        createdAt: user.createdAt,
-      },
-      sessionId,
-      refreshToken,
-      expiresIn: ACCESS_TOKEN_EXPIRY,
-    };
+    await ctx.db.patch(args.userId, { lastLoginAt: Date.now() });
   },
 });
 
-export const refresh = mutation({
-  args: {
-    refreshToken: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const session = await ctx.db
-      .query("sessions")
-      .withIndex("by_refresh_token", (q) => q.eq("refreshToken", args.refreshToken))
-      .first();
-
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Invalid or expired refresh token");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
-
-    const now = Date.now();
-
-    await ctx.db.delete(session._id);
-
-    const newRefreshToken = generateToken();
-    const newSessionId = await ctx.db.insert("sessions", {
-      userId: user._id,
-      refreshToken: newRefreshToken,
-      expiresAt: now + REFRESH_TOKEN_EXPIRY,
-      createdAt: now,
-    });
-
-    return {
-      user: {
-        _id: user._id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        organizationId: user.organizationId,
-        teamId: user.teamId,
-        avatarUrl: user.avatarUrl,
-        customRoleId: user.customRoleId,
-        isOwner: user.isOwner,
-        createdAt: user.createdAt,
-      },
-      sessionId: newSessionId,
-      refreshToken: newRefreshToken,
-      expiresIn: ACCESS_TOKEN_EXPIRY,
-    };
-  },
-});
-
-export const logout = mutation({
-  args: {
-    sessionId: v.id("sessions"),
-  },
-  handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (session) {
-      await ctx.db.delete(session._id);
-    }
-    return { success: true };
-  },
-});
-
-export const forgotPassword = mutation({
-  args: {
-    email: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const normalizedEmail = args.email.toLowerCase().trim();
-    
-    await rateLimiter.limit(ctx, "forgotPassword", { key: normalizedEmail, throws: true });
-    
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .first();
-
-    if (!user || !user.passwordHash) {
-      return { message: "If an account with that email exists, a password reset link has been sent." };
-    }
-
-    const token = generateToken();
-    const now = Date.now();
-    const expiresAt = now + 60 * 60 * 1000;
-
-    await ctx.db.insert("passwordResets", {
-      organizationId: user.organizationId,
-      userId: user._id,
-      email: user.email,
-      token,
-      expiresAt,
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    return { 
-      message: "If an account with that email exists, a password reset link has been sent.",
-      _internal: { token, userId: user._id },
-    };
-  },
-});
+// ---------------------------------------------------------------------------
+// Public mutations
+// ---------------------------------------------------------------------------
 
 export const completeOnboarding = mutation({
   args: {
-    sessionId: v.id("sessions"),
     plan: v.union(v.literal("STARTER"), v.literal("PRO")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Invalid or expired session");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
-
+    const user = await requireAuth(ctx);
     const now = Date.now();
 
     const existingSubscription = await ctx.db
@@ -368,8 +176,6 @@ export const completeOnboarding = mutation({
         });
       }
     }
-    // PRO plan: Subscription is created/updated by Creem webhook (checkout.completed)
-    // We just mark onboarding as complete here
 
     await ctx.db.patch(user._id, {
       hasCompletedOnboarding: true,
@@ -377,6 +183,46 @@ export const completeOnboarding = mutation({
     });
 
     return { success: true, plan: args.plan };
+  },
+});
+
+export const forgotPassword = mutation({
+  args: {
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const normalizedEmail = args.email.toLowerCase().trim();
+    
+    await rateLimiter.limit(ctx, "forgotPassword", { key: normalizedEmail, throws: true });
+    
+    const user = await ctx.db
+      .query("users")
+      .withIndex("email", (q) => q.eq("email", normalizedEmail))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
+      .first();
+
+    if (!user || !user.passwordHash) {
+      return { message: "If an account with that email exists, a password reset link has been sent." };
+    }
+
+    const token = generateToken();
+    const now = Date.now();
+    const expiresAt = now + 60 * 60 * 1000;
+
+    await ctx.db.insert("passwordResets", {
+      organizationId: user.organizationId,
+      userId: user._id,
+      email: user.email,
+      token,
+      expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return { 
+      message: "If an account with that email exists, a password reset link has been sent.",
+      _internal: { token, userId: user._id },
+    };
   },
 });
 
@@ -441,13 +287,22 @@ export const resetPassword = mutation({
       updatedAt: now,
     });
 
+    // Invalidate old custom sessions (kept for backward compat during migration)
     const sessions = await ctx.db
       .query("sessions")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .collect();
-
     for (const session of sessions) {
       await ctx.db.delete(session._id);
+    }
+
+    // Invalidate auth sessions so user must re-authenticate
+    const authSessions = await ctx.db
+      .query("authSessions")
+      .filter((q) => q.eq(q.field("userId"), user._id))
+      .collect();
+    for (const authSession of authSessions) {
+      await ctx.db.delete(authSession._id);
     }
 
     return { message: "Password has been reset successfully. Please sign in with your new password." };

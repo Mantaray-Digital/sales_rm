@@ -2,7 +2,7 @@
 
 import { AppShellWrapper } from '@/components/shell/AppShellWrapper';
 import { OnboardingGuard } from '@/components/auth/OnboardingGuard';
-import { useCurrentUser, useSessionLifecycle } from '@/hooks/convex/useAuth';
+import { useCurrentUser } from '@/hooks/convex/useAuth';
 
 interface AppLayoutClientProps {
   children: React.ReactNode;
@@ -10,7 +10,7 @@ interface AppLayoutClientProps {
 
 export function AppLayoutClient({ children }: AppLayoutClientProps) {
   const currentUser = useCurrentUser();
-  useSessionLifecycle();
+
 
   const mapRole = (role: string | undefined): 'Admin' | 'Manager' | 'Rep' => {
     switch (role) {

@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
 
@@ -20,18 +19,18 @@ type ContactListParams = {
 };
 
 export function useContacts(params?: ContactListParams) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.contacts.queries.listLegacy,
-    sessionId ? { sessionId, ...params } : "skip"
+    isAuthenticated ? { ...params } : "skip"
   );
 }
 
 export function useContact(id: Id<"contacts"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.contacts.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
@@ -52,17 +51,17 @@ type CreateContactData = {
 
 export function useCreateContact() {
   const createMutation = useMutation(api.contacts.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createContact = useCallback(
     async (data: CreateContactData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await createMutation({ sessionId, ...data });
+        const result = await createMutation({ ...data });
         analytics.contacts.created(result, data.status);
         return result;
       } catch (e) {
@@ -74,7 +73,7 @@ export function useCreateContact() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createContact, isLoading, error };
@@ -84,17 +83,17 @@ type UpdateContactData = Partial<CreateContactData>;
 
 export function useUpdateContact() {
   const updateMutation = useMutation(api.contacts.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const updateContact = useCallback(
     async (id: Id<"contacts">, data: UpdateContactData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ id, ...data });
         analytics.contacts.updated(id);
         return result;
       } catch (e) {
@@ -106,7 +105,7 @@ export function useUpdateContact() {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateContact, isLoading, error };
@@ -114,22 +113,22 @@ export function useUpdateContact() {
 
 export function useDeleteContact() {
   const deleteMutation = useMutation(api.contacts.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteContact = useCallback(
     async (id: Id<"contacts">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ id });
         analytics.contacts.deleted(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteContact, isLoading };
@@ -137,22 +136,22 @@ export function useDeleteContact() {
 
 export function useBulkDeleteContacts() {
   const bulkDeleteMutation = useMutation(api.contacts.mutations.bulkDelete);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const bulkDeleteContacts = useCallback(
     async (ids: Id<"contacts">[]) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await bulkDeleteMutation({ sessionId, ids });
+        const result = await bulkDeleteMutation({ ids });
         analytics.contacts.bulkDeleted(ids.length);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [bulkDeleteMutation, sessionId]
+    [bulkDeleteMutation, isAuthenticated]
   );
 
   return { bulkDeleteContacts, isLoading };
@@ -160,20 +159,20 @@ export function useBulkDeleteContacts() {
 
 export function useBulkUpdateContactTags() {
   const bulkUpdateMutation = useMutation(api.contacts.mutations.bulkUpdateTags);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const bulkUpdateContactTags = useCallback(
     async (ids: Id<"contacts">[], tagIds: Id<"tags">[]) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await bulkUpdateMutation({ sessionId, ids, tagIds });
+        return await bulkUpdateMutation({ ids, tagIds });
       } finally {
         setIsLoading(false);
       }
     },
-    [bulkUpdateMutation, sessionId]
+    [bulkUpdateMutation, isAuthenticated]
   );
 
   return { bulkUpdateContactTags, isLoading };
@@ -181,20 +180,20 @@ export function useBulkUpdateContactTags() {
 
 export function useBulkUpdateContactOwner() {
   const bulkUpdateMutation = useMutation(api.contacts.mutations.bulkUpdateOwner);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const bulkUpdateContactOwner = useCallback(
     async (ids: Id<"contacts">[], ownerId: Id<"users">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await bulkUpdateMutation({ sessionId, ids, ownerId });
+        return await bulkUpdateMutation({ ids, ownerId });
       } finally {
         setIsLoading(false);
       }
     },
-    [bulkUpdateMutation, sessionId]
+    [bulkUpdateMutation, isAuthenticated]
   );
 
   return { bulkUpdateContactOwner, isLoading };
@@ -220,17 +219,17 @@ export type ImportResult = {
 
 export function useImportContacts() {
   const importMutation = useMutation(api.contacts.mutations.importFromCSV);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const importContacts = useCallback(
     async (rows: CSVContactRow[], skipDuplicateEmails?: boolean): Promise<ImportResult> => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await importMutation({ sessionId, rows, skipDuplicateEmails });
+        const result = await importMutation({ rows, skipDuplicateEmails });
         analytics.contacts.imported(result.total, result.success, result.failed);
         return result;
       } catch (e) {
@@ -242,7 +241,7 @@ export function useImportContacts() {
         setIsLoading(false);
       }
     },
-    [importMutation, sessionId]
+    [importMutation, isAuthenticated]
   );
 
   return { importContacts, isLoading, error };

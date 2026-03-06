@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
 
@@ -21,34 +20,34 @@ type TaskListParams = {
 };
 
 export function useTasks(params?: TaskListParams) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.tasks.queries.list,
-    sessionId ? { sessionId, ...params } : "skip"
+    isAuthenticated ? { ...params } : "skip"
   );
 }
 
 export function useTask(id: Id<"tasks"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.tasks.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
 export function useMyTasks(params?: { status?: TaskStatus; priority?: Priority }) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.tasks.queries.myTasks,
-    sessionId ? { sessionId, ...params } : "skip"
+    isAuthenticated ? { ...params } : "skip"
   );
 }
 
 export function useLeadTasks(leadId: Id<"leads"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.tasks.queries.list,
-    sessionId && leadId ? { sessionId, leadId } : "skip"
+    isAuthenticated && leadId ? { leadId } : "skip"
   );
 }
 
@@ -65,17 +64,17 @@ type CreateTaskData = {
 
 export function useCreateTask() {
   const createMutation = useMutation(api.tasks.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createTask = useCallback(
     async (data: CreateTaskData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await createMutation({ sessionId, ...data });
+        const result = await createMutation({ ...data });
         analytics.tasks.created(result, data.priority);
         return result;
       } catch (e) {
@@ -87,7 +86,7 @@ export function useCreateTask() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createTask, isLoading, error };
@@ -97,20 +96,20 @@ type UpdateTaskData = Partial<CreateTaskData> & { status?: TaskStatus };
 
 export function useUpdateTask() {
   const updateMutation = useMutation(api.tasks.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const updateTask = useCallback(
     async (id: Id<"tasks">, data: UpdateTaskData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        return await updateMutation({ id, ...data });
       } finally {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateTask, isLoading };
@@ -118,22 +117,22 @@ export function useUpdateTask() {
 
 export function useDeleteTask() {
   const deleteMutation = useMutation(api.tasks.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteTask = useCallback(
     async (id: Id<"tasks">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ id });
         analytics.tasks.deleted(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteTask, isLoading };
@@ -141,51 +140,51 @@ export function useDeleteTask() {
 
 export function useCompleteTask() {
   const completeMutation = useMutation(api.tasks.mutations.complete);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const completeTask = useCallback(
     async (id: Id<"tasks">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await completeMutation({ sessionId, id });
+        const result = await completeMutation({ id });
         analytics.tasks.completed(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [completeMutation, sessionId]
+    [completeMutation, isAuthenticated]
   );
 
   return { completeTask, isLoading };
 }
 
 export function useTaskStats() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.tasks.queries.stats,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function useSnoozeTask() {
   const snoozeMutation = useMutation(api.tasks.mutations.snooze);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const snoozeTask = useCallback(
     async (id: Id<"tasks">, until: number) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await snoozeMutation({ sessionId, id, until });
+        return await snoozeMutation({ id, until });
       } finally {
         setIsLoading(false);
       }
     },
-    [snoozeMutation, sessionId]
+    [snoozeMutation, isAuthenticated]
   );
 
   return { snoozeTask, isLoading };

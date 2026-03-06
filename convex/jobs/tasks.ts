@@ -1,5 +1,4 @@
 import { internalMutation } from "../_generated/server";
-import { internal } from "../_generated/api";
 
 const REMINDER_THRESHOLD_HOURS = 24;
 const ESCALATION_THRESHOLDS = [

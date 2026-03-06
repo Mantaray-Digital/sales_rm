@@ -1,8 +1,7 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useSessionId } from "./useAuth";
 import type {
   PipelineMetrics,
   StageMetrics,
@@ -23,38 +22,38 @@ type UseAnalyticsParams = {
  * Hook to fetch all analytics data for the AnalyticsReporting component
  */
 export function useAnalytics(params?: UseAnalyticsParams) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const period = params?.period || "month";
 
   // Fetch all analytics queries in parallel
   const pipelineMetricsQuery = useQuery(
     api.analytics.queries.pipelineMetrics,
-    sessionId ? { sessionId, period } : "skip"
+    isAuthenticated ? { period } : "skip"
   );
 
   const stageMetricsQuery = useQuery(
     api.analytics.queries.stageMetrics,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 
   const performanceMetricsQuery = useQuery(
     api.analytics.queries.performanceMetrics,
-    sessionId ? { sessionId, period } : "skip"
+    isAuthenticated ? { period } : "skip"
   );
 
   const revenueDataQuery = useQuery(
     api.analytics.queries.revenueData,
-    sessionId ? { sessionId, months: 12 } : "skip"
+    isAuthenticated ? { months: 12 } : "skip"
   );
 
   const teamPerformanceQuery = useQuery(
     api.analytics.queries.teamPerformance,
-    sessionId ? { sessionId, period } : "skip"
+    isAuthenticated ? { period } : "skip"
   );
 
   const dealStagesQuery = useQuery(
     api.analytics.queries.dealStages,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 
   // Check if any query is loading

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { formFieldType } from "../schema";
+import { requireAuth } from "../lib/auth";
 
 function generateSlug(name: string): string {
   const baseSlug = name
@@ -14,7 +15,6 @@ function generateSlug(name: string): string {
 
 export const create = mutation({
   args: {
-    sessionId: v.id("sessions"),
     name: v.string(),
     description: v.optional(v.string()),
     stageId: v.optional(v.id("leadStages")),
@@ -42,15 +42,7 @@ export const create = mutation({
     customTrackingCode: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -70,7 +62,7 @@ export const create = mutation({
       }
     }
 
-    const { sessionId, ...formData } = args;
+    const formData = args;
     const now = Date.now();
     const slug = generateSlug(formData.name);
 
@@ -99,7 +91,6 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("forms"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -128,15 +119,7 @@ export const update = mutation({
     customTrackingCode: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -147,7 +130,7 @@ export const update = mutation({
       throw new ConvexError("Form not found");
     }
 
-    const { sessionId, id, stageId, listId, ...updateData } = args;
+    const { id, stageId, listId, ...updateData } = args;
 
     if (stageId) {
       const stage = await ctx.db.get(stageId);
@@ -176,19 +159,10 @@ export const update = mutation({
 
 export const remove = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("forms"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -216,19 +190,10 @@ export const remove = mutation({
 
 export const duplicate = mutation({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("forms"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -311,7 +276,6 @@ export const duplicate = mutation({
 
 export const createField = mutation({
   args: {
-    sessionId: v.id("sessions"),
     formId: v.id("forms"),
     key: v.string(),
     label: v.string(),
@@ -332,15 +296,7 @@ export const createField = mutation({
     conditions: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -351,7 +307,7 @@ export const createField = mutation({
       throw new ConvexError("Form not found");
     }
 
-    const { sessionId, ...fieldData } = args;
+    const fieldData = args;
     const now = Date.now();
 
     let nextOrder = fieldData.order;
@@ -381,7 +337,6 @@ export const createField = mutation({
 
 export const updateField = mutation({
   args: {
-    sessionId: v.id("sessions"),
     formId: v.id("forms"),
     fieldId: v.id("formFields"),
     key: v.optional(v.string()),
@@ -403,15 +358,7 @@ export const updateField = mutation({
     conditions: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -427,7 +374,7 @@ export const updateField = mutation({
       throw new ConvexError("Field not found");
     }
 
-    const { sessionId, formId, fieldId, ...updateData } = args;
+    const { formId, fieldId, ...updateData } = args;
 
     await ctx.db.patch(fieldId, {
       ...updateData,
@@ -440,20 +387,11 @@ export const updateField = mutation({
 
 export const removeField = mutation({
   args: {
-    sessionId: v.id("sessions"),
     formId: v.id("forms"),
     fieldId: v.id("formFields"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");
@@ -477,7 +415,6 @@ export const removeField = mutation({
 
 export const reorderFields = mutation({
   args: {
-    sessionId: v.id("sessions"),
     formId: v.id("forms"),
     fields: v.array(
       v.object({
@@ -487,15 +424,7 @@ export const reorderFields = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Permission denied");

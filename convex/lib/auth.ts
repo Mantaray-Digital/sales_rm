@@ -1,6 +1,7 @@
-import { QueryCtx, MutationCtx, ActionCtx } from "../_generated/server";
+import { QueryCtx, MutationCtx } from "../_generated/server";
 import { Id, Doc } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
 
 export type UserRole = "ADMIN" | "MANAGER" | "REP";
 
@@ -19,16 +20,19 @@ export interface SessionUser {
   teamId?: Id<"teams">;
 }
 
+/**
+ * Get the currently authenticated user with org, role, and team data.
+ * Uses Convex Auth's JWT-based session (no sessionId parameter needed).
+ */
 export async function getAuthUser(
   ctx: QueryCtx | MutationCtx,
-  sessionId: Id<"sessions">
 ): Promise<AuthUser | null> {
-  const session = await ctx.db.get(sessionId);
-  if (!session || session.expiresAt < Date.now()) {
+  const userId = await getAuthUserId(ctx);
+  if (!userId) {
     return null;
   }
 
-  const user = await ctx.db.get(session.userId);
+  const user = await ctx.db.get(userId);
   if (!user || user.deletedAt) {
     return null;
   }
@@ -60,28 +64,28 @@ export async function getAuthUser(
   };
 }
 
+/**
+ * Require authenticated user. Throws ConvexError if not authenticated.
+ */
 export async function requireAuth(
   ctx: QueryCtx | MutationCtx,
-  sessionId: Id<"sessions"> | undefined
 ): Promise<AuthUser> {
-  if (!sessionId) {
-    throw new ConvexError("Unauthorized: No session provided");
-  }
-
-  const user = await getAuthUser(ctx, sessionId);
+  const user = await getAuthUser(ctx);
   if (!user) {
-    throw new ConvexError("Unauthorized: Invalid or expired session");
+    throw new ConvexError("Unauthorized");
   }
 
   return user;
 }
 
+/**
+ * Require user with one of the specified roles.
+ */
 export async function requireRole(
   ctx: QueryCtx | MutationCtx,
-  sessionId: Id<"sessions"> | undefined,
   allowedRoles: UserRole[]
 ): Promise<AuthUser> {
-  const user = await requireAuth(ctx, sessionId);
+  const user = await requireAuth(ctx);
   
   if (!allowedRoles.includes(user.role as UserRole)) {
     throw new ConvexError(`Forbidden: Requires one of roles: ${allowedRoles.join(", ")}`);
@@ -90,18 +94,22 @@ export async function requireRole(
   return user;
 }
 
+/**
+ * Require ADMIN role.
+ */
 export async function requireAdmin(
   ctx: QueryCtx | MutationCtx,
-  sessionId: Id<"sessions"> | undefined
 ): Promise<AuthUser> {
-  return requireRole(ctx, sessionId, ["ADMIN"]);
+  return requireRole(ctx, ["ADMIN"]);
 }
 
+/**
+ * Require ADMIN or MANAGER role.
+ */
 export async function requireManagerOrAbove(
   ctx: QueryCtx | MutationCtx,
-  sessionId: Id<"sessions"> | undefined
 ): Promise<AuthUser> {
-  return requireRole(ctx, sessionId, ["ADMIN", "MANAGER"]);
+  return requireRole(ctx, ["ADMIN", "MANAGER"]);
 }
 
 export type PermissionScope = "own" | "team" | "all";

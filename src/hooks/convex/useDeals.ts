@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
 
@@ -23,26 +22,26 @@ type DealListParams = {
 };
 
 export function useDeals(params?: DealListParams) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.deals.queries.list,
-    sessionId ? { sessionId, ...params } : "skip"
+    isAuthenticated ? { ...params } : "skip"
   );
 }
 
 export function useDeal(id: Id<"deals"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.deals.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
 export function useDealsByStage() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.deals.queries.pipeline,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
@@ -59,17 +58,17 @@ type CreateDealData = {
 
 export function useCreateDeal() {
   const createMutation = useMutation(api.deals.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createDeal = useCallback(
     async (data: CreateDealData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await createMutation({ sessionId, ...data });
+        const result = await createMutation({ ...data });
         analytics.deals.created(result, data.value);
         return result;
       } catch (e) {
@@ -81,7 +80,7 @@ export function useCreateDeal() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createDeal, isLoading, error };
@@ -91,17 +90,17 @@ type UpdateDealData = Partial<Omit<CreateDealData, "stageId">>;
 
 export function useUpdateDeal() {
   const updateMutation = useMutation(api.deals.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const updateDeal = useCallback(
     async (id: Id<"deals">, data: UpdateDealData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ id, ...data });
         analytics.deals.updated(id);
         return result;
       } catch (e) {
@@ -113,7 +112,7 @@ export function useUpdateDeal() {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateDeal, isLoading, error };
@@ -121,22 +120,22 @@ export function useUpdateDeal() {
 
 export function useDeleteDeal() {
   const deleteMutation = useMutation(api.deals.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteDeal = useCallback(
     async (id: Id<"deals">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ id });
         analytics.deals.deleted(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteDeal, isLoading };
@@ -144,22 +143,22 @@ export function useDeleteDeal() {
 
 export function useMoveDealStage() {
   const updateMutation = useMutation(api.deals.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const moveDealStage = useCallback(
     async (id: Id<"deals">, stageId: Id<"dealStages">, fromStageName?: string, toStageName?: string) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await updateMutation({ sessionId, id, stageId });
+        const result = await updateMutation({ id, stageId });
         analytics.deals.stageMoved(id, fromStageName || 'unknown', toStageName || 'unknown');
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { moveDealStage, isLoading };
@@ -167,15 +166,15 @@ export function useMoveDealStage() {
 
 export function useCloseDeal() {
   const closeMutation = useMutation(api.deals.mutations.close);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const closeDeal = useCallback(
     async (id: Id<"deals">, status: "WON" | "LOST", reasonId?: Id<"dealReasons">, notes?: string) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await closeMutation({ sessionId, id, status, reasonId, notes });
+        const result = await closeMutation({ id, status, reasonId, notes });
         if (status === "WON") {
           analytics.deals.won(id, 0);
         } else {
@@ -186,7 +185,7 @@ export function useCloseDeal() {
         setIsLoading(false);
       }
     },
-    [closeMutation, sessionId]
+    [closeMutation, isAuthenticated]
   );
 
   return { closeDeal, isLoading };
@@ -194,53 +193,53 @@ export function useCloseDeal() {
 
 export function useReopenDeal() {
   const reopenMutation = useMutation(api.deals.mutations.reopen);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const reopenDeal = useCallback(
     async (id: Id<"deals">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await reopenMutation({ sessionId, id });
+        const result = await reopenMutation({ id });
         analytics.deals.reopened(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [reopenMutation, sessionId]
+    [reopenMutation, isAuthenticated]
   );
 
   return { reopenDeal, isLoading };
 }
 
 export function useDealStages() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.dealStages.queries.list,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function useCreateDealStage() {
   const createMutation = useMutation(api.dealStages.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const createDealStage = useCallback(
     async (data: { name: string; probability: number; color: string; order: number }) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await createMutation({ sessionId, ...data });
+        const result = await createMutation({ ...data });
         analytics.pipeline.stageCreated(result);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createDealStage, isLoading };
@@ -248,22 +247,22 @@ export function useCreateDealStage() {
 
 export function useUpdateDealStage() {
   const updateMutation = useMutation(api.dealStages.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const updateDealStage = useCallback(
     async (id: Id<"dealStages">, data: { name?: string; probability?: number; color?: string }) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await updateMutation({ sessionId, id, ...data });
+        const result = await updateMutation({ id, ...data });
         analytics.pipeline.stageUpdated(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateDealStage, isLoading };
@@ -271,22 +270,22 @@ export function useUpdateDealStage() {
 
 export function useDeleteDealStage() {
   const deleteMutation = useMutation(api.dealStages.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteDealStage = useCallback(
     async (id: Id<"dealStages">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await deleteMutation({ sessionId, id });
+        const result = await deleteMutation({ id });
         analytics.pipeline.stageDeleted(id);
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteDealStage, isLoading };
@@ -294,22 +293,22 @@ export function useDeleteDealStage() {
 
 export function useReorderDealStages() {
   const reorderMutation = useMutation(api.dealStages.mutations.reorder);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const reorderDealStages = useCallback(
     async (stages: { id: Id<"dealStages">; order: number }[]) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await reorderMutation({ sessionId, stages });
+        const result = await reorderMutation({ stages });
         analytics.pipeline.stagesReordered();
         return result;
       } finally {
         setIsLoading(false);
       }
     },
-    [reorderMutation, sessionId]
+    [reorderMutation, isAuthenticated]
   );
 
   return { reorderDealStages, isLoading };

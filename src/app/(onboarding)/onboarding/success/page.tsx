@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import { useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
-import type { Id } from '@/convex/_generated/dataModel';
+
 
 export default function OnboardingSuccessPage() {
   const router = useRouter();
@@ -16,18 +16,17 @@ export default function OnboardingSuccessPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const sessionIdParam = searchParams.get('session_id');
+    const creemSessionId = searchParams.get('session_id');
     
-    if (!sessionIdParam) {
+    if (!creemSessionId) {
       setStatus('error');
-      setError('Missing session information');
+      setError('Missing payment session information');
       return;
     }
 
     const finishOnboarding = async () => {
       try {
         await completeOnboarding({
-          sessionId: sessionIdParam as Id<"sessions">,
           plan: 'PRO',
         });
         

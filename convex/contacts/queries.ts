@@ -4,12 +4,12 @@ import { paginationOptsValidator } from "convex/server";
 import { ConvexError } from "convex/values";
 import { contactStatus } from "../schema";
 import { Doc } from "../_generated/dataModel";
+import { requireAuth } from "../lib/auth";
 
 const MAX_FETCH_LIMIT = 1000;
 
 export const list = query({
   args: {
-    sessionId: v.id("sessions"),
     paginationOpts: paginationOptsValidator,
     search: v.optional(v.string()),
     status: v.optional(contactStatus),
@@ -18,15 +18,7 @@ export const list = query({
     tagId: v.optional(v.id("tags")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const hasFilters = args.search || args.status || args.accountId || args.ownerId || args.tagId;
     const needsRbacFiltering = user.role === "REP" || (user.role === "MANAGER" && user.teamId);
@@ -141,7 +133,6 @@ export const list = query({
 
 export const listLegacy = query({
   args: {
-    sessionId: v.id("sessions"),
     page: v.optional(v.number()),
     limit: v.optional(v.number()),
     search: v.optional(v.string()),
@@ -151,15 +142,7 @@ export const listLegacy = query({
     tagId: v.optional(v.id("tags")),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const page = args.page || 1;
     const limit = Math.min(args.limit || 20, 100);
@@ -288,19 +271,10 @@ async function enrichContacts(
 
 export const getById = query({
   args: {
-    sessionId: v.id("sessions"),
     id: v.id("contacts"),
   },
   handler: async (ctx, args) => {
-    const session = await ctx.db.get(args.sessionId);
-    if (!session || session.expiresAt < Date.now()) {
-      throw new ConvexError("Unauthorized");
-    }
-
-    const user = await ctx.db.get(session.userId);
-    if (!user || user.deletedAt) {
-      throw new ConvexError("User not found");
-    }
+    const user = await requireAuth(ctx);
 
     const contact = await ctx.db.get(args.id);
     if (!contact || contact.deletedAt) {

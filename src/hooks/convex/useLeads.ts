@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSessionId } from "./useAuth";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
 
@@ -27,34 +26,34 @@ type LeadListParams = {
 };
 
 export function useLeads(params?: LeadListParams) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leads.queries.list,
-    sessionId ? { sessionId, ...params } : "skip"
+    isAuthenticated ? { ...params } : "skip"
   );
 }
 
 export function useLead(id: Id<"leads"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leads.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
 export function useLeadPipeline() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leads.queries.pipeline,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function useLeadStats() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leads.queries.stats,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
@@ -79,17 +78,17 @@ type CreateLeadData = {
 
 export function useCreateLead() {
   const createMutation = useMutation(api.leads.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createLead = useCallback(
     async (data: CreateLeadData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await createMutation({ sessionId, ...data });
+        const result = await createMutation({ ...data });
         analytics.leads.created(result);
         return result;
       } catch (e) {
@@ -101,7 +100,7 @@ export function useCreateLead() {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createLead, isLoading, error };
@@ -113,17 +112,17 @@ type UpdateLeadData = Partial<Omit<CreateLeadData, "stageId">> & {
 
 export function useUpdateLead() {
   const updateMutation = useMutation(api.leads.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const updateLead = useCallback(
     async (id: Id<"leads">, data: UpdateLeadData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        return await updateMutation({ id, ...data });
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to update lead";
         setError(message);
@@ -132,7 +131,7 @@ export function useUpdateLead() {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateLead, isLoading, error };
@@ -140,20 +139,20 @@ export function useUpdateLead() {
 
 export function useDeleteLead() {
   const deleteMutation = useMutation(api.leads.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteLead = useCallback(
     async (id: Id<"leads">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        return await deleteMutation({ id });
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteLead, isLoading };
@@ -161,20 +160,20 @@ export function useDeleteLead() {
 
 export function useMoveLeadStage() {
   const moveMutation = useMutation(api.leads.mutations.moveStage);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const moveLeadStage = useCallback(
     async (id: Id<"leads">, stageId: Id<"leadStages">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await moveMutation({ sessionId, id, stageId });
+        return await moveMutation({ id, stageId });
       } finally {
         setIsLoading(false);
       }
     },
-    [moveMutation, sessionId]
+    [moveMutation, isAuthenticated]
   );
 
   return { moveLeadStage, isLoading };
@@ -182,20 +181,20 @@ export function useMoveLeadStage() {
 
 export function useUpdateLeadScore() {
   const updateScoreMutation = useMutation(api.leads.mutations.updateScore);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const updateLeadScore = useCallback(
     async (id: Id<"leads">, score: number) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateScoreMutation({ sessionId, id, score });
+        return await updateScoreMutation({ id, score });
       } finally {
         setIsLoading(false);
       }
     },
-    [updateScoreMutation, sessionId]
+    [updateScoreMutation, isAuthenticated]
   );
 
   return { updateLeadScore, isLoading };
@@ -203,20 +202,20 @@ export function useUpdateLeadScore() {
 
 export function useUpdateLeadOwner() {
   const updateOwnerMutation = useMutation(api.leads.mutations.updateOwner);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const updateLeadOwner = useCallback(
     async (id: Id<"leads">, ownerId: Id<"users">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateOwnerMutation({ sessionId, id, ownerId });
+        return await updateOwnerMutation({ id, ownerId });
       } finally {
         setIsLoading(false);
       }
     },
-    [updateOwnerMutation, sessionId]
+    [updateOwnerMutation, isAuthenticated]
   );
 
   return { updateLeadOwner, isLoading };
@@ -230,17 +229,17 @@ type ConvertToContactData = {
 
 export function useConvertLeadToContact() {
   const convertMutation = useMutation(api.leads.mutations.convertToContact);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const convertToContact = useCallback(
     async (id: Id<"leads">, data?: ConvertToContactData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await convertMutation({ sessionId, id, ...data });
+        const result = await convertMutation({ id, ...data });
         analytics.leads.converted(id, 'contact');
         return result;
       } catch (e) {
@@ -251,7 +250,7 @@ export function useConvertLeadToContact() {
         setIsLoading(false);
       }
     },
-    [convertMutation, sessionId]
+    [convertMutation, isAuthenticated]
   );
 
   return { convertToContact, isLoading, error };
@@ -269,17 +268,17 @@ type ConvertToDealData = {
 
 export function useConvertLeadToDeal() {
   const convertMutation = useMutation(api.leads.mutations.convertToDeal);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const convertToDeal = useCallback(
     async (id: Id<"leads">, data: ConvertToDealData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await convertMutation({ sessionId, id, ...data });
+        const result = await convertMutation({ id, ...data });
         analytics.leads.converted(id, 'deal');
         return result;
       } catch (e) {
@@ -290,7 +289,7 @@ export function useConvertLeadToDeal() {
         setIsLoading(false);
       }
     },
-    [convertMutation, sessionId]
+    [convertMutation, isAuthenticated]
   );
 
   return { convertToDeal, isLoading, error };
@@ -298,20 +297,20 @@ export function useConvertLeadToDeal() {
 
 export function useBulkMoveLeadStage() {
   const bulkMoveMutation = useMutation(api.leads.mutations.bulkMoveStage);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const bulkMoveLeadStage = useCallback(
     async (leadIds: Id<"leads">[], stageId: Id<"leadStages">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await bulkMoveMutation({ sessionId, leadIds, stageId });
+        return await bulkMoveMutation({ leadIds, stageId });
       } finally {
         setIsLoading(false);
       }
     },
-    [bulkMoveMutation, sessionId]
+    [bulkMoveMutation, isAuthenticated]
   );
 
   return { bulkMoveLeadStage, isLoading };
@@ -319,20 +318,20 @@ export function useBulkMoveLeadStage() {
 
 export function useBulkUpdateLeadOwner() {
   const bulkUpdateMutation = useMutation(api.leads.mutations.bulkUpdateOwner);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const bulkUpdateLeadOwner = useCallback(
     async (leadIds: Id<"leads">[], ownerId: Id<"users">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await bulkUpdateMutation({ sessionId, leadIds, ownerId });
+        return await bulkUpdateMutation({ leadIds, ownerId });
       } finally {
         setIsLoading(false);
       }
     },
-    [bulkUpdateMutation, sessionId]
+    [bulkUpdateMutation, isAuthenticated]
   );
 
   return { bulkUpdateLeadOwner, isLoading };
@@ -340,20 +339,20 @@ export function useBulkUpdateLeadOwner() {
 
 export function useBulkDeleteLeads() {
   const bulkDeleteMutation = useMutation(api.leads.mutations.bulkDelete);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const bulkDeleteLeads = useCallback(
     async (leadIds: Id<"leads">[]) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await bulkDeleteMutation({ sessionId, leadIds });
+        return await bulkDeleteMutation({ leadIds });
       } finally {
         setIsLoading(false);
       }
     },
-    [bulkDeleteMutation, sessionId]
+    [bulkDeleteMutation, isAuthenticated]
   );
 
   return { bulkDeleteLeads, isLoading };
@@ -361,37 +360,37 @@ export function useBulkDeleteLeads() {
 
 // Lead Stages hooks
 export function useLeadStages() {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leadStages.queries.list,
-    sessionId ? { sessionId } : "skip"
+    isAuthenticated ? {} : "skip"
   );
 }
 
 export function useLeadStage(id: Id<"leadStages"> | null) {
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   return useQuery(
     api.leadStages.queries.getById,
-    sessionId && id ? { sessionId, id } : "skip"
+    isAuthenticated && id ? { id } : "skip"
   );
 }
 
 export function useCreateLeadStage() {
   const createMutation = useMutation(api.leadStages.mutations.create);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const createLeadStage = useCallback(
     async (data: { name: string; description?: string; color: string; isConvertible?: boolean }) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await createMutation({ sessionId, ...data });
+        return await createMutation({ ...data });
       } finally {
         setIsLoading(false);
       }
     },
-    [createMutation, sessionId]
+    [createMutation, isAuthenticated]
   );
 
   return { createLeadStage, isLoading };
@@ -399,20 +398,20 @@ export function useCreateLeadStage() {
 
 export function useUpdateLeadStage() {
   const updateMutation = useMutation(api.leadStages.mutations.update);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const updateLeadStage = useCallback(
     async (id: Id<"leadStages">, data: { name?: string; description?: string; color?: string; isConvertible?: boolean }) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await updateMutation({ sessionId, id, ...data });
+        return await updateMutation({ id, ...data });
       } finally {
         setIsLoading(false);
       }
     },
-    [updateMutation, sessionId]
+    [updateMutation, isAuthenticated]
   );
 
   return { updateLeadStage, isLoading };
@@ -420,20 +419,20 @@ export function useUpdateLeadStage() {
 
 export function useDeleteLeadStage() {
   const deleteMutation = useMutation(api.leadStages.mutations.remove);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const deleteLeadStage = useCallback(
     async (id: Id<"leadStages">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await deleteMutation({ sessionId, id });
+        return await deleteMutation({ id });
       } finally {
         setIsLoading(false);
       }
     },
-    [deleteMutation, sessionId]
+    [deleteMutation, isAuthenticated]
   );
 
   return { deleteLeadStage, isLoading };
@@ -441,20 +440,20 @@ export function useDeleteLeadStage() {
 
 export function useReorderLeadStages() {
   const reorderMutation = useMutation(api.leadStages.mutations.reorder);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const reorderLeadStages = useCallback(
     async (stageIds: Id<"leadStages">[]) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await reorderMutation({ sessionId, stageIds });
+        return await reorderMutation({ stageIds });
       } finally {
         setIsLoading(false);
       }
     },
-    [reorderMutation, sessionId]
+    [reorderMutation, isAuthenticated]
   );
 
   return { reorderLeadStages, isLoading };
@@ -464,17 +463,17 @@ type LostReason = "NOT_SUITABLE" | "BAD_TIMING" | "COMPETITOR" | "BUDGET" | "NO_
 
 export function useMarkLeadAsLost() {
   const markAsLostMutation = useMutation(api.leads.mutations.markAsLost);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const markAsLost = useCallback(
     async (id: Id<"leads">, reason: LostReason, reasonOther?: string) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await markAsLostMutation({ sessionId, id, reason, reasonOther });
+        const result = await markAsLostMutation({ id, reason, reasonOther });
         analytics.leads.lost(id);
         return result;
       } catch (e) {
@@ -485,7 +484,7 @@ export function useMarkLeadAsLost() {
         setIsLoading(false);
       }
     },
-    [markAsLostMutation, sessionId]
+    [markAsLostMutation, isAuthenticated]
   );
 
   return { markAsLost, isLoading, error };
@@ -493,17 +492,17 @@ export function useMarkLeadAsLost() {
 
 export function useSnoozeLead() {
   const snoozeMutation = useMutation(api.leads.mutations.snoozeLead);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const snoozeLead = useCallback(
     async (id: Id<"leads">, snoozeUntil: number, reason?: string, createTask?: boolean) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        const result = await snoozeMutation({ sessionId, id, snoozeUntil, reason, createTask });
+        const result = await snoozeMutation({ id, snoozeUntil, reason, createTask });
         analytics.leads.snoozed(id);
         return result;
       } catch (e) {
@@ -514,7 +513,7 @@ export function useSnoozeLead() {
         setIsLoading(false);
       }
     },
-    [snoozeMutation, sessionId]
+    [snoozeMutation, isAuthenticated]
   );
 
   return { snoozeLead, isLoading, error };
@@ -536,17 +535,17 @@ type LogActivityData = {
 
 export function useLogLeadActivity() {
   const logActivityMutation = useMutation(api.leads.mutations.logActivity);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const logActivity = useCallback(
     async (leadId: Id<"leads">, data: LogActivityData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        return await logActivityMutation({ sessionId, leadId, ...data });
+        return await logActivityMutation({ leadId, ...data });
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to log activity";
         setError(message);
@@ -555,7 +554,7 @@ export function useLogLeadActivity() {
         setIsLoading(false);
       }
     },
-    [logActivityMutation, sessionId]
+    [logActivityMutation, isAuthenticated]
   );
 
   return { logActivity, isLoading, error };
@@ -571,17 +570,17 @@ type CreateLeadTaskData = {
 
 export function useCreateLeadTask() {
   const createTaskMutation = useMutation(api.leads.mutations.createTask);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const createTask = useCallback(
     async (leadId: Id<"leads">, data: CreateLeadTaskData) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       setError(null);
       try {
-        return await createTaskMutation({ sessionId, leadId, ...data });
+        return await createTaskMutation({ leadId, ...data });
       } catch (e) {
         const message = e instanceof Error ? e.message : "Failed to create task";
         setError(message);
@@ -590,7 +589,7 @@ export function useCreateLeadTask() {
         setIsLoading(false);
       }
     },
-    [createTaskMutation, sessionId]
+    [createTaskMutation, isAuthenticated]
   );
 
   return { createTask, isLoading, error };
@@ -598,20 +597,20 @@ export function useCreateLeadTask() {
 
 export function useCompleteLeadTask() {
   const completeTaskMutation = useMutation(api.leads.mutations.completeTask);
-  const sessionId = useSessionId();
+  const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const completeTask = useCallback(
     async (taskId: Id<"tasks">) => {
-      if (!sessionId) throw new Error("Not authenticated");
+      if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        return await completeTaskMutation({ sessionId, taskId });
+        return await completeTaskMutation({ taskId });
       } finally {
         setIsLoading(false);
       }
     },
-    [completeTaskMutation, sessionId]
+    [completeTaskMutation, isAuthenticated]
   );
 
   return { completeTask, isLoading };

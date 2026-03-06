@@ -14,6 +14,7 @@ import type * as actions_email from "../actions/email.js";
 import type * as activities_mutations from "../activities/mutations.js";
 import type * as activities_queries from "../activities/queries.js";
 import type * as analytics_queries from "../analytics/queries.js";
+import type * as auth from "../auth.js";
 import type * as auth_mutations from "../auth/mutations.js";
 import type * as auth_queries from "../auth/queries.js";
 import type * as billing_checkout from "../billing/checkout.js";
@@ -84,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   "activities/mutations": typeof activities_mutations;
   "activities/queries": typeof activities_queries;
   "analytics/queries": typeof analytics_queries;
+  auth: typeof auth;
   "auth/mutations": typeof auth_mutations;
   "auth/queries": typeof auth_queries;
   "billing/checkout": typeof billing_checkout;

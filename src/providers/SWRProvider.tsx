@@ -2,25 +2,21 @@
 
 import { SWRConfig, useSWRConfig } from 'swr';
 import { ReactNode, useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
 import { swrFetcher, AuthError } from '@/lib/api';
-import { useCurrentUser, useSessionId } from '@/hooks/convex/useAuth';
+import { useCurrentUser } from '@/hooks/convex/useAuth';
 
 interface SWRProviderProps {
   children: ReactNode;
 }
 
-const AUTH_PAGES = ['/signin', '/signup', '/forgot-password', '/reset-password'];
 
 function CacheClearer({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const sessionId = useSessionId();
+
   const user = useCurrentUser();
   const { cache, mutate } = useSWRConfig();
   const previousUserIdRef = useRef<string | null | undefined>(undefined);
 
-  const isAuthPage = AUTH_PAGES.some((page) => pathname?.startsWith(page));
-  const isLoading = sessionId !== null && user === undefined;
+  const isLoading = user === undefined;
 
   useEffect(() => {
     const currentUserId = user?._id ?? null;
@@ -44,7 +40,7 @@ function CacheClearer({ children }: { children: ReactNode }) {
     }
   }, [user?._id, cache, mutate]);
 
-  if (isLoading && !isAuthPage) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />

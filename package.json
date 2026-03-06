@@ -17,6 +17,7 @@
         "clean": "rm -rf node_modules .next"
     },
     "dependencies": {
+        "@auth/core": "^0.37.4",
         "@convex-dev/auth": "^0.0.80",
         "@convex-dev/rate-limiter": "^0.3.2",
         "bcryptjs": "^3.0.3",
