@@ -21,6 +21,7 @@ export default convexAuthNextjsMiddleware(
       return nextjsMiddlewareRedirect(request, "/signin");
     }
   },
+  { convexUrl: process.env.NEXT_PUBLIC_CONVEX_URL },
 );
 
 export const config = {
