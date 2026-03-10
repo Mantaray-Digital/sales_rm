@@ -1,13 +1,15 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = 'salesrm-v1';
+const CACHE_NAME = 'salesrm-v2';
 const OFFLINE_URL = '/offline.html';
 
 // Static assets to precache on install
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+  '/icons/icon-maskable-512x512.png',
+  '/favicon.png',
 ];
 
 // Install — precache critical assets
