@@ -19,23 +19,15 @@ function SignInForm() {
   const { login, isLoading, error: loginError } = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(
-    errorParam === 'CredentialsSignin'
-      ? 'Invalid email or password. Please try again.'
-      : null
-  );
 
-  const displayError = error || loginError;
+  const displayError = loginError;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
 
-    try {
-      await login({ email, password });
+    const loggedIn = await login({ email, password });
+    if (loggedIn) {
       router.push(callbackUrl);
-    } catch {
-      setError('Invalid email or password. Please try again.');
     }
   }
 

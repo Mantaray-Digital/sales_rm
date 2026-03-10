@@ -14,7 +14,6 @@ import { useRegister } from '@/hooks/convex/useAuth';
 export default function SignUpPage() {
   const router = useRouter();
   const { register, isLoading, error: registerError } = useRegister();
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -26,7 +25,7 @@ export default function SignUpPage() {
 
   const passwordValidation = validatePassword(formData.password);
   const passwordsMatch = formData.password === formData.confirmPassword;
-  const displayError = error || registerError;
+  const displayError = registerError;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -34,35 +33,25 @@ export default function SignUpPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError(null);
 
-    if (!passwordsMatch) {
-      setError('Passwords do not match');
+    if (!passwordsMatch || !passwordValidation.valid) {
       return;
     }
 
-    if (!passwordValidation.valid) {
-      setError('Please meet all password requirements');
-      return;
-    }
+    const registered = await register({
+      name: formData.name,
+      email: formData.email,
+      password: formData.password,
+      organizationName: formData.organizationName || undefined,
+    });
 
-    try {
-      await register({
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
-        organizationName: formData.organizationName || undefined,
-      });
-
+    if (registered) {
       setSuccess(true);
       setTimeout(() => {
         router.push('/onboarding');
       }, 1500);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
     }
   }
-
   if (success) {
     return (
       <AuthLayout variant="signup">

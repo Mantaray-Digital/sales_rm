@@ -6,6 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'SalesRM',
     description: 'Visual pipeline management, client health tracking, and sales analytics',
     start_url: '/',
+    id: '/',
     display: 'standalone',
     background_color: '#09090b',
     theme_color: '#f97316',
@@ -13,23 +14,33 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['business', 'productivity'],
     icons: [
       {
-        src: '/icons/icon-192.svg',
+        src: '/icons/icon-192x192.png',
         sizes: '192x192',
-        type: 'image/svg+xml',
+        type: 'image/png',
       },
       {
-        src: '/icons/icon-512.svg',
+        src: '/icons/icon-512x512.png',
         sizes: '512x512',
-        type: 'image/svg+xml',
+        type: 'image/png',
       },
       {
-        src: '/icons/icon-maskable.svg',
-        sizes: '512x512',
-        type: 'image/svg+xml',
+        src: '/icons/icon-maskable-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
         purpose: 'maskable',
       },
+      {
+        src: '/icons/icon-maskable-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: '/icons/icon-192.svg',
+        sizes: 'any',
+        type: 'image/svg+xml',
+      },
     ],
-    screenshots: [],
     shortcuts: [
       {
         name: 'Pipeline',

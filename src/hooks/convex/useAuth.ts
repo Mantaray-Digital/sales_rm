@@ -57,11 +57,12 @@ export function useRegister() {
           flow: "signUp",
         });
         analytics.auth.signupCompleted("", data.organizationName);
+        return true;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Registration failed";
         setError(message);
         analytics.auth.signupFailed(message);
-        throw e;
+        return false;
       } finally {
         setIsLoading(false);
       }
@@ -89,11 +90,12 @@ export function useLogin() {
           flow: "signIn",
         });
         analytics.auth.loginCompleted("");
+        return true;
       } catch (e) {
         const message = e instanceof Error ? e.message : "Login failed";
         setError(message);
         analytics.auth.loginFailed(message);
-        throw e;
+        return false;
       } finally {
         setIsLoading(false);
       }
