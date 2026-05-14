@@ -518,8 +518,28 @@ export default defineSchema({
   // DEALS & PIPELINE
   // ============================================
 
+  pipelines: defineTable({
+    organizationId: v.id("organizations"),
+    name: v.string(),
+    description: v.optional(v.string()),
+    // Default pipeline is selected when a deal is created without an explicit
+    // pipelineId. Exactly one default per org enforced by mutations.
+    isDefault: v.boolean(),
+    order: v.number(),
+    color: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    deletedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_organization_deleted", ["organizationId", "deletedAt"])
+    .index("by_organization_order", ["organizationId", "order"]),
+
   dealStages: defineTable({
     organizationId: v.id("organizations"),
+    // Optional during rollout. Backfilled by
+    // convex/migrations/backfillPipelines.ts; new stages required to set it.
+    pipelineId: v.optional(v.id("pipelines")),
     name: v.string(),
     probability: v.number(),
     order: v.number(),
@@ -529,10 +549,15 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_order", ["organizationId", "order"]),
+    .index("by_organization_order", ["organizationId", "order"])
+    .index("by_pipeline", ["pipelineId"])
+    .index("by_pipeline_order", ["pipelineId", "order"]),
 
   deals: defineTable({
     organizationId: v.id("organizations"),
+    // Optional during rollout. Backfilled by backfillPipelines migration;
+    // new deals required to set it.
+    pipelineId: v.optional(v.id("pipelines")),
     contactId: v.optional(v.id("contacts")),
     accountId: v.optional(v.id("accounts")),
     ownerId: v.id("users"),
@@ -571,6 +596,7 @@ export default defineSchema({
     .index("by_organization_status", ["organizationId", "status"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_stage", ["organizationId", "stageId"])
+    .index("by_organization_pipeline", ["organizationId", "pipelineId"])
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_expected_close", ["expectedCloseDate"])
     .index("by_name", ["name"]),

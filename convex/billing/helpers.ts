@@ -101,6 +101,22 @@ export async function checkResourceLimit(
         .collect()).length;
       break;
 
+    case "pipelines":
+      currentCount = (await ctx.db
+        .query("pipelines")
+        .withIndex("by_organization_deleted", (q) =>
+          q.eq("organizationId", organizationId).eq("deletedAt", undefined)
+        )
+        .collect()).length;
+      break;
+
+    case "emailSequences":
+      currentCount = (await ctx.db
+        .query("emailSequences")
+        .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+        .collect()).length;
+      break;
+
     default:
       return;
   }

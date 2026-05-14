@@ -29,6 +29,7 @@ convex/
     ├── tasks/             # CRUD + complete/snooze + escalation
     ├── teams/             # CRUD + member management
     ├── roles/             # CRUD + permission assignment
+    ├── pipelines/         # CRUD + maxPipelines enforcement (scaffolding)
     └── ...                # + analytics, dashboard, notifications, tags, dealStages,
                            #   leadStages, emailTemplates, emailSequences, invitations,
                            #   dealReasons, leadLists, organization
