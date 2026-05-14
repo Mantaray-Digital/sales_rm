@@ -60,7 +60,9 @@ export const update = mutation({
       throw new ConvexError("Stage not found");
     }
 
-    const { id, isDefault, ...updateData } = args;
+    const { id, isDefault, probability, ...updateData } = args;
+    const probabilityChanged =
+      probability !== undefined && probability !== stage.probability;
 
     if (isDefault === true) {
       const allStages = await ctx.db
@@ -74,11 +76,40 @@ export const update = mutation({
       }
     }
 
+    const now = Date.now();
+
     await ctx.db.patch(id, {
       ...updateData,
+      ...(probability !== undefined && { probability }),
       ...(isDefault !== undefined && { isDefault }),
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+
+    // Source of truth for win-probability is the stage. When it moves, every
+    // open deal on this stage must be recomputed or its cached probability
+    // and weightedValue go stale until the deal is next touched.
+    if (probabilityChanged) {
+      const openDealsOnStage = await ctx.db
+        .query("deals")
+        .withIndex("by_organization_stage", (q) =>
+          q.eq("organizationId", user.organizationId).eq("stageId", id)
+        )
+        .filter((q) =>
+          q.and(
+            q.eq(q.field("status"), "OPEN"),
+            q.eq(q.field("deletedAt"), undefined)
+          )
+        )
+        .collect();
+
+      for (const deal of openDealsOnStage) {
+        await ctx.db.patch(deal._id, {
+          probability: probability!,
+          weightedValue: deal.value * (probability! / 100),
+          updatedAt: now,
+        });
+      }
+    }
 
     return id;
   },
