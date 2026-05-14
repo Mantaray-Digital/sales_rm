@@ -188,6 +188,31 @@ export const pipeline = query({
 
     openDeals = await filterByScope(ctx, user, readScope, openDeals);
 
+    // Owner/contact name+avatar are denormalized onto deals (see schema.ts)
+    // so this query stays O(stages + deals) instead of fanning out to N+2
+    // db.get calls per deal. Falls back to a lookup if a deal predates the
+    // denormalization (backfill via convex/migrations/backfillDealDenormalized).
+    const ownerCache = new Map<string, { name: string; avatarUrl?: string } | null>();
+    const contactCache = new Map<string, { name: string } | null>();
+
+    async function getOwner(ownerId: typeof openDeals[number]["ownerId"]) {
+      const key = ownerId as unknown as string;
+      if (ownerCache.has(key)) return ownerCache.get(key) ?? null;
+      const owner = await ctx.db.get(ownerId);
+      const value = owner ? { name: owner.name, avatarUrl: owner.avatarUrl } : null;
+      ownerCache.set(key, value);
+      return value;
+    }
+
+    async function getContact(contactId: NonNullable<typeof openDeals[number]["contactId"]>) {
+      const key = contactId as unknown as string;
+      if (contactCache.has(key)) return contactCache.get(key) ?? null;
+      const contact = await ctx.db.get(contactId);
+      const value = contact ? { name: contact.name } : null;
+      contactCache.set(key, value);
+      return value;
+    }
+
     const pipelineData = await Promise.all(
       stages.map(async (stage) => {
         const stageDeals = openDeals.filter((d) => d.stageId === stage._id);
@@ -196,16 +221,32 @@ export const pipeline = query({
 
         const enrichedDeals = await Promise.all(
           stageDeals.map(async (deal) => {
-            const owner = await ctx.db.get(deal.ownerId);
-            const contact = deal.contactId ? await ctx.db.get(deal.contactId) : null;
+            let ownerName = deal.ownerName;
+            let ownerAvatarUrl = deal.ownerAvatarUrl;
+            if (ownerName === undefined) {
+              const owner = await getOwner(deal.ownerId);
+              ownerName = owner?.name;
+              ownerAvatarUrl = owner?.avatarUrl;
+            }
+
+            let contactName = deal.contactName;
+            if (contactName === undefined && deal.contactId) {
+              const contact = await getContact(deal.contactId);
+              contactName = contact?.name;
+            }
+
             return {
               _id: deal._id,
               name: deal.name,
               value: deal.value,
               expectedCloseDate: deal.expectedCloseDate,
               temperature: deal.temperature,
-              owner: owner ? { _id: owner._id, name: owner.name, avatarUrl: owner.avatarUrl } : null,
-              contact: contact ? { _id: contact._id, name: contact.name } : null,
+              owner: ownerName
+                ? { _id: deal.ownerId, name: ownerName, avatarUrl: ownerAvatarUrl }
+                : null,
+              contact: deal.contactId && contactName
+                ? { _id: deal.contactId, name: contactName }
+                : null,
             };
           })
         );

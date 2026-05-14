@@ -542,6 +542,13 @@ export default defineSchema({
     name: v.string(),
     value: v.number(),
     currency: v.string(),
+    // Denormalized read-side fields so pipeline/board queries don't fan out
+    // into per-deal db.get for owner/contact. Kept in sync by deals + users +
+    // contacts mutations. Optional during rollout — backfill via
+    // convex/migrations/backfillDealDenormalized.ts.
+    ownerName: v.optional(v.string()),
+    ownerAvatarUrl: v.optional(v.string()),
+    contactName: v.optional(v.string()),
     probability: v.number(),
     weightedValue: v.number(),
     expectedCloseDate: v.optional(v.number()),

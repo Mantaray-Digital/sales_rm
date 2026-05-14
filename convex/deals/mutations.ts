@@ -37,6 +37,8 @@ export const create = mutation({
       throw new ConvexError("Invalid stage");
     }
 
+    const contact = args.contactId ? await ctx.db.get(args.contactId) : null;
+
     const { ...dealData } = args;
     const now = Date.now();
 
@@ -50,6 +52,9 @@ export const create = mutation({
       weightedValue: dealData.value * (stage.probability / 100),
       organizationId: user.organizationId,
       ownerId: user._id,
+      ownerName: user.name,
+      ownerAvatarUrl: user.avatarUrl,
+      contactName: contact?.name,
       createdBy: user._id,
       updatedBy: user._id,
       createdAt: now,
@@ -100,10 +105,16 @@ export const update = mutation({
       throw new ConvexError("Permission denied");
     }
 
-    const { id, stageId, value, ...updateData } = args;
+    const { id, stageId, value, contactId, ...updateData } = args;
     const now = Date.now();
     let newProbability = deal.probability;
     let newWeightedValue = deal.weightedValue;
+    let newContactName: string | undefined = deal.contactName;
+
+    if (contactId !== undefined && contactId !== deal.contactId) {
+      const newContact = contactId ? await ctx.db.get(contactId) : null;
+      newContactName = newContact?.name;
+    }
 
     if (stageId && stageId !== deal.stageId) {
       const newStage = await ctx.db.get(stageId);
@@ -146,6 +157,7 @@ export const update = mutation({
       ...updateData,
       ...(stageId && { stageId }),
       ...(value !== undefined && { value }),
+      ...(contactId !== undefined && { contactId, contactName: newContactName }),
       probability: newProbability,
       weightedValue: newWeightedValue,
       updatedBy: user._id,
@@ -481,6 +493,8 @@ export const bulkUpdateOwner = mutation({
 
       await ctx.db.patch(id, {
         ownerId: args.ownerId,
+        ownerName: newOwner.name,
+        ownerAvatarUrl: newOwner.avatarUrl,
         updatedBy: user._id,
         updatedAt: now,
       });
