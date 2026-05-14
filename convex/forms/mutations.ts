@@ -3,6 +3,7 @@ import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { formFieldType } from "../schema";
 import { requireAuth } from "../lib/auth";
+import { rateLimiter } from "../lib/rateLimiter";
 
 function generateSlug(name: string): string {
   const baseSlug = name
@@ -463,6 +464,11 @@ export const submitPublic = mutation({
     deviceType: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // Throttle by IP if provided, otherwise by slug so an attacker without a
+    // valid IP header can still only hit a given form 20x/hour.
+    const rateKey = args.ipAddress ?? `slug:${args.slug}`;
+    await rateLimiter.limit(ctx, "formSubmit", { key: rateKey, throws: true });
+
     const form = await ctx.db
       .query("forms")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))

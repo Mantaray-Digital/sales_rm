@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { requireAuth } from "../lib/auth";
+import { rateLimiter } from "../lib/rateLimiter";
 import bcrypt from "bcryptjs";
 
 export const accept = mutation({
@@ -11,6 +12,8 @@ export const accept = mutation({
     password: v.string(),
   },
   handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "inviteAccept", { key: args.token, throws: true });
+
     const invitation = await ctx.db
       .query("invitations")
       .withIndex("by_token", (q) => q.eq("token", args.token))
@@ -105,6 +108,8 @@ export const getByToken = mutation({
     token: v.string(),
   },
   handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "inviteAccept", { key: args.token, throws: true });
+
     const invitation = await ctx.db
       .query("invitations")
       .withIndex("by_token", (q) => q.eq("token", args.token))

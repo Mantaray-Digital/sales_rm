@@ -134,6 +134,41 @@ export const updateLastLogin = internalMutation({
   },
 });
 
+/**
+ * Rate-limit a login attempt by normalized email.
+ * Wraps the rate-limiter check so it can be called from the
+ * ConvexCredentials.authorize handler (which isn't a MutationCtx).
+ * Called BEFORE password verification — counts attempts, not just failures.
+ */
+export const checkLoginRateLimit = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "login", { key: args.email, throws: true });
+  },
+});
+
+/**
+ * Record a failed login attempt against the loginFailed bucket so
+ * brute-force attempts get locked out faster than the normal login bucket.
+ */
+export const recordFailedLogin = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "loginFailed", { key: args.email, throws: true });
+  },
+});
+
+/**
+ * Rate-limit a registration attempt. Keyed by normalized email since IP
+ * is not available to ConvexCredentials.authorize.
+ */
+export const checkRegisterRateLimit = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    await rateLimiter.limit(ctx, "register", { key: args.email, throws: true });
+  },
+});
+
 // ---------------------------------------------------------------------------
 // Public mutations
 // ---------------------------------------------------------------------------

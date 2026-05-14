@@ -63,6 +63,20 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     rate: 5,           // 5 exports
     period: HOUR,      // per hour
   },
+
+  // Public form submission - per IP address
+  formSubmit: {
+    kind: "fixed window",
+    rate: 20,          // 20 submissions
+    period: HOUR,      // per hour per IP
+  },
+
+  // Invitation accept/lookup - per token
+  inviteAccept: {
+    kind: "fixed window",
+    rate: 10,          // 10 attempts
+    period: HOUR,      // per hour per token
+  },
 });
 
 export type RateLimitName = keyof typeof rateLimiter.limits;

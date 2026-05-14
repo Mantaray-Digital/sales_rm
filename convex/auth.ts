@@ -18,6 +18,18 @@ const updateLastLoginRef = makeFunctionReference<
   "mutation",
   { userId: Id<"users"> }
 >("auth/mutations:updateLastLogin");
+const checkLoginRateLimitRef = makeFunctionReference<
+  "mutation",
+  { email: string }
+>("auth/mutations:checkLoginRateLimit");
+const recordFailedLoginRef = makeFunctionReference<
+  "mutation",
+  { email: string }
+>("auth/mutations:recordFailedLogin");
+const checkRegisterRateLimitRef = makeFunctionReference<
+  "mutation",
+  { email: string }
+>("auth/mutations:checkRegisterRateLimit");
 
 const BCRYPT_COST = 12;
 
@@ -33,6 +45,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         if (flow === "signUp") {
           const name = credentials.name as string;
           const organizationName = credentials.organizationName as string | undefined;
+
+          await ctx.runMutation(checkRegisterRateLimitRef, { email });
 
           // Check if user already exists
           const existingUser = await ctx.runQuery(
@@ -58,17 +72,23 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         }
 
         if (flow === "signIn") {
+          // Rate-limit attempts BEFORE we hit the DB or bcrypt to keep brute
+          // force cheap to defend against.
+          await ctx.runMutation(checkLoginRateLimitRef, { email });
+
           // Look up user by email
           const user = await ctx.runQuery(
             getUserByEmailRef,
             { email }
           );
           if (!user || !user.passwordHash) {
+            await ctx.runMutation(recordFailedLoginRef, { email });
             throw new Error("Invalid credentials");
           }
 
           // Verify password against stored bcrypt hash
           if (!bcrypt.compareSync(password, user.passwordHash)) {
+            await ctx.runMutation(recordFailedLoginRef, { email });
             throw new Error("Invalid credentials");
           }
 
