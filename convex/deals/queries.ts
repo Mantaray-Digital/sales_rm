@@ -2,7 +2,35 @@ import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { dealStatus } from "../schema";
-import { requireAuth } from "../lib/auth";
+import {
+  requireAuth,
+  requirePermission,
+  canAccessResource,
+  getTeamMemberIds,
+} from "../lib/auth";
+import type { Doc, Id } from "../_generated/dataModel";
+
+/**
+ * Filter a fetched list of org-scoped resources by the caller's effective
+ * permission scope. "all" returns everything; "team" restricts to ids of
+ * users on the caller's team; "own" restricts to the caller's own rows.
+ */
+async function filterByScope<T extends { ownerId: Id<"users"> }>(
+  ctx: Parameters<typeof getTeamMemberIds>[0],
+  user: Doc<"users">,
+  scope: "own" | "team" | "all",
+  items: T[]
+): Promise<T[]> {
+  if (scope === "all" || user.isOwner) return items;
+  if (scope === "own") return items.filter((x) => x.ownerId === user._id);
+  if (scope === "team") {
+    if (!user.teamId) return items.filter((x) => x.ownerId === user._id);
+    const teamMemberIds = await getTeamMemberIds(ctx, user.organizationId, user.teamId);
+    const teamSet = new Set(teamMemberIds as unknown as string[]);
+    return items.filter((x) => teamSet.has(x.ownerId as unknown as string));
+  }
+  return [];
+}
 
 export const list = query({
   args: {
@@ -19,6 +47,8 @@ export const list = query({
     const page = args.page || 1;
     const limit = args.limit || 20;
 
+    const readScope = await requirePermission(ctx, user, "deals.read");
+
     let deals = await ctx.db
       .query("deals")
       .withIndex("by_organization_deleted", (q) =>
@@ -26,18 +56,7 @@ export const list = query({
       )
       .collect();
 
-    if (user.role === "REP") {
-      deals = deals.filter((d) => d.ownerId === user._id);
-    } else if (user.role === "MANAGER" && user.teamId) {
-      const teamMembers = await ctx.db
-        .query("users")
-        .withIndex("by_organization_team", (q) =>
-          q.eq("organizationId", user.organizationId).eq("teamId", user.teamId)
-        )
-        .collect();
-      const teamMemberIds = teamMembers.map((m) => m._id);
-      deals = deals.filter((d) => teamMemberIds.includes(d.ownerId));
-    }
+    deals = await filterByScope(ctx, user, readScope, deals);
 
     if (args.status) {
       deals = deals.filter((d) => d.status === args.status);
@@ -99,7 +118,8 @@ export const getById = query({
       throw new ConvexError("Deal not found");
     }
 
-    if (user.role === "REP" && deal.ownerId !== user._id) {
+    const readScope = await requirePermission(ctx, user, "deals.read");
+    if (!(await canAccessResource(ctx, user, deal.ownerId, readScope))) {
       throw new ConvexError("Permission denied");
     }
 
@@ -149,6 +169,7 @@ export const pipeline = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
+    const readScope = await requirePermission(ctx, user, "deals.read");
 
     const stages = await ctx.db
       .query("dealStages")
@@ -165,18 +186,7 @@ export const pipeline = query({
       .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
-    if (user.role === "REP") {
-      openDeals = openDeals.filter((d) => d.ownerId === user._id);
-    } else if (user.role === "MANAGER" && user.teamId) {
-      const teamMembers = await ctx.db
-        .query("users")
-        .withIndex("by_organization_team", (q) =>
-          q.eq("organizationId", user.organizationId).eq("teamId", user.teamId)
-        )
-        .collect();
-      const teamMemberIds = teamMembers.map((m) => m._id);
-      openDeals = openDeals.filter((d) => teamMemberIds.includes(d.ownerId));
-    }
+    openDeals = await filterByScope(ctx, user, readScope, openDeals);
 
     const pipelineData = await Promise.all(
       stages.map(async (stage) => {

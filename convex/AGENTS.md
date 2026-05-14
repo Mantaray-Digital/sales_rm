@@ -39,9 +39,9 @@ convex/
 | Task | File | Notes |
 |------|------|-------|
 | Add new entity | `schema.ts` + new `[feature]/` dir | Add table → queries.ts → mutations.ts |
-| Add RBAC check | `lib/rbac.ts` | `buildWhereClause(ctx, orgId, role, userId)` |
-| Auth helpers | `lib/auth.ts` | `getAuthUser()`, session validation |
-| Permission check | `lib/permissions.ts` | `can(permission, scope)` |
+| Auth + permission check | `lib/auth.ts` | `requireAuth`, `requirePermission`, `canAccessResource`. **Canonical pattern — see `deals/` for usage.** |
+| Permission catalog | `lib/permissions.ts` | `SCOPED_PERMISSIONS`, `ADMIN_PERMISSIONS`, `DEFAULT_ROLES` |
+| Legacy RBAC (do not use in new code) | `lib/rbac.ts` | Older `buildWhereClause` path; modules still using it are pending migration |
 | Rate limiting | `lib/rateLimiter.ts` | `@convex-dev/rate-limiter` |
 | Billing limits | `billing/limits.ts` + `billing/planLimits.ts` | Feature gates by plan |
 | Webhook handler | `billing/webhookHandler.ts` | Creem subscription events |
@@ -51,9 +51,9 @@ convex/
 ## CONVENTIONS
 
 - **Module pattern**: Every feature has `queries.ts` (reads) + `mutations.ts` (writes)
-- **Auth first**: Every query/mutation starts with `getAuthUser(ctx)` to get current user + org
+- **Auth first**: Every query/mutation starts with `requireAuth(ctx)` to get current user + org
 - **Org scoping**: ALL queries filter by `organizationId` — no exceptions
-- **RBAC filtering**: After org scope, apply role-based filtering via `lib/rbac.ts`
+- **Permission first, role second**: gate writes with `requirePermission(ctx, user, "<perm>")` and filter reads by the returned scope. Do NOT branch on `user.role === "ADMIN" | "MANAGER" | "REP"` — it ignores custom roles. See `deals/queries.ts` and `deals/mutations.ts` for the pattern. `lib/rbac.ts` is the legacy fallback only.
 - **Soft deletes**: Filter `deletedAt === undefined` on read, set `deletedAt` on delete
 - **Indexes**: Every table has `by_organization` index minimum; compound indexes for common queries
 - **Validators**: Use Convex `v.*` validators in schema; use `args` validators in functions

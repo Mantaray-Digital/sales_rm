@@ -30,6 +30,7 @@ export const create = mutation({
 
     await checkOrgNotLocked(ctx, user.organizationId);
     await checkResourceLimit(ctx, user.organizationId, "deals");
+    await requirePermission(ctx, user, "deals.create");
 
     const stage = await ctx.db.get(args.stageId);
     if (!stage || stage.organizationId !== user.organizationId) {
@@ -94,7 +95,8 @@ export const update = mutation({
       throw new ConvexError("Deal not found");
     }
 
-    if (user.role === "REP" && deal.ownerId !== user._id) {
+    const updateScope = await requirePermission(ctx, user, "deals.update");
+    if (!(await canAccessResource(ctx, user, deal.ownerId, updateScope))) {
       throw new ConvexError("Permission denied");
     }
 
@@ -174,7 +176,8 @@ export const close = mutation({
       throw new ConvexError("Deal is already closed");
     }
 
-    if (user.role === "REP" && deal.ownerId !== user._id) {
+    const closeScope = await requirePermission(ctx, user, "deals.close");
+    if (!(await canAccessResource(ctx, user, deal.ownerId, closeScope))) {
       throw new ConvexError("Permission denied");
     }
 
@@ -225,9 +228,10 @@ export const reopen = mutation({
       throw new ConvexError("Deal is already open");
     }
 
-    if (user.role !== "ADMIN" && !user.isOwner) {
-      throw new ConvexError("Only admins can reopen deals");
-    }
+    // Reopening a closed deal is treated as a deletion-class operation:
+    // it removes the won/lost record from forecasts. Anyone allowed to
+    // delete deals (default: ADMIN only) can also reopen.
+    await requirePermission(ctx, user, "deals.delete");
 
     const stage = await ctx.db.get(deal.stageId);
     const now = Date.now();
@@ -271,7 +275,8 @@ export const remove = mutation({
       throw new ConvexError("Deal not found");
     }
 
-    if (user.role === "REP" && deal.ownerId !== user._id) {
+    const deleteScope = await requirePermission(ctx, user, "deals.delete");
+    if (!(await canAccessResource(ctx, user, deal.ownerId, deleteScope))) {
       throw new ConvexError("Permission denied");
     }
 
