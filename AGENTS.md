@@ -161,8 +161,12 @@ try {
 const t = convexTest(schema, modules);
 const orgId = await t.run(async (ctx) => ctx.db.insert("organizations", { ... }));
 const userId = await t.run(async (ctx) => ctx.db.insert("users", { organizationId: orgId, ... }));
-const sessionId = await t.run(async (ctx) => ctx.db.insert("sessions", { userId, ... }));
-const result = await t.query(api.contacts.queries.listLegacy, { sessionId });
+const authed = t.withIdentity({
+  subject: userId,
+  issuer: "https://example.com",
+  tokenIdentifier: `https://example.com|${userId}`,
+});
+const result = await authed.query(api.contacts.queries.listLegacy, {});
 expect(result.data).toHaveLength(0);
 ```
 

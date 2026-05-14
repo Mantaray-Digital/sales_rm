@@ -327,7 +327,9 @@ export default defineSchema({
     organizationId: v.id("organizations"),
     teamId: v.optional(v.id("teams")),
     email: v.string(),
-    passwordHash: v.optional(v.string()), // kept temporarily for data migration
+    // Primary credential store for the password ConvexCredentials provider
+    // (see convex/auth.ts). Optional because OAuth users have no password.
+    passwordHash: v.optional(v.string()),
     name: v.string(),
     role: userRole,
     customRoleId: v.optional(v.id("roles")),
@@ -335,6 +337,8 @@ export default defineSchema({
     avatarUrl: v.optional(v.string()),
     lastLoginAt: v.optional(v.number()),
     hasCompletedOnboarding: v.optional(v.boolean()),
+    // DEAD FIELD: superseded by authSessions deletion on password reset.
+    // Never read for verification. Safe to drop in a follow-up migration.
     tokenVersion: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
