@@ -2,9 +2,80 @@
 
 import { useConvexAuth, useQuery, useMutation } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
+
+// The `api.auth.queries.me` reference, when resolved by Convex's FilterApi
+// helper, recursively traverses every table in our schema. With 60+ tables
+// that crosses TypeScript's instantiation-depth limit and produces a TS2589
+// error. The server side dodges this in convex/auth.ts with the same trick.
+type MeQuery = ReturnType<typeof makeFunctionReference<
+  "query",
+  Record<string, never>,
+  MeResult | null
+>>;
+
+interface MeResult {
+  _id: Id<"users">;
+  email: string;
+  name: string;
+  role: "ADMIN" | "MANAGER" | "REP";
+  organizationId: Id<"organizations">;
+  teamId?: Id<"teams">;
+  avatarUrl?: string;
+  isOwner: boolean;
+  hasCompletedOnboarding: boolean;
+  createdAt: number;
+  organization: {
+    _id: Id<"organizations">;
+    name: string;
+    status: "ACTIVE" | "SUSPENDED" | "CANCELLED";
+    isLocked: boolean;
+  } | null;
+  subscription: {
+    _id: Id<"subscriptions">;
+    plan: "STARTER" | "PRO" | "PREMIUM";
+    status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED";
+    isTrialing: boolean;
+    trialEndsAt?: number;
+    seatsIncluded: number;
+    seatsUsed: number;
+    currentPeriodEnd?: number;
+    cancelAtPeriodEnd: boolean;
+  } | null;
+  customRole: {
+    _id: Id<"roles">;
+    name: string;
+    permissions: Array<{ permission: string; scope: string }>;
+  } | null;
+  team: { _id: Id<"teams">; name: string } | null;
+}
+
+const meRef: MeQuery = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  MeResult | null
+>("auth/queries:me");
+
+const validateResetTokenRef = makeFunctionReference<
+  "query",
+  { token: string },
+  { valid: true; email: string } | { valid: false; message: string }
+>("auth/queries:validateResetToken");
+
+const forgotPasswordRef = makeFunctionReference<
+  "mutation",
+  { email: string },
+  { success: boolean; message: string }
+>("auth/mutations:forgotPassword");
+
+const resetPasswordRef = makeFunctionReference<
+  "mutation",
+  { token: string; password: string; confirmPassword: string },
+  { message: string }
+>("auth/mutations:resetPassword");
 
 /**
  * Returns the current authenticated user, or:
@@ -13,10 +84,7 @@ import { analytics } from "@/lib/analytics";
  */
 export function useCurrentUser() {
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
-  const user = useQuery(
-    api.auth.queries.me,
-    isAuthenticated ? {} : "skip"
-  );
+  const user = useQuery(meRef, isAuthenticated ? {} : "skip");
 
   // Auth state still loading
   if (authLoading) return undefined;
@@ -27,10 +95,7 @@ export function useCurrentUser() {
 }
 
 export function useValidateResetToken(token: string | null) {
-  return useQuery(
-    api.auth.queries.validateResetToken,
-    token ? { token } : "skip"
-  );
+  return useQuery(validateResetTokenRef, token ? { token } : "skip");
 }
 
 export function useRegister() {
@@ -125,7 +190,7 @@ export function useLogout() {
 }
 
 export function useForgotPassword() {
-  const forgotMutation = useMutation(api.auth.mutations.forgotPassword);
+  const forgotMutation = useMutation(forgotPasswordRef);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -153,7 +218,7 @@ export function useForgotPassword() {
 }
 
 export function useResetPassword() {
-  const resetMutation = useMutation(api.auth.mutations.resetPassword);
+  const resetMutation = useMutation(resetPasswordRef);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
