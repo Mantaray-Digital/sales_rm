@@ -17,10 +17,15 @@ export default function TasksPage() {
     return <TasksSkeleton />;
   }
 
+  const normalize = <T extends { priority?: 'HIGH' | 'MEDIUM' | 'LOW' }>(t: T) => ({
+    ...t,
+    priority: t.priority ?? 'MEDIUM',
+  });
+
   return (
     <TasksClient
-      tasks={tasksResult?.data || []}
-      myTasks={myTasks || []}
+      tasks={(tasksResult?.data || []).map(normalize)}
+      myTasks={(myTasks || []).map(normalize)}
       stats={stats}
       users={users || []}
     />
