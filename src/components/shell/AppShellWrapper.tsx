@@ -32,80 +32,79 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
   const isManagerOrAdmin = user.role === 'Admin' || user.role === 'Manager';
   const taskBadgeCount = taskStats?.badgeCount || 0;
 
+  const isRouteActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+
   const navigationItems: NavigationItem[] = [
     {
       label: 'Dashboard',
       href: '/dashboard',
       icon: <LayoutDashboard className="w-5 h-5" />,
-      isActive: pathname === '/dashboard',
+      isActive: isRouteActive('/dashboard'),
     },
     {
       label: 'Leads',
       href: '/leads',
       icon: <UserPlus className="w-5 h-5" />,
-      isActive: pathname.startsWith('/leads'),
+      isActive: isRouteActive('/leads'),
     },
     {
       label: 'Forms',
       href: '/forms',
       icon: <FileText className="w-5 h-5" />,
-      isActive: pathname.startsWith('/forms'),
+      isActive: isRouteActive('/forms'),
     },
     {
       label: 'Contacts',
       href: '/contacts',
       icon: <Users className="w-5 h-5" />,
-      badge: 0,
-      isActive: pathname.startsWith('/contacts'),
+      isActive: isRouteActive('/contacts'),
     },
     {
       label: 'Pipeline',
       href: '/pipeline',
       icon: <TrendingUp className="w-5 h-5" />,
-      badge: 0,
-      isActive: pathname.startsWith('/pipeline'),
+      isActive: isRouteActive('/pipeline'),
     },
     {
       label: 'Tasks',
       href: '/tasks',
       icon: <CheckSquare className="w-5 h-5" />,
       badge: taskBadgeCount,
-      isActive: pathname.startsWith('/tasks'),
+      isActive: isRouteActive('/tasks'),
     },
     {
       label: 'Activities',
       href: '/activities',
       icon: <Activity className="w-5 h-5" />,
-      badge: 0,
-      isActive: pathname.startsWith('/activities'),
+      isActive: isRouteActive('/activities'),
     },
     {
       label: 'Analytics',
       href: '/analytics',
       icon: <BarChart3 className="w-5 h-5" />,
-      isActive: pathname.startsWith('/analytics'),
+      isActive: isRouteActive('/analytics'),
     },
-    // Manager/Admin only items
     ...(isManagerOrAdmin
       ? [
           {
             label: 'Team Activity',
             href: '/team-activity',
             icon: <UsersRound className="w-5 h-5" />,
-            isActive: pathname.startsWith('/team-activity'),
+            isActive: isRouteActive('/team-activity'),
           },
           {
             label: 'Approvals',
             href: '/pending-approvals',
             icon: <ClipboardCheck className="w-5 h-5" />,
             badge: pendingApprovalsCount,
-            isActive: pathname.startsWith('/pending-approvals'),
+            isActive: isRouteActive('/pending-approvals'),
           },
           {
             label: 'Settings',
             href: '/settings',
             icon: <Settings className="w-5 h-5" />,
-            isActive: pathname.startsWith('/settings'),
+            isActive: isRouteActive('/settings'),
           },
         ]
       : []),

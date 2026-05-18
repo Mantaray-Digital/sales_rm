@@ -10,10 +10,11 @@ interface MainNavProps {
 
 export function MainNav({ items, isCollapsed, onSearch }: MainNavProps) {
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-      {/* Command palette / Search */}
+    <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
       <button
+        type="button"
         onClick={onSearch}
+        aria-label="Open search"
         className={`
           ${isCollapsed ? 'justify-center' : 'justify-start'}
           w-full flex items-center gap-3 px-3 py-2.5 mb-4
@@ -22,10 +23,11 @@ export function MainNav({ items, isCollapsed, onSearch }: MainNavProps) {
           hover:border-orange-300 dark:hover:border-orange-700
           text-zinc-600 dark:text-zinc-400
           rounded-lg transition-all
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900
           group
         `}
       >
-        <Search className="w-5 h-5 flex-shrink-0 group-hover:text-orange-500" />
+        <Search className="w-5 h-5 flex-shrink-0 group-hover:text-orange-500" aria-hidden="true" />
         {!isCollapsed && (
           <>
             <span className="text-sm flex-1 text-left">Search...</span>
@@ -36,58 +38,65 @@ export function MainNav({ items, isCollapsed, onSearch }: MainNavProps) {
         )}
       </button>
 
-      {/* Navigation items */}
-      {items.map((item) => {
-        const isActive = item.isActive
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            prefetch={true}
-            className={`
-              ${isCollapsed ? 'justify-center' : 'justify-start'}
-              ${
-                isActive
-                  ? 'bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-900'
-                  : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 border-transparent'
-              }
-              w-full flex items-center gap-3 px-3 py-2.5
-              border rounded-lg transition-all
-              relative group
-            `}
-          >
-            <span className="flex-shrink-0">{item.icon}</span>
-            {!isCollapsed && (
-              <span className="text-sm font-medium flex-1 text-left">
-                {item.label}
-              </span>
-            )}
-            {item.badge !== undefined && item.badge > 0 && (
-              <span
+      <ul className="space-y-1">
+        {items.map((item) => {
+          const isActive = item.isActive
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`
-                  ${isCollapsed ? 'absolute -top-1 -right-1' : ''}
-                  flex items-center justify-center
-                  min-w-[20px] h-5 px-1.5
-                  text-xs font-semibold
+                  ${isCollapsed ? 'justify-center' : 'justify-start'}
                   ${
-                    item.badge > 5
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400'
+                    isActive
+                      ? 'bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-900'
+                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 border-transparent'
                   }
-                  rounded-full
+                  w-full flex items-center gap-3 px-3 py-2.5
+                  border rounded-lg transition-all
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900
+                  relative group
                 `}
               >
-                {item.badge > 99 ? '99+' : item.badge}
-              </span>
-            )}
-            {isCollapsed && (
-              <span className="absolute left-full ml-2 px-2 py-1 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-sm rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
-                {item.label}
-              </span>
-            )}
-          </Link>
-        )
-      })}
+                <span className="flex-shrink-0" aria-hidden="true">{item.icon}</span>
+                {!isCollapsed && (
+                  <span className="text-sm font-medium flex-1 text-left">
+                    {item.label}
+                  </span>
+                )}
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span
+                    aria-label={`${item.badge} ${item.label.toLowerCase()} pending`}
+                    className={`
+                      ${isCollapsed ? 'absolute -top-1 -right-1' : ''}
+                      flex items-center justify-center
+                      min-w-[20px] h-5 px-1.5
+                      text-xs font-semibold
+                      ${
+                        item.badge > 5
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400'
+                      }
+                      rounded-full
+                    `}
+                  >
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
+                {isCollapsed && (
+                  <span
+                    role="tooltip"
+                    className="absolute left-full ml-2 px-2 py-1 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-sm rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity"
+                  >
+                    {item.label}
+                  </span>
+                )}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
     </nav>
   )
 }
