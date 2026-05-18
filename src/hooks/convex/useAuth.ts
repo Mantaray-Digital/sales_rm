@@ -2,10 +2,35 @@
 
 import { useConvexAuth, useQuery, useMutation } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
+import { ConvexError } from "convex/values";
 import { makeFunctionReference } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
+
+// Convex serializes ConvexError payloads into `error.data` on the client.
+// Unwrap that here so each auth flow can render its own copy.
+function authErrorMessage(e: unknown, fallback: string): string {
+  if (e instanceof ConvexError) {
+    const data = e.data as { kind?: string; message?: string; retryAfter?: number } | undefined;
+    if (data?.kind === "EMAIL_TAKEN") {
+      return "An account with this email already exists. Try signing in instead.";
+    }
+    if (data?.kind === "INVALID_CREDENTIALS") {
+      return "Invalid email or password.";
+    }
+    if (data?.kind === "RateLimited") {
+      const minutes = data.retryAfter ? Math.ceil(data.retryAfter / 60000) : null;
+      return minutes
+        ? `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`
+        : "Too many attempts. Please wait a few minutes and try again.";
+    }
+    if (typeof data?.message === "string") return data.message;
+    if (typeof e.data === "string") return e.data;
+  }
+  if (e instanceof Error) return e.message;
+  return fallback;
+}
 
 // The `api.auth.queries.me` reference, when resolved by Convex's FilterApi
 // helper, recursively traverses every table in our schema. With 60+ tables
@@ -124,7 +149,7 @@ export function useRegister() {
         analytics.auth.signupCompleted("", data.organizationName);
         return true;
       } catch (e) {
-        const message = e instanceof Error ? e.message : "Registration failed";
+        const message = authErrorMessage(e, "Registration failed. Please try again.");
         setError(message);
         analytics.auth.signupFailed(message);
         return false;
@@ -157,7 +182,7 @@ export function useLogin() {
         analytics.auth.loginCompleted("");
         return true;
       } catch (e) {
-        const message = e instanceof Error ? e.message : "Login failed";
+        const message = authErrorMessage(e, "Login failed. Please try again.");
         setError(message);
         analytics.auth.loginFailed(message);
         return false;

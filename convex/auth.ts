@@ -1,6 +1,7 @@
 import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
 import { convexAuth } from "@convex-dev/auth/server";
 import { makeFunctionReference } from "convex/server";
+import { ConvexError } from "convex/values";
 import bcrypt from "bcryptjs";
 import type { Id } from "./_generated/dataModel";
 
@@ -54,7 +55,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
             { email }
           );
           if (existingUser) {
-            throw new Error("User with this email already exists");
+            throw new ConvexError({
+              kind: "EMAIL_TAKEN",
+              message: "An account with this email already exists.",
+            });
           }
 
           // Create org + user + default roles/stages
@@ -83,13 +87,19 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           );
           if (!user || !user.passwordHash) {
             await ctx.runMutation(recordFailedLoginRef, { email });
-            throw new Error("Invalid credentials");
+            throw new ConvexError({
+              kind: "INVALID_CREDENTIALS",
+              message: "Invalid email or password.",
+            });
           }
 
           // Verify password against stored bcrypt hash
           if (!bcrypt.compareSync(password, user.passwordHash)) {
             await ctx.runMutation(recordFailedLoginRef, { email });
-            throw new Error("Invalid credentials");
+            throw new ConvexError({
+              kind: "INVALID_CREDENTIALS",
+              message: "Invalid email or password.",
+            });
           }
 
           // Update last login timestamp
@@ -101,7 +111,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           return { userId: user._id };
         }
 
-        throw new Error("Invalid authentication flow");
+        throw new ConvexError({
+          kind: "INVALID_FLOW",
+          message: "Invalid authentication flow.",
+        });
       },
     }),
   ],
