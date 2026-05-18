@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
-import { SWRProvider } from "@/providers/SWRProvider";
 import { ConvexClientProvider } from "@/providers/ConvexClientProvider";
 import { PostHogProvider } from "@/components/providers/PostHogProvider";
 import { ServiceWorkerRegistration } from "@/components/providers/ServiceWorkerRegistration";
@@ -64,9 +63,7 @@ export default function RootLayout({
         <ServiceWorkerRegistration />
         <ConvexAuthNextjsServerProvider>
           <PostHogProvider>
-            <ConvexClientProvider>
-              <SWRProvider>{children}</SWRProvider>
-            </ConvexClientProvider>
+            <ConvexClientProvider>{children}</ConvexClientProvider>
           </PostHogProvider>
         </ConvexAuthNextjsServerProvider>
       </body>

@@ -18,7 +18,7 @@ export function usePipelineData() {
     contactsResponse === undefined || 
     accountsResponse === undefined;
 
-  type StageData = { _id: string; name: string; probability: number; order: number; color: string; isDefault: boolean };
+  type StageData = { _id: string; name: string; probability: number; order: number; color: string; isDefault?: boolean };
   const stages: StageData[] = (stagesResponse && 'data' in stagesResponse) ? stagesResponse.data : [];
   const contacts = contactsResponse?.data ?? [];
   const accounts = accountsResponse?.data ?? [];
@@ -132,100 +132,3 @@ export {
   useDeleteDealStage,
   useReorderDealStages,
 } from './convex/useDeals';
-
-type StubResult = { success: boolean; error?: string };
-
-export async function createDeal(_data: any): Promise<StubResult> {
-  console.warn('createDeal: This is a stub function. Use useCreateDeal hook instead.');
-  return { success: false, error: 'Use useCreateDeal hook instead' };
-}
-
-export async function updateDeal(_id: string, _updates: any): Promise<StubResult> {
-  console.warn('updateDeal: This is a stub function. Use useUpdateDeal hook instead.');
-  return { success: false, error: 'Use useUpdateDeal hook instead' };
-}
-
-export async function deleteDeal(_id: string): Promise<StubResult> {
-  console.warn('deleteDeal: This is a stub function. Use useDeleteDeal hook instead.');
-  return { success: false, error: 'Use useDeleteDeal hook instead' };
-}
-
-export async function moveDeal(_dealId: string, _newStageId: string): Promise<StubResult> {
-  console.warn('moveDeal: This is a stub function. Use useMoveDealStage hook instead.');
-  return { success: false, error: 'Use useMoveDealStage hook instead' };
-}
-
-export async function closeDeal(_dealId: string, _data: any): Promise<StubResult> {
-  console.warn('closeDeal: This is a stub function. Use useCloseDeal hook instead.');
-  return { success: false, error: 'Use useCloseDeal hook instead' };
-}
-
-export async function reopenDeal(_dealId: string, _stageId: string): Promise<StubResult> {
-  console.warn('reopenDeal: This is a stub function. Use useReopenDeal hook instead.');
-  return { success: false, error: 'Use useReopenDeal hook instead' };
-}
-
-export async function bulkDeleteDeals(_ids: string[]): Promise<StubResult> {
-  console.warn('bulkDeleteDeals: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function createStage(_data: any): Promise<StubResult> {
-  console.warn('createStage: This is a stub function. Use useCreateDealStage hook instead.');
-  return { success: false, error: 'Use useCreateDealStage hook instead' };
-}
-
-export async function updateStage(_id: string, _data: any): Promise<StubResult> {
-  console.warn('updateStage: This is a stub function. Use useUpdateDealStage hook instead.');
-  return { success: false, error: 'Use useUpdateDealStage hook instead' };
-}
-
-export async function deleteStage(_id: string): Promise<StubResult> {
-  console.warn('deleteStage: This is a stub function. Use useDeleteDealStage hook instead.');
-  return { success: false, error: 'Use useDeleteDealStage hook instead' };
-}
-
-export async function setDefaultStage(_id: string): Promise<StubResult> {
-  console.warn('setDefaultStage: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function reorderStages(_stages: { id: string; order: number }[]): Promise<StubResult> {
-  console.warn('reorderStages: This is a stub function. Use useReorderDealStages hook instead.');
-  return { success: false, error: 'Use useReorderDealStages hook instead' };
-}
-
-export async function createWonReason(_data: { name: string; category?: string }): Promise<StubResult> {
-  console.warn('createWonReason: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function updateWonReason(_id: string, _data: { name?: string; category?: string }): Promise<StubResult> {
-  console.warn('updateWonReason: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function deleteWonReason(_id: string): Promise<StubResult> {
-  console.warn('deleteWonReason: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function createLostReason(_data: { name: string; category?: string }): Promise<StubResult> {
-  console.warn('createLostReason: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function updateLostReason(_id: string, _data: { name?: string; category?: string }): Promise<StubResult> {
-  console.warn('updateLostReason: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function deleteLostReason(_id: string): Promise<StubResult> {
-  console.warn('deleteLostReason: Not yet implemented in Convex.');
-  return { success: false, error: 'Not yet implemented' };
-}
-
-export async function getActivitiesForDeal(_dealId: string): Promise<{ success: boolean; data?: any[]; error?: string }> {
-  console.warn('getActivitiesForDeal: Not yet implemented in Convex. Use useDealActivities hook instead.');
-  return { success: true, data: [] };
-}
