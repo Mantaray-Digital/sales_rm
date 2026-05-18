@@ -25,5 +25,7 @@ export default convexAuthNextjsMiddleware(
 );
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|convex|f/).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|favicon.png|sw.js|offline.html|icons/|convex|f/).*)",
+  ],
 };
