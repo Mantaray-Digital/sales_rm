@@ -35,13 +35,13 @@ export default function ForgotPasswordPage() {
             Check your email
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            We've sent a password reset link to{' '}
+            We&apos;ve sent a password reset link to{' '}
             <span className="font-medium text-zinc-900 dark:text-zinc-100">
               {email}
             </span>
           </p>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
-            Didn't receive the email? Check your spam folder or{' '}
+            Didn&apos;t receive the email? Check your spam folder or{' '}
             <button
               onClick={() => {
                 setIsSuccess(false);
@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
           Forgot your password?
         </h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          No worries! Enter your email and we'll send you a reset link.
+          No worries! Enter your email and we&apos;ll send you a reset link.
         </p>
       </div>
 

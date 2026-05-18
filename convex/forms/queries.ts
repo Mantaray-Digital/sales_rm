@@ -200,7 +200,7 @@ export const submissions = query({
     const page = args.page || 1;
     const limit = args.limit || 20;
 
-    let allSubmissions = await ctx.db
+    const allSubmissions = await ctx.db
       .query("formSubmissions")
       .withIndex("by_form_submitted", (q) => q.eq("formId", args.formId))
       .collect();

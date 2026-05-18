@@ -289,7 +289,7 @@ export interface CreateContactData {
   tagIds?: Id<"tags">[];
 }
 
-export interface UpdateContactData extends Partial<CreateContactData> {}
+export type UpdateContactData = Partial<CreateContactData>;
 
 export interface CreateAccountData {
   name: string;

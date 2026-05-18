@@ -273,7 +273,7 @@ export function FormBuilder({
                     No fields added yet
                   </h3>
                   <p className="text-zinc-600 dark:text-zinc-400 mb-4">
-                    Click "Add Field" to start building your form
+                    Click &ldquo;Add Field&rdquo; to start building your form
                   </p>
                   <button
                     onClick={() => setShowFieldPicker(true)}

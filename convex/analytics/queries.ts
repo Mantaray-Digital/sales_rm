@@ -96,22 +96,22 @@ export const pipelineMetrics = query({
 
     const deals = await ctx.db
       .query("deals")
-      .withIndex("by_organization", (q: any) =>
+      .withIndex("by_organization", (q) =>
         q.eq("organizationId", user.organizationId)
       )
-      .filter((q: any) => q.eq(q.field("deletedAt"), undefined))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
-    const openDeals = deals.filter((d: any) => d.status === "OPEN");
-    const wonDeals = deals.filter((d: any) => d.status === "WON");
-    const lostDeals = deals.filter((d: any) => d.status === "LOST");
+    const openDeals = deals.filter((d) => d.status === "OPEN");
+    const wonDeals = deals.filter((d) => d.status === "WON");
+    const lostDeals = deals.filter((d) => d.status === "LOST");
 
-    const totalValue = openDeals.reduce((sum: number, d: any) => sum + d.value, 0);
+    const totalValue = openDeals.reduce((sum, d) => sum + d.value, 0);
     const weightedValue = openDeals.reduce(
-      (sum: number, d: any) => sum + d.weightedValue,
+      (sum, d) => sum + d.weightedValue,
       0
     );
-    const totalRevenue = wonDeals.reduce((sum: number, d: any) => sum + d.value, 0);
+    const totalRevenue = wonDeals.reduce((sum, d) => sum + d.value, 0);
 
     // Calculate projected revenue (weighted value of open deals)
     const projectedRevenue = weightedValue;
@@ -145,36 +145,36 @@ export const stageMetrics = query({
     const [stages, deals] = await Promise.all([
       ctx.db
         .query("dealStages")
-        .withIndex("by_organization", (q: any) =>
+        .withIndex("by_organization", (q) =>
           q.eq("organizationId", user.organizationId)
         )
         .collect(),
       ctx.db
         .query("deals")
-        .withIndex("by_organization", (q: any) =>
+        .withIndex("by_organization", (q) =>
           q.eq("organizationId", user.organizationId)
         )
-        .filter((q: any) => q.eq(q.field("deletedAt"), undefined))
+        .filter((q) => q.eq(q.field("deletedAt"), undefined))
         .collect(),
     ]);
 
     // Sort stages by order
-    stages.sort((a: any, b: any) => a.order - b.order);
+    stages.sort((a, b) => a.order - b.order);
 
-    const openDeals = deals.filter((d: any) => d.status === "OPEN");
+    const openDeals = deals.filter((d) => d.status === "OPEN");
     const totalOpenDeals = openDeals.length;
 
-    const stageMetrics = stages.map((stage: any, index: number) => {
-      const stageDeals = openDeals.filter((d: any) => d.stageId === stage._id);
-      const totalValue = stageDeals.reduce((sum: number, d: any) => sum + d.value, 0);
+    const stageMetrics = stages.map((stage, index: number) => {
+      const stageDeals = openDeals.filter((d) => d.stageId === stage._id);
+      const totalValue = stageDeals.reduce((sum, d) => sum + d.value, 0);
       const weightedValue = stageDeals.reduce(
-        (sum: number, d: any) => sum + d.weightedValue,
+        (sum, d) => sum + d.weightedValue,
         0
       );
 
       // Calculate conversion rate (deals that moved past this stage)
-      const dealsInLaterStages = openDeals.filter((d: any) => {
-        const dealStage = stages.find((s: any) => s._id === d.stageId);
+      const dealsInLaterStages = openDeals.filter((d) => {
+        const dealStage = stages.find((s) => s._id === d.stageId);
         return dealStage && dealStage.order > stage.order;
       }).length;
 
@@ -222,34 +222,34 @@ export const performanceMetrics = query({
 
     const deals = await ctx.db
       .query("deals")
-      .withIndex("by_organization", (q: any) =>
+      .withIndex("by_organization", (q) =>
         q.eq("organizationId", user.organizationId)
       )
-      .filter((q: any) => q.eq(q.field("deletedAt"), undefined))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
     // Current period closed deals
     const currentClosedDeals = deals.filter(
-      (d: any) =>
+      (d) =>
         (d.status === "WON" || d.status === "LOST") &&
         d.closedAt &&
         d.closedAt >= start &&
         d.closedAt <= end
     );
 
-    const currentWonDeals = currentClosedDeals.filter((d: any) => d.status === "WON");
-    const currentLostDeals = currentClosedDeals.filter((d: any) => d.status === "LOST");
+    const currentWonDeals = currentClosedDeals.filter((d) => d.status === "WON");
+    const currentLostDeals = currentClosedDeals.filter((d) => d.status === "LOST");
 
     // Previous period closed deals
     const previousClosedDeals = deals.filter(
-      (d: any) =>
+      (d) =>
         (d.status === "WON" || d.status === "LOST") &&
         d.closedAt &&
         d.closedAt >= previousStart &&
         d.closedAt < previousEnd
     );
 
-    const previousWonDeals = previousClosedDeals.filter((d: any) => d.status === "WON");
+    const previousWonDeals = previousClosedDeals.filter((d) => d.status === "WON");
 
     // Current metrics
     const winRate =
@@ -267,7 +267,7 @@ export const performanceMetrics = query({
         : 0;
 
     const currentTotalRevenue = currentWonDeals.reduce(
-      (sum: number, d: any) => sum + d.value,
+      (sum, d) => sum + d.value,
       0
     );
     const averageDealSize =
@@ -277,9 +277,9 @@ export const performanceMetrics = query({
 
     // Average sales cycle (days from creation to close)
     const salesCycles = currentWonDeals
-      .map((d: any) => {
+      .map((d) => {
         const createdAt = d.createdAt || d._creationTime;
-        const closedAt = d.closedAt;
+        const closedAt = d.closedAt ?? Date.now();
         return (closedAt - createdAt) / (1000 * 60 * 60 * 24);
       })
       .filter((days: number) => days > 0);
@@ -292,7 +292,7 @@ export const performanceMetrics = query({
         : 0;
 
     // Open deals for conversion rate
-    const openDeals = deals.filter((d: any) => d.status === "OPEN");
+    const openDeals = deals.filter((d) => d.status === "OPEN");
     const conversionRate =
       deals.length > 0
         ? Math.round(
@@ -323,7 +323,7 @@ export const performanceMetrics = query({
         : 0;
 
     const previousTotalRevenue = previousWonDeals.reduce(
-      (sum: number, d: any) => sum + d.value,
+      (sum, d) => sum + d.value,
       0
     );
     const previousAvgDealSize =
@@ -332,9 +332,9 @@ export const performanceMetrics = query({
         : 0;
 
     const previousSalesCycles = previousWonDeals
-      .map((d: any) => {
+      .map((d) => {
         const createdAt = d.createdAt || d._creationTime;
-        const closedAt = d.closedAt;
+        const closedAt = d.closedAt ?? Date.now();
         return (closedAt - createdAt) / (1000 * 60 * 60 * 24);
       })
       .filter((days: number) => days > 0);
@@ -424,10 +424,10 @@ export const revenueData = query({
 
     const deals = await ctx.db
       .query("deals")
-      .withIndex("by_organization", (q: any) =>
+      .withIndex("by_organization", (q) =>
         q.eq("organizationId", user.organizationId)
       )
-      .filter((q: any) => q.eq(q.field("deletedAt"), undefined))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
     const revenueByMonth: {
@@ -458,14 +458,14 @@ export const revenueData = query({
 
       // Actual revenue: won deals closed in this month
       const actualDeals = deals.filter(
-        (d: any) =>
+        (d) =>
           d.status === "WON" &&
           d.closedAt &&
           d.closedAt >= monthStart.getTime() &&
           d.closedAt <= monthEnd.getTime()
       );
 
-      const actual = actualDeals.reduce((sum: number, d: any) => sum + d.value, 0);
+      const actual = actualDeals.reduce((sum, d) => sum + d.value, 0);
 
       // Projected revenue: weighted value of open deals expected to close in this month
       // OR for past months, use historical data
@@ -473,14 +473,14 @@ export const revenueData = query({
       if (monthEnd.getTime() >= now.getTime()) {
         // Future or current month: sum weighted values of deals expected to close
         const projectedDeals = deals.filter(
-          (d: any) =>
+          (d) =>
             d.status === "OPEN" &&
             d.expectedCloseDate &&
             d.expectedCloseDate >= monthStart.getTime() &&
             d.expectedCloseDate <= monthEnd.getTime()
         );
         projected = projectedDeals.reduce(
-          (sum: number, d: any) => sum + d.weightedValue,
+          (sum, d) => sum + d.weightedValue,
           0
         );
       } else {
@@ -521,28 +521,28 @@ export const teamPerformance = query({
     // Get all users in the organization
     const users = await ctx.db
       .query("users")
-      .withIndex("by_organization", (q: any) =>
+      .withIndex("by_organization", (q) =>
         q.eq("organizationId", user.organizationId)
       )
-      .filter((q: any) => q.eq(q.field("deletedAt"), undefined))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
     // Get all deals
     const deals = await ctx.db
       .query("deals")
-      .withIndex("by_organization", (q: any) =>
+      .withIndex("by_organization", (q) =>
         q.eq("organizationId", user.organizationId)
       )
-      .filter((q: any) => q.eq(q.field("deletedAt"), undefined))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
     // Calculate metrics per user
-    const teamStats = users.map((member: any) => {
-      const memberDeals = deals.filter((d: any) => d.ownerId === member._id);
+    const teamStats = users.map((member) => {
+      const memberDeals = deals.filter((d) => d.ownerId === member._id);
 
       // Won deals in current period
       const wonDeals = memberDeals.filter(
-        (d: any) =>
+        (d) =>
           d.status === "WON" &&
           d.closedAt &&
           d.closedAt >= start &&
@@ -551,7 +551,7 @@ export const teamPerformance = query({
 
       // Lost deals in current period
       const lostDeals = memberDeals.filter(
-        (d: any) =>
+        (d) =>
           d.status === "LOST" &&
           d.closedAt &&
           d.closedAt >= start &&
@@ -559,9 +559,9 @@ export const teamPerformance = query({
       );
 
       // Open deals (pending)
-      const pendingDeals = memberDeals.filter((d: any) => d.status === "OPEN");
+      const pendingDeals = memberDeals.filter((d) => d.status === "OPEN");
 
-      const revenue = wonDeals.reduce((sum: number, d: any) => sum + d.value, 0);
+      const revenue = wonDeals.reduce((sum, d) => sum + d.value, 0);
       const quota = 100000; // Placeholder quota
       const attainment = Math.min(100, Math.round((revenue / quota) * 100));
 
@@ -587,8 +587,8 @@ export const teamPerformance = query({
     });
 
     // Sort by revenue and assign ranks
-    teamStats.sort((a: any, b: any) => b.revenue - a.revenue);
-    teamStats.forEach((member: any, index: number) => {
+    teamStats.sort((a, b) => b.revenue - a.revenue);
+    teamStats.forEach((member, index: number) => {
       member.rank = index + 1;
     });
 
@@ -607,15 +607,15 @@ export const dealStages = query({
 
     const stages = await ctx.db
       .query("dealStages")
-      .withIndex("by_organization", (q: any) =>
+      .withIndex("by_organization", (q) =>
         q.eq("organizationId", user.organizationId)
       )
       .collect();
 
     // Sort by order
-    stages.sort((a: any, b: any) => a.order - b.order);
+    stages.sort((a, b) => a.order - b.order);
 
-    return stages.map((stage: any) => ({
+    return stages.map((stage) => ({
       id: stage._id,
       name: stage.name,
       probability: stage.probability,

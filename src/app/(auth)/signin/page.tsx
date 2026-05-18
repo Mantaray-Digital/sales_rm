@@ -95,7 +95,7 @@ function SignInForm() {
 
       <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800">
         <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
-          Don't have an account?{' '}
+          Don&apos;t have an account?{' '}
           <Link
             href="/signup"
             className="text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 font-medium"

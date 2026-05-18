@@ -73,7 +73,7 @@ export function FAQ() {
             Frequently asked questions
           </h2>
           <p className="text-lg text-zinc-600 dark:text-zinc-400">
-            Everything you need to know about SalesRM. Can't find what you're looking for?{' '}
+            Everything you need to know about SalesRM. Can&apos;t find what you&apos;re looking for?{' '}
             <a
               href="#"
               className="text-orange-500 hover:text-orange-600 font-medium"

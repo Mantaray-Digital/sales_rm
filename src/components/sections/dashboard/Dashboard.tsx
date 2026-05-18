@@ -90,7 +90,7 @@ export function Dashboard({
                 Dashboard
               </h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
-                Welcome back! Here's what's happening today.
+                Welcome back! Here&apos;s what&apos;s happening today.
               </p>
             </div>
 

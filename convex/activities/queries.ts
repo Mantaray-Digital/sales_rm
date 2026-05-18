@@ -20,7 +20,7 @@ export const list = query({
     const page = args.page || 1;
     const limit = args.limit || 20;
 
-    let activitiesQuery = ctx.db
+    const activitiesQuery = ctx.db
       .query("activities")
       .withIndex("by_organization_deleted", (q) =>
         q.eq("organizationId", user.organizationId).eq("deletedAt", undefined)

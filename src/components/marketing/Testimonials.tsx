@@ -46,7 +46,7 @@ export function Testimonials() {
             Trusted by sales teams everywhere
           </h2>
           <p className="text-lg text-zinc-600 dark:text-zinc-400">
-            Don't just take our word for it. Here's what sales professionals say about SalesRM.
+            Don&apos;t just take our word for it. Here&apos;s what sales professionals say about SalesRM.
           </p>
         </div>
 
@@ -68,7 +68,7 @@ export function Testimonials() {
               <Quote className="w-10 h-10 text-orange-500/20 mb-4" />
               
               <p className="text-zinc-700 dark:text-zinc-300 mb-6 leading-relaxed">
-                "{testimonial.quote}"
+                &ldquo;{testimonial.quote}&rdquo;
               </p>
 
               <div className="flex items-center gap-4">

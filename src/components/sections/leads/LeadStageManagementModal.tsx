@@ -306,7 +306,7 @@ export function LeadStageManagementModal({
 
         <div className="flex items-center justify-between p-4 border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50">
           <p className="text-xs text-zinc-500">
-            Drag stages to reorder. Convertible stages show "Convert to Deal" button.
+            Drag stages to reorder. Convertible stages show &ldquo;Convert to Deal&rdquo; button.
           </p>
           <button
             onClick={onClose}

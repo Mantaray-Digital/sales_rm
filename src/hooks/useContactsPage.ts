@@ -3,6 +3,7 @@
 import { useContacts } from "./convex/useContacts";
 import { useAccounts } from "./convex/useAccounts";
 import { useTags } from "./convex/useTags";
+import type { Id } from "@/convex/_generated/dataModel";
 
 export function useContactsPage(params?: {
   search?: string;
@@ -10,14 +11,15 @@ export function useContactsPage(params?: {
   tagId?: string;
   source?: string;
 }) {
+  const tagId = params?.tagId as Id<"tags"> | undefined;
   const contactsResponse = useContacts({
     search: params?.search,
     status: params?.status as "LEAD" | "PROSPECT" | "CLIENT" | "INACTIVE" | undefined,
-    tagId: params?.tagId as any,
+    tagId,
   });
-  
+
   const accountsResponse = useAccounts({
-    tagId: params?.tagId as any,
+    tagId,
   });
   
   const tags = useTags();

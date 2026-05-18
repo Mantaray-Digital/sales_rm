@@ -158,11 +158,11 @@ export function useLeadData(params?: UseLeadDataParams) {
       convertedAt: lead.convertedAt ? new Date(lead.convertedAt).toISOString() : null,
       convertedToContactId: lead.convertedToContactId ? String(lead.convertedToContactId) : null,
       convertedToDealId: lead.convertedToDealId ? String(lead.convertedToDealId) : null,
-      lostReason: (lead as any).lostReason ?? null,
-      lostReasonOther: (lead as any).lostReasonOther ?? null,
-      lostAt: (lead as any).lostAt ? new Date((lead as any).lostAt).toISOString() : null,
-      snoozeUntil: (lead as any).snoozeUntil ? new Date((lead as any).snoozeUntil).toISOString() : null,
-      snoozeReason: (lead as any).snoozeReason ?? null,
+      lostReason: lead.lostReason ?? null,
+      lostReasonOther: lead.lostReasonOther ?? null,
+      lostAt: lead.lostAt ? new Date(lead.lostAt).toISOString() : null,
+      snoozeUntil: lead.snoozeUntil ? new Date(lead.snoozeUntil).toISOString() : null,
+      snoozeReason: lead.snoozeReason ?? null,
     }));
   }, [leadsData]);
 

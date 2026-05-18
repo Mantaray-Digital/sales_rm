@@ -108,7 +108,7 @@ export function AuthSidePanel({ variant }: AuthSidePanelProps) {
                 </div>
               </div>
               <p className="text-zinc-400 text-sm italic">
-                "Finally, a CRM that my team actually uses. We've closed 30% more deals since switching to SalesRM."
+                &ldquo;Finally, a CRM that my team actually uses. We&apos;ve closed 30% more deals since switching to SalesRM.&rdquo;
               </p>
             </div>
           </div>

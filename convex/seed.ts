@@ -2,6 +2,7 @@ import { mutation } from "./_generated/server";
 import { v } from "convex/values";
 import * as bcrypt from "bcryptjs";
 import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "./lib/permissions";
+import type { Id } from "./_generated/dataModel";
 
 const BCRYPT_COST = 12;
 
@@ -95,7 +96,7 @@ export const seedDemoAccount = mutation({
     // ============================================
     // 3. CREATE DEAL STAGES
     // ============================================
-    const dealStageIds: any[] = [];
+    const dealStageIds: Id<"dealStages">[] = [];
     for (const stage of DEFAULT_DEAL_STAGES) {
       const stageId = await ctx.db.insert("dealStages", {
         organizationId,
@@ -113,7 +114,7 @@ export const seedDemoAccount = mutation({
     // ============================================
     // 4. CREATE LEAD STAGES
     // ============================================
-    const leadStageIds: any[] = [];
+    const leadStageIds: Id<"leadStages">[] = [];
     for (const stage of DEFAULT_LEAD_STAGES) {
       const stageId = await ctx.db.insert("leadStages", {
         organizationId,
@@ -139,7 +140,7 @@ export const seedDemoAccount = mutation({
       { name: "Trade Show", type: "EVENT" },
       { name: "Cold Outreach", type: "OUTBOUND" },
     ];
-    const leadSourceIds: any[] = [];
+    const leadSourceIds: Id<"leadSources">[] = [];
     for (const source of leadSources) {
       const sourceId = await ctx.db.insert("leadSources", {
         organizationId,
@@ -161,7 +162,7 @@ export const seedDemoAccount = mutation({
       { name: "Needs Follow-up", color: "#10b981" },
       { name: "Decision Maker", color: "#ec4899" },
     ];
-    const tagIds: any[] = [];
+    const tagIds: Id<"tags">[] = [];
     for (const tag of tags) {
       const tagId = await ctx.db.insert("tags", {
         organizationId,
@@ -263,7 +264,7 @@ export const seedDemoAccount = mutation({
       { name: "LogiTrans Shipping", industry: "Logistics", website: "https://logitrans.example.com", employeeCount: 3000, annualRevenue: 500000000, healthScore: 55 },
     ];
 
-    const accountIds: any[] = [];
+    const accountIds: Id<"accounts">[] = [];
     for (let i = 0; i < accountsData.length; i++) {
       const acc = accountsData[i];
       const ownerId = allUserIds[i % allUserIds.length];
@@ -316,7 +317,7 @@ export const seedDemoAccount = mutation({
       { name: "Rachel Martinez", email: "rmartinez@logitrans.example.com", title: "Supply Chain Manager", phone: "+1-555-0112", status: "INACTIVE" as const, accountIdx: 7 },
     ];
 
-    const contactIds: any[] = [];
+    const contactIds: Id<"contacts">[] = [];
     for (let i = 0; i < contactsData.length; i++) {
       const c = contactsData[i];
       const ownerId = allUserIds[i % allUserIds.length];
@@ -361,7 +362,7 @@ export const seedDemoAccount = mutation({
       { firstName: "Sophia", lastName: "Rodriguez", email: "srodriguez@growth.io", company: "Growth Partners", jobTitle: "Partner", score: 88, stageIdx: 2, temperature: "HOT" as const, priority: "HIGH" as const },
     ];
 
-    const leadIds: any[] = [];
+    const leadIds: Id<"leads">[] = [];
     for (let i = 0; i < leadsData.length; i++) {
       const l = leadsData[i];
       const ownerId = allUserIds[i % allUserIds.length];
@@ -412,7 +413,7 @@ export const seedDemoAccount = mutation({
       { name: "Enterprise Training Package", value: 15000, status: "OPEN" as const, stageIdx: 0, contactIdx: 3, accountIdx: 1, temperature: "COLD" as const, priority: "LOW" as const, daysOffset: -2 },
     ];
 
-    const dealIds: any[] = [];
+    const dealIds: Id<"deals">[] = [];
     for (let i = 0; i < dealsData.length; i++) {
       const d = dealsData[i];
       const ownerId = allUserIds[i % allUserIds.length];
