@@ -83,8 +83,8 @@ export function Dashboard({
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Header with filters and quick actions */}
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-10">
-        <div className="max-w-[1600px] mx-auto px-6 py-4">
-          <div className="flex items-center justify-between mb-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 pl-16 sm:pl-6 lg:pl-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
             <div>
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
                 Dashboard
@@ -95,65 +95,76 @@ export function Dashboard({
             </div>
 
             {/* Quick actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={onCreateDeal}
-                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 Deal
               </button>
               <button
                 onClick={onCreateContact}
-                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 Contact
               </button>
               <button
                 onClick={onCreateTask}
-                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 Task
               </button>
               <button
                 onClick={onLogActivity}
-                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 Activity
               </button>
             </div>
           </div>
 
           {/* Time period filters */}
-          <div className="flex items-center gap-2">
-            {['today', 'week', 'month', 'quarter'].map((period) => (
-              <button
-                key={period}
-                onClick={() => onTimePeriodChange?.(period as any)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-                  timePeriod === period
-                    ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400'
-                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-                }`}
-              >
-                {period === 'today' ? 'Today' :
-                 period === 'week' ? 'This Week' :
-                 period === 'month' ? 'This Month' :
-                 'This Quarter'}
-              </button>
-            ))}
+          <div
+            role="tablist"
+            aria-label="Time period filter"
+            className="flex items-center gap-2 flex-wrap"
+          >
+            {['today', 'week', 'month', 'quarter'].map((period) => {
+              const isSelected = timePeriod === period;
+              return (
+                <button
+                  key={period}
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => onTimePeriodChange?.(period as 'today' | 'week' | 'month' | 'quarter')}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${
+                    isSelected
+                      ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400'
+                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                  }`}
+                >
+                  {period === 'today' ? 'Today' :
+                   period === 'week' ? 'This Week' :
+                   period === 'month' ? 'This Month' :
+                   'This Quarter'}
+                </button>
+              );
+            })}
             <button
+              role="tab"
+              aria-selected={timePeriod === 'custom'}
               onClick={() => onTimePeriodChange?.('custom')}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
+              className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${
                 timePeriod === 'custom'
                   ? 'bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400'
                   : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
               }`}
             >
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4" aria-hidden="true" />
               Custom Range
             </button>
           </div>
@@ -161,7 +172,7 @@ export function Dashboard({
       </div>
 
       {/* Bento grid layout */}
-      <div className="max-w-[1600px] mx-auto px-6 py-6">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Pipeline value - Large hero card */}
           <div
