@@ -82,7 +82,11 @@ export default function SignUpPage() {
       </div>
 
       {displayError && (
-        <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="mb-6 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl"
+        >
           <p className="text-sm text-red-600 dark:text-red-400">{displayError}</p>
         </div>
       )}

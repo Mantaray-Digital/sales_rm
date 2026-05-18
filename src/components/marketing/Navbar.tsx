@@ -22,9 +22,23 @@ export function Navbar() {
       setIsScrolled(window.scrollY > 20);
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMobileMenuOpen]);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith('#')) {
@@ -85,14 +99,17 @@ export function Navbar() {
             </div>
 
             <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
-              aria-label="Toggle menu"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((v) => !v)}
+              className="md:hidden p-2 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 rounded-md"
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="marketing-mobile-menu"
             >
               {isMobileMenuOpen ? (
-                <X className="w-6 h-6" />
+                <X className="w-6 h-6" aria-hidden="true" />
               ) : (
-                <Menu className="w-6 h-6" />
+                <Menu className="w-6 h-6" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -100,6 +117,10 @@ export function Navbar() {
       </nav>
 
       <div
+        id="marketing-mobile-menu"
+        role="dialog"
+        aria-modal={isMobileMenuOpen}
+        aria-label="Site navigation"
         className={cn(
           'fixed inset-0 z-40 md:hidden transition-all duration-300',
           isMobileMenuOpen
@@ -108,12 +129,13 @@ export function Navbar() {
         )}
       >
         <div
+          aria-hidden="true"
           className="absolute inset-0 bg-black/50"
           onClick={() => setIsMobileMenuOpen(false)}
         />
         <div
           className={cn(
-            'absolute top-0 right-0 w-full max-w-sm h-full bg-white dark:bg-zinc-900 shadow-xl transition-transform duration-300',
+            'absolute top-0 right-0 w-full max-w-sm h-[100dvh] bg-white dark:bg-zinc-900 shadow-xl transition-transform duration-300',
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           )}
         >
