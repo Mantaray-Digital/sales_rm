@@ -154,22 +154,22 @@ export function FormBuilder({
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       <div className="max-w-[1800px] mx-auto">
         <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-          <div className="flex items-center justify-between p-4">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between p-4 pl-16 lg:pl-4">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <button
                 onClick={() => window.history.back()}
-                className="flex items-center gap-2 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg text-sm font-medium text-zinc-700 dark:text-zinc-300 transition-colors"
+                className="flex items-center gap-2 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg text-sm font-medium text-zinc-700 dark:text-zinc-300 transition-colors flex-shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back
+                <span className="hidden sm:inline">Back</span>
               </button>
-              <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-800" />
-              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-800 hidden sm:block" />
+              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 truncate min-w-0">
                 Edit Form: {form.name}
               </h1>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-shrink-0">
               <button
                 onClick={() => setShowFieldPicker(!showFieldPicker)}
                 className="flex items-center gap-2 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium transition-colors"

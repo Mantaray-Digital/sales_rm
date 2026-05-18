@@ -90,15 +90,15 @@ export function NotificationsClient() {
   return (
     <div className="h-full flex flex-col bg-zinc-50 dark:bg-zinc-900">
       <div className="bg-white dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 flex-shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <Bell className="w-6 h-6 text-zinc-600 dark:text-zinc-400" />
-              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pl-16 lg:pl-8">
+          <div className="flex items-center justify-between gap-3 min-h-16 py-3 flex-wrap">
+            <div className="flex items-center gap-3 min-w-0">
+              <Bell className="w-6 h-6 text-zinc-600 dark:text-zinc-400 flex-shrink-0" />
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                 Notifications
               </h1>
               {count > 0 && (
-                <span className="px-2 py-1 text-sm font-medium bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-400 rounded-full">
+                <span className="px-2 py-1 text-sm font-medium bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-400 rounded-full whitespace-nowrap flex-shrink-0">
                   {count} unread
                 </span>
               )}
@@ -107,7 +107,7 @@ export function NotificationsClient() {
             {count > 1 && (
               <button
                 onClick={handleMarkAllAsRead}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-700 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-700 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors whitespace-nowrap"
               >
                 <CheckCheck className="w-4 h-4" />
                 Mark all as read

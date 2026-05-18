@@ -66,11 +66,11 @@ export function AnalyticsReporting({
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="p-4 sm:p-6 pl-16 sm:pl-6">
+        <div className="p-4 sm:p-6 pl-16 lg:pl-6">
           {/* Title and Actions */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-6">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2 truncate">
                 Analytics & Reporting
               </h1>
               <p className="text-zinc-600 dark:text-zinc-400">

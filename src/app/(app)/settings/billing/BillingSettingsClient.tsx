@@ -230,12 +230,12 @@ export function BillingSettingsClient({ canEdit }: BillingSettingsClientProps) {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="max-w-4xl mx-auto px-6 py-6">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 pl-16 lg:pl-6">
           <div className="flex items-center justify-between">
-            <div>
+            <div className="min-w-0 flex-1">
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-3">
-                <CreditCard className="w-6 h-6 text-orange-500" />
-                Billing & Subscription
+                <CreditCard className="w-6 h-6 text-orange-500 flex-shrink-0" />
+                <span className="truncate">Billing & Subscription</span>
               </h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                 Manage your subscription, view usage, and update billing details

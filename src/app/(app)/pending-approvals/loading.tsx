@@ -5,7 +5,7 @@ export default function PendingApprovalsLoading() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Header */}
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="max-w-5xl mx-auto px-6 py-6">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 pl-16 lg:pl-6">
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-3">

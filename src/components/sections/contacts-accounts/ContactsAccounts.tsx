@@ -163,10 +163,10 @@ export function ContactsAccounts({
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Header */}
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-20">
-        <div className="max-w-[1800px] mx-auto px-6 py-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-4 pl-16 lg:pl-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-4">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 truncate">
                 {isContactsTab ? 'Contacts' : 'Accounts'}
               </h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
@@ -175,17 +175,17 @@ export function ContactsAccounts({
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={onImportCSV}
-                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
               >
                 <Upload className="w-4 h-4" />
                 Import CSV
               </button>
               <button
                 onClick={isContactsTab ? onCreateContact : onCreateAccount}
-                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 {isContactsTab ? 'Add Contact' : 'Add Account'}
@@ -218,8 +218,8 @@ export function ContactsAccounts({
           </div>
 
           {/* Search and controls */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 relative">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div className="flex-1 min-w-[180px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
                 type="text"

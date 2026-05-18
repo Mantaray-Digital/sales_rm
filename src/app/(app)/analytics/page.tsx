@@ -14,18 +14,18 @@ function AnalyticsSkeleton() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 animate-pulse">
       {/* Header skeleton */}
       <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="p-6">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <div className="h-8 w-64 bg-zinc-200 dark:bg-zinc-800 rounded mb-2" />
-              <div className="h-4 w-96 bg-zinc-200 dark:bg-zinc-800 rounded" />
+        <div className="p-4 sm:p-6 pl-16 lg:pl-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-6">
+            <div className="min-w-0 flex-1">
+              <div className="h-8 w-48 sm:w-64 max-w-full bg-zinc-200 dark:bg-zinc-800 rounded mb-2" />
+              <div className="h-4 w-64 sm:w-96 max-w-full bg-zinc-200 dark:bg-zinc-800 rounded" />
             </div>
             <div className="flex gap-2">
               <div className="h-10 w-32 bg-zinc-200 dark:bg-zinc-800 rounded-lg" />
               <div className="h-10 w-32 bg-zinc-200 dark:bg-zinc-800 rounded-lg" />
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="h-8 w-20 bg-zinc-200 dark:bg-zinc-800 rounded-md" />
             ))}

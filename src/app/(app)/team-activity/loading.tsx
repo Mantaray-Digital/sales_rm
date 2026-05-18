@@ -5,13 +5,13 @@ export default function TeamActivityLoading() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Header */}
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="max-w-6xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pl-16 lg:pl-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
               <Skeleton variant="text" width="200px" height="2rem" />
               <Skeleton variant="text" width="280px" height="1rem" className="mt-2" />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-shrink-0">
               <Skeleton variant="text" width="120px" height="2.5rem" />
               <Skeleton variant="text" width="100px" height="2.5rem" />
               <Skeleton variant="avatar" width="40px" height="40px" />

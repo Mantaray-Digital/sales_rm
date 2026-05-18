@@ -99,22 +99,22 @@ export function ActivitiesTasks({
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="p-6">
+        <div className="p-4 sm:p-6 pl-16 lg:pl-6">
           {/* Title and Actions */}
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-6">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2 truncate">
                 Activities & Tasks
               </h1>
               <p className="text-zinc-600 dark:text-zinc-400">
                 Track interactions and manage follow-ups
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 self-start flex-shrink-0">
               {activeTab === 'activities' ? (
                 <button
                   onClick={onLogActivity}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
                   Log Activity
@@ -122,7 +122,7 @@ export function ActivitiesTasks({
               ) : (
                 <button
                   onClick={onCreateTask}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
                   Add Task

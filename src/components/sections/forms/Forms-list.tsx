@@ -49,11 +49,11 @@ export function FormsList({
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <div className="max-w-[1800px] mx-auto p-6">
+      <div className="max-w-[1800px] mx-auto p-4 sm:p-6 pl-16 lg:pl-6">
         <div className="mb-8">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-4">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mb-2 truncate">
                 Forms
               </h1>
               <p className="text-zinc-600 dark:text-zinc-400">
@@ -62,14 +62,14 @@ export function FormsList({
             </div>
             <button
               onClick={onCreateForm}
-              className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
+              className="self-start flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors whitespace-nowrap flex-shrink-0"
             >
               <Plus className="w-4 h-4" />
               New Form
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             <div className="flex-1 max-w-md relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
