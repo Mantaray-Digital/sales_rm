@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnalyticsReporting } from "@/components/sections/analytics-reporting/AnalyticsReporting";
 import { useAnalytics, getDefaultAnalyticsData } from "@/hooks/convex/useAnalytics";
 import type { TimePeriod } from "@/components/sections/analytics-reporting/types";
@@ -76,6 +77,7 @@ function AnalyticsSkeleton() {
 }
 
 export default function AnalyticsPage() {
+  const router = useRouter();
   const [period, setPeriod] = useState<"week" | "month" | "quarter" | "year">("month");
   const { isLoading, ...analyticsData } = useAnalytics({ period });
 
@@ -113,16 +115,8 @@ export default function AnalyticsPage() {
     }
   };
 
-  // Handle drill-down (placeholder)
-  const handleDrillDown = (type: string, data: unknown) => {
-    console.log("Drill down:", type, data);
-    // TODO: Implement drill-down navigation
-  };
-
-  // Handle view team member (placeholder)
   const handleViewTeamMember = (id: string) => {
-    console.log("View team member:", id);
-    // TODO: Navigate to team member details or open modal
+    router.push(`/settings/teams?member=${id}`);
   };
 
   // Show loading skeleton while data is loading
@@ -144,7 +138,6 @@ export default function AnalyticsPage() {
       timePeriod={period}
       onTimePeriodChange={handleTimePeriodChange}
       onExport={handleExport}
-      onDrillDown={handleDrillDown}
       onViewTeamMember={handleViewTeamMember}
     />
   );

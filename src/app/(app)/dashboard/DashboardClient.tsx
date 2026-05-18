@@ -4,6 +4,7 @@ import { Dashboard } from '@/components/sections/dashboard/Dashboard';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCompleteTask } from '@/hooks/convex/useTasks';
 import type { DashboardProps } from '@/components/sections/dashboard/types';
+import type { Id } from '@/convex/_generated/dataModel';
 
 type DashboardClientProps = Omit<
   DashboardProps,
@@ -34,9 +35,28 @@ export function DashboardClient(props: DashboardClientProps) {
 
   const handleCompleteTask = async (taskId: string) => {
     try {
-      await completeTask(taskId as any);
+      await completeTask(taskId as Id<'tasks'>);
     } catch (error) {
       console.error('Failed to complete task:', error);
+    }
+  };
+
+  const handleViewAlert = (alertId: string) => {
+    const alert = props.atRiskAlerts.find((a) => a.id === alertId);
+    if (!alert?.linkedTo) {
+      router.push('/notifications');
+      return;
+    }
+    switch (alert.linkedTo.type) {
+      case 'deal':
+        router.push(`/pipeline?deal=${alert.linkedTo.id}`);
+        return;
+      case 'contact':
+        router.push(`/contacts?id=${alert.linkedTo.id}`);
+        return;
+      case 'account':
+        router.push(`/contacts?account=${alert.linkedTo.id}`);
+        return;
     }
   };
 
@@ -53,10 +73,7 @@ export function DashboardClient(props: DashboardClientProps) {
       onViewActivity={(activityId: string) => {
         router.push(`/activities?activity=${activityId}`);
       }}
-      onViewAlert={(alertId: string) => {
-        console.log('View alert:', alertId);
-        // TODO: Open alert detail modal or navigate
-      }}
+      onViewAlert={handleViewAlert}
       onCompleteTask={handleCompleteTask}
       onCreateDeal={() => {
         router.push('/pipeline?create=true');
@@ -65,8 +82,7 @@ export function DashboardClient(props: DashboardClientProps) {
         router.push('/contacts?create=true');
       }}
       onCreateTask={() => {
-        console.log('Create task');
-        // TODO: Open task modal
+        router.push('/tasks?create=true');
       }}
       onLogActivity={() => {
         router.push('/activities?create=true');

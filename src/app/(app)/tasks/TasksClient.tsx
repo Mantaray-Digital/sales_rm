@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Plus,
   CheckCircle2,
@@ -78,6 +78,7 @@ type GroupBy = 'none' | 'dueDate' | 'priority' | 'related';
 
 export function TasksClient({ tasks, myTasks, stats, users }: TasksClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { createTask, isLoading: isCreating } = useCreateTask();
   const { updateTask } = useUpdateTask();
   const { completeTask } = useCompleteTask();
@@ -95,6 +96,16 @@ export function TasksClient({ tasks, myTasks, stats, users }: TasksClientProps) 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [snoozeTaskId, setSnoozeTaskId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get('create') === 'true') {
+      setIsCreateModalOpen(true);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('create');
+      const qs = params.toString();
+      router.replace(qs ? `/tasks?${qs}` : '/tasks');
+    }
+  }, [searchParams, router]);
 
   const [newTask, setNewTask] = useState({
     title: '',
