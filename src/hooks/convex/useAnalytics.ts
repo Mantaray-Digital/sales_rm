@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
+import type { Id } from "@/convex/_generated/dataModel";
 import type {
   PipelineMetrics,
   StageMetrics,
@@ -9,10 +10,116 @@ import type {
   RevenueDataPoint,
   TeamMember,
   DealStage,
-  TimePeriod,
 } from "@/components/sections/analytics-reporting/types";
 
+// `api.analytics.*` resolution through Convex's FilterApi triggers TS2589
+// against our 60-table schema. Use direct function references with explicit
+// shapes, mirroring the workaround in useAuth.ts.
+
 type Period = "week" | "month" | "quarter" | "year";
+
+type PeriodArgs = { period?: Period } & Record<string, unknown>;
+
+interface PipelineMetricsResult {
+  totalValue: number;
+  weightedValue: number;
+  dealCount: number;
+  activeDeals: number;
+  wonDeals: number;
+  lostDeals: number;
+  averageDealSize: number;
+  totalRevenue: number;
+  projectedRevenue: number;
+}
+
+interface StageMetricsResult {
+  stageId: Id<"dealStages">;
+  stageName: string;
+  probability: number;
+  dealCount: number;
+  totalValue: number;
+  weightedValue: number;
+  conversionRate: number;
+}
+
+interface PerformanceMetricsResult {
+  winRate: number;
+  lossRate: number;
+  averageDealSize: number;
+  averageSalesCycle: number;
+  conversionRate: number;
+  activeOpportunities: number;
+  closedThisMonth: number;
+  pipelineVelocity: number;
+  quotaAttainment: number;
+  trend: {
+    winRate: number;
+    averageDealSize: number;
+    salesCycle: number;
+    conversionRate: number;
+  };
+}
+
+interface RevenueDataResult {
+  month: string;
+  projected: number;
+  actual: number;
+}
+
+interface TeamPerformanceResult {
+  id: Id<"users">;
+  name: string;
+  quota: number;
+  revenue: number;
+  attainment: number;
+  dealsWon: number;
+  dealsPending: number;
+  averageDealSize: number;
+  winRate: number;
+  rank: number;
+}
+
+interface DealStageResult {
+  id: Id<"dealStages">;
+  name: string;
+  probability: number;
+}
+
+const pipelineMetricsRef = makeFunctionReference<
+  "query",
+  PeriodArgs,
+  PipelineMetricsResult
+>("analytics/queries:pipelineMetrics");
+
+const stageMetricsRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  StageMetricsResult[]
+>("analytics/queries:stageMetrics");
+
+const performanceMetricsRef = makeFunctionReference<
+  "query",
+  PeriodArgs,
+  PerformanceMetricsResult
+>("analytics/queries:performanceMetrics");
+
+const revenueDataRef = makeFunctionReference<
+  "query",
+  { months?: number } & Record<string, unknown>,
+  RevenueDataResult[]
+>("analytics/queries:revenueData");
+
+const teamPerformanceRef = makeFunctionReference<
+  "query",
+  PeriodArgs,
+  TeamPerformanceResult[]
+>("analytics/queries:teamPerformance");
+
+const dealStagesRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  DealStageResult[]
+>("analytics/queries:dealStages");
 
 type UseAnalyticsParams = {
   period?: Period;
@@ -25,38 +132,36 @@ export function useAnalytics(params?: UseAnalyticsParams) {
   const { isAuthenticated } = useConvexAuth();
   const period = params?.period || "month";
 
-  // Fetch all analytics queries in parallel
   const pipelineMetricsQuery = useQuery(
-    api.analytics.queries.pipelineMetrics,
+    pipelineMetricsRef,
     isAuthenticated ? { period } : "skip"
   );
 
   const stageMetricsQuery = useQuery(
-    api.analytics.queries.stageMetrics,
+    stageMetricsRef,
     isAuthenticated ? {} : "skip"
   );
 
   const performanceMetricsQuery = useQuery(
-    api.analytics.queries.performanceMetrics,
+    performanceMetricsRef,
     isAuthenticated ? { period } : "skip"
   );
 
   const revenueDataQuery = useQuery(
-    api.analytics.queries.revenueData,
+    revenueDataRef,
     isAuthenticated ? { months: 12 } : "skip"
   );
 
   const teamPerformanceQuery = useQuery(
-    api.analytics.queries.teamPerformance,
+    teamPerformanceRef,
     isAuthenticated ? { period } : "skip"
   );
 
   const dealStagesQuery = useQuery(
-    api.analytics.queries.dealStages,
+    dealStagesRef,
     isAuthenticated ? {} : "skip"
   );
 
-  // Check if any query is loading
   const isLoading =
     pipelineMetricsQuery === undefined ||
     stageMetricsQuery === undefined ||
@@ -65,7 +170,6 @@ export function useAnalytics(params?: UseAnalyticsParams) {
     teamPerformanceQuery === undefined ||
     dealStagesQuery === undefined;
 
-  // Transform data to match component types
   const pipelineMetrics: PipelineMetrics | null = pipelineMetricsQuery
     ? {
         totalValue: pipelineMetricsQuery.totalValue,

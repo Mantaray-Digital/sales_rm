@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
 import type {
   PipelineMetrics,
   PerformanceMetrics,
@@ -11,6 +11,10 @@ import type {
   Activity,
   AtRiskAlert,
 } from "@/components/sections/dashboard/types";
+
+// `api.dashboard.*` resolution through Convex's FilterApi triggers TS2589
+// against our 60-table schema. Use direct function references with explicit
+// shapes, mirroring the workaround in useAuth.ts.
 
 type ConvexStats = {
   contacts: number;
@@ -76,6 +80,30 @@ export type DashboardStats = {
   atRiskAlerts: AtRiskAlert[];
 };
 
+const statsRef = makeFunctionReference<"query", Record<string, never>, ConvexStats>(
+  "dashboard/queries:stats"
+);
+const pipelineByStageRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  ConvexPipelineStage[]
+>("dashboard/queries:pipelineByStage");
+const recentActivityRef = makeFunctionReference<
+  "query",
+  { limit?: number } & Record<string, unknown>,
+  ConvexActivity[]
+>("dashboard/queries:recentActivity");
+const upcomingTasksRef = makeFunctionReference<
+  "query",
+  { limit?: number } & Record<string, unknown>,
+  ConvexTask[]
+>("dashboard/queries:upcomingTasks");
+const dealsClosingSoonRef = makeFunctionReference<
+  "query",
+  { limit?: number; daysAhead?: number } & Record<string, unknown>,
+  ConvexDeal[]
+>("dashboard/queries:dealsClosingSoon");
+
 function formatDate(timestamp?: number): string {
   if (!timestamp) return new Date().toISOString();
   return new Date(timestamp).toISOString();
@@ -94,8 +122,8 @@ function transformActivity(activity: ConvexActivity): Activity {
     title: activity.subject || "Activity",
     description: activity.notes || "",
     timestamp: formatDate(activity.startTime),
-    duration: activity.startTime && activity.endTime 
-      ? Math.round((activity.endTime - activity.startTime) / 60000) 
+    duration: activity.startTime && activity.endTime
+      ? Math.round((activity.endTime - activity.startTime) / 60000)
       : undefined,
     outcome: activity.outcome as "positive" | "neutral" | "negative" | undefined,
     linkedTo,
@@ -120,10 +148,10 @@ function transformTask(task: ConvexTask): Task {
     description: task.description || "",
     dueDate: formatDate(task.dueDate),
     priority: (task.priority?.toLowerCase() || "medium") as "high" | "medium" | "low",
-    status: task.status === "COMPLETED" 
-      ? "completed" 
-      : task.status === "IN_PROGRESS" 
-        ? "in-progress" 
+    status: task.status === "COMPLETED"
+      ? "completed"
+      : task.status === "IN_PROGRESS"
+        ? "in-progress"
         : "pending",
     linkedTo,
     assignee: "You",
@@ -132,8 +160,8 @@ function transformTask(task: ConvexTask): Task {
 }
 
 function transformDeal(deal: ConvexDeal): Deal {
-  const closeDate = deal.expectedCloseDate 
-    ? new Date(deal.expectedCloseDate) 
+  const closeDate = deal.expectedCloseDate
+    ? new Date(deal.expectedCloseDate)
     : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
   return {
@@ -185,7 +213,7 @@ function generateAtRiskAlerts(
       severity: "high",
       title: `${urgentDeals.length} Deal${urgentDeals.length > 1 ? "s" : ""} Closing This Week`,
       description: `Review these deals to ensure they close on time`,
-      linkedTo: urgentDeals[0] 
+      linkedTo: urgentDeals[0]
         ? { type: "deal", id: urgentDeals[0]._id, name: urgentDeals[0].name }
         : undefined,
       suggestedAction: "Schedule follow-up calls",
@@ -198,36 +226,30 @@ function generateAtRiskAlerts(
 export function useDashboard() {
   const { isAuthenticated } = useConvexAuth();
 
-  const stats = useQuery(
-    api.dashboard.queries.stats,
-    isAuthenticated ? {} : "skip"
-  );
+  const stats = useQuery(statsRef, isAuthenticated ? {} : "skip");
 
-  const pipelineByStage = useQuery(
-    api.dashboard.queries.pipelineByStage,
-    isAuthenticated ? {} : "skip"
-  );
+  const pipelineByStage = useQuery(pipelineByStageRef, isAuthenticated ? {} : "skip");
 
   const recentActivity = useQuery(
-    api.dashboard.queries.recentActivity,
+    recentActivityRef,
     isAuthenticated ? { limit: 10 } : "skip"
   );
 
   const upcomingTasks = useQuery(
-    api.dashboard.queries.upcomingTasks,
+    upcomingTasksRef,
     isAuthenticated ? { limit: 10 } : "skip"
   );
 
   const dealsClosingSoon = useQuery(
-    api.dashboard.queries.dealsClosingSoon,
+    dealsClosingSoonRef,
     isAuthenticated ? { limit: 10, daysAhead: 30 } : "skip"
   );
 
-  const isLoading = 
-    stats === undefined || 
-    pipelineByStage === undefined || 
-    recentActivity === undefined || 
-    upcomingTasks === undefined || 
+  const isLoading =
+    stats === undefined ||
+    pipelineByStage === undefined ||
+    recentActivity === undefined ||
+    upcomingTasks === undefined ||
     dealsClosingSoon === undefined;
 
   const error = !isAuthenticated ? new Error("Not authenticated") : null;
@@ -238,46 +260,46 @@ export function useDashboard() {
           totalValue: stats.pipeline.totalValue,
           weightedValue: stats.pipeline.weightedValue,
           dealCount: stats.deals.open,
-          dealsByStage: (pipelineByStage as ConvexPipelineStage[]).map((stage) => ({
+          dealsByStage: pipelineByStage.map((stage) => ({
             stage: stage.stageName,
             count: stage.count,
             value: stage.totalValue,
           })),
           closingThisMonth: {
-            count: (dealsClosingSoon as ConvexDeal[])?.length || 0,
-            value: (dealsClosingSoon as ConvexDeal[])?.reduce((sum, d) => sum + d.value, 0) || 0,
+            count: dealsClosingSoon?.length || 0,
+            value: dealsClosingSoon?.reduce((sum, d) => sum + d.value, 0) || 0,
           },
         },
         performanceMetrics: {
-          winRate: stats.deals.total > 0 
-            ? Math.round((stats.deals.won / stats.deals.total) * 100) 
+          winRate: stats.deals.total > 0
+            ? Math.round((stats.deals.won / stats.deals.total) * 100)
             : 0,
-          closeRate: stats.deals.total > 0 
-            ? Math.round(((stats.deals.won + stats.deals.lost) / stats.deals.total) * 100) 
+          closeRate: stats.deals.total > 0
+            ? Math.round(((stats.deals.won + stats.deals.lost) / stats.deals.total) * 100)
             : 0,
           revenueTarget: 100000,
           revenueAchieved: stats.pipeline.wonValue,
           revenueProgress: Math.min(100, Math.round((stats.pipeline.wonValue / 100000) * 100)),
           dealsWon: stats.deals.won,
           dealsLost: stats.deals.lost,
-          avgDealSize: stats.deals.won > 0 
-            ? Math.round(stats.pipeline.wonValue / stats.deals.won) 
+          avgDealSize: stats.deals.won > 0
+            ? Math.round(stats.pipeline.wonValue / stats.deals.won)
             : 0,
           avgSalesCycle: 30,
         },
-        dealStages: (pipelineByStage as ConvexPipelineStage[]).map((stage, index) => ({
+        dealStages: pipelineByStage.map((stage, index) => ({
           id: stage.stageId,
           name: stage.stageName,
           probability: (index + 1) * 20,
           order: index,
         })),
-        deals: (dealsClosingSoon as ConvexDeal[] || []).map(transformDeal),
-        tasks: (upcomingTasks as ConvexTask[] || []).map(transformTask),
-        activities: (recentActivity as ConvexActivity[] || []).map(transformActivity),
+        deals: (dealsClosingSoon || []).map(transformDeal),
+        tasks: (upcomingTasks || []).map(transformTask),
+        activities: (recentActivity || []).map(transformActivity),
         atRiskAlerts: generateAtRiskAlerts(
           stats,
-          upcomingTasks as ConvexTask[] || [],
-          dealsClosingSoon as ConvexDeal[] || []
+          upcomingTasks || [],
+          dealsClosingSoon || []
         ),
       }
     : undefined;
@@ -296,24 +318,18 @@ export function useDashboard() {
 
 export function useDashboardStats() {
   const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.dashboard.queries.stats,
-    isAuthenticated ? {} : "skip"
-  );
+  return useQuery(statsRef, isAuthenticated ? {} : "skip");
 }
 
 export function usePipelineOverview() {
   const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.dashboard.queries.pipelineByStage,
-    isAuthenticated ? {} : "skip"
-  );
+  return useQuery(pipelineByStageRef, isAuthenticated ? {} : "skip");
 }
 
 export function useRecentActivity(limit?: number) {
   const { isAuthenticated } = useConvexAuth();
   return useQuery(
-    api.dashboard.queries.recentActivity,
+    recentActivityRef,
     isAuthenticated ? { limit } : "skip"
   );
 }
@@ -321,7 +337,7 @@ export function useRecentActivity(limit?: number) {
 export function useDashboardUpcomingTasks(limit?: number) {
   const { isAuthenticated } = useConvexAuth();
   return useQuery(
-    api.dashboard.queries.upcomingTasks,
+    upcomingTasksRef,
     isAuthenticated ? { limit } : "skip"
   );
 }
@@ -329,7 +345,7 @@ export function useDashboardUpcomingTasks(limit?: number) {
 export function useDealsClosingSoon(daysAhead?: number, limit?: number) {
   const { isAuthenticated } = useConvexAuth();
   return useQuery(
-    api.dashboard.queries.dealsClosingSoon,
+    dealsClosingSoonRef,
     isAuthenticated ? { daysAhead, limit } : "skip"
   );
 }

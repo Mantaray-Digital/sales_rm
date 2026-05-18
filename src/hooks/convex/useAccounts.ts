@@ -1,10 +1,79 @@
 "use client";
 
 import { useMutation, useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
 import { analytics } from "@/lib/analytics";
+
+// `api.accounts.*` resolution through Convex's FilterApi triggers TS2589
+// against our 60-table schema. Use direct function references with explicit
+// shapes, mirroring the workaround in useAuth.ts.
+
+export interface AccountDoc {
+  _id: Id<"accounts">;
+  _creationTime: number;
+  organizationId: Id<"organizations">;
+  ownerId: Id<"users">;
+  name: string;
+  industry?: string;
+  website?: string;
+  phone?: string;
+  addressStreet?: string;
+  addressCity?: string;
+  addressState?: string;
+  addressZip?: string;
+  addressCountry?: string;
+  employeeCount?: number;
+  annualRevenue?: number;
+  healthScore?: number;
+  healthScoreUpdatedAt?: number;
+  notes?: string;
+  createdBy?: Id<"users">;
+  updatedBy?: Id<"users">;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number;
+}
+
+interface OwnerLite {
+  _id: Id<"users">;
+  name: string;
+  avatarUrl?: string;
+  email?: string;
+}
+
+export interface AccountListItem extends AccountDoc {
+  owner: OwnerLite | null;
+  _count: { contacts: number; deals: number };
+}
+
+interface AccountListResult {
+  data: AccountListItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+interface ContactLite {
+  _id: Id<"contacts">;
+  name: string;
+  email?: string;
+  phone?: string;
+  title?: string;
+}
+
+interface AccountDealLite {
+  _id: Id<"deals">;
+  name: string;
+  value: number;
+  status: "OPEN" | "WON" | "LOST";
+  stage: { _id: Id<"dealStages">; name: string } | null;
+}
+
+export interface AccountDetail extends AccountDoc {
+  owner: OwnerLite | null;
+  contacts: ContactLite[];
+  deals: AccountDealLite[];
+}
 
 type AccountListParams = {
   page?: number;
@@ -14,23 +83,7 @@ type AccountListParams = {
   healthScore?: "HEALTHY" | "AT_RISK" | "CRITICAL";
   ownerId?: Id<"users">;
   tagId?: Id<"tags">;
-};
-
-export function useAccounts(params?: AccountListParams) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.accounts.queries.list,
-    isAuthenticated ? { ...params } : "skip"
-  );
-}
-
-export function useAccount(id: Id<"accounts"> | null) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.accounts.queries.getById,
-    isAuthenticated && id ? { id } : "skip"
-  );
-}
+} & Record<string, unknown>;
 
 type CreateAccountData = {
   name: string;
@@ -47,10 +100,43 @@ type CreateAccountData = {
   notes?: string;
   linkedinUrl?: string;
   tagIds?: Id<"tags">[];
-};
+} & Record<string, unknown>;
+
+type UpdateAccountData = Partial<CreateAccountData>;
+
+const listRef = makeFunctionReference<"query", AccountListParams, AccountListResult>(
+  "accounts/queries:list"
+);
+const getByIdRef = makeFunctionReference<"query", { id: Id<"accounts"> }, AccountDetail>(
+  "accounts/queries:getById"
+);
+
+const createRef = makeFunctionReference<"mutation", CreateAccountData, Id<"accounts">>(
+  "accounts/mutations:create"
+);
+const updateRef = makeFunctionReference<
+  "mutation",
+  UpdateAccountData & { id: Id<"accounts"> },
+  Id<"accounts">
+>("accounts/mutations:update");
+const removeRef = makeFunctionReference<
+  "mutation",
+  { id: Id<"accounts"> },
+  { success: boolean }
+>("accounts/mutations:remove");
+
+export function useAccounts(params?: AccountListParams) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(listRef, isAuthenticated ? { ...params } : "skip");
+}
+
+export function useAccount(id: Id<"accounts"> | null) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(getByIdRef, isAuthenticated && id ? { id } : "skip");
+}
 
 export function useCreateAccount() {
-  const createMutation = useMutation(api.accounts.mutations.create);
+  const createMutation = useMutation(createRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,10 +165,8 @@ export function useCreateAccount() {
   return { createAccount, isLoading, error };
 }
 
-type UpdateAccountData = Partial<CreateAccountData>;
-
 export function useUpdateAccount() {
-  const updateMutation = useMutation(api.accounts.mutations.update);
+  const updateMutation = useMutation(updateRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +195,7 @@ export function useUpdateAccount() {
 }
 
 export function useDeleteAccount() {
-  const deleteMutation = useMutation(api.accounts.mutations.remove);
+  const deleteMutation = useMutation(removeRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 

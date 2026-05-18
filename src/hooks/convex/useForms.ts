@@ -1,9 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
+
+// `api.forms.*` resolution through Convex's FilterApi triggers TS2589 against
+// our 60-table schema. Use direct function references with explicit shapes,
+// mirroring the workaround in useAuth.ts.
 
 type FormFieldType =
   | "TEXT"
@@ -23,59 +27,154 @@ type FormFieldType =
   | "URL"
   | "RATING";
 
+export interface FormFieldDoc {
+  _id: Id<"formFields">;
+  _creationTime: number;
+  formId: Id<"forms">;
+  key: string;
+  label: string;
+  type: FormFieldType;
+  placeholder?: string;
+  helpText?: string;
+  defaultValue?: string;
+  options?: unknown;
+  isRequired: boolean;
+  minLength?: number;
+  maxLength?: number;
+  minValue?: number;
+  maxValue?: number;
+  pattern?: string;
+  order: number;
+  width: number;
+  isHidden: boolean;
+  conditions?: unknown;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FormDoc {
+  _id: Id<"forms">;
+  _creationTime: number;
+  organizationId: Id<"organizations">;
+  name: string;
+  slug: string;
+  description?: string;
+  stageId?: Id<"leadStages">;
+  listId?: Id<"leadLists">;
+  isActive: boolean;
+  isPublic: boolean;
+  submitButtonText?: string;
+  successMessage?: string;
+  successRedirectUrl?: string;
+  defaultOwnerId?: Id<"users">;
+  defaultTeamId?: Id<"teams">;
+  primaryColor?: string;
+  backgroundColor?: string;
+  logoUrl?: string;
+  landingPageEnabled?: boolean;
+  landingPageTitle?: string;
+  landingPageSubtitle?: string;
+  landingPageContent?: string;
+  embedEnabled?: boolean;
+  embedAllowedDomains?: string[];
+  trackingEnabled?: boolean;
+  facebookPixelId?: string;
+  googleAnalyticsId?: string;
+  googleTagManagerId?: string;
+  customTrackingCode?: string;
+  viewCount: number;
+  submissionCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FormListItem extends FormDoc {
+  stage: { _id: Id<"leadStages">; name: string; color: string } | null;
+  list: { _id: Id<"leadLists">; name: string; color: string } | null;
+  defaultOwner: { _id: Id<"users">; name: string } | null;
+  _count: { fields: number; submissions: number; leads: number };
+}
+
+interface FormListResult {
+  data: FormListItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export interface FormDetail extends FormDoc {
+  stage: { _id: Id<"leadStages">; name: string; color: string } | null;
+  list: { _id: Id<"leadLists">; name: string; color: string } | null;
+  defaultOwner: { _id: Id<"users">; name: string } | null;
+  defaultTeam: { _id: Id<"teams">; name: string } | null;
+  fields: FormFieldDoc[];
+  _count: { submissions: number; leads: number };
+}
+
+export type PublicFormFieldDoc = FormFieldDoc;
+
+export interface PublicForm {
+  _id: Id<"forms">;
+  name: string;
+  description?: string;
+  submitButtonText?: string;
+  successMessage?: string;
+  successRedirectUrl?: string;
+  primaryColor?: string;
+  backgroundColor?: string;
+  logoUrl?: string;
+  landingPageEnabled?: boolean;
+  landingPageTitle?: string;
+  landingPageSubtitle?: string;
+  landingPageContent?: string;
+  trackingEnabled?: boolean;
+  facebookPixelId?: string;
+  googleAnalyticsId?: string;
+  googleTagManagerId?: string;
+  customTrackingCode?: string;
+  fields: PublicFormFieldDoc[];
+  organization: { name: string; logoUrl?: string } | null;
+}
+
+export interface FormSubmissionDoc {
+  _id: Id<"formSubmissions">;
+  _creationTime: number;
+  formId: Id<"forms">;
+  data: unknown;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  referrer?: string;
+  deviceType?: string;
+  leadId?: Id<"leads">;
+  submittedAt: number;
+}
+
+interface SubmissionListResult {
+  data: FormSubmissionDoc[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export interface FormAnalyticsResult {
+  views: number;
+  submissions: number;
+  leads: number;
+  conversionRate: number;
+  bySource: Array<{ source: string; count: number }>;
+}
+
+interface FieldsListResult {
+  data: FormFieldDoc[];
+}
+
 type FormListParams = {
   page?: number;
   limit?: number;
   search?: string;
   isActive?: boolean;
-};
-
-export function useForms(params?: FormListParams) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.forms.queries.list,
-    isAuthenticated ? { ...params } : "skip"
-  );
-}
-
-export function useForm(id: Id<"forms"> | null) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.forms.queries.getById,
-    isAuthenticated && id ? { id } : "skip"
-  );
-}
-
-export function usePublicForm(slug: string | null) {
-  return useQuery(
-    api.forms.queries.getBySlug,
-    slug ? { slug } : "skip"
-  );
-}
-
-export function useFormSubmissions(formId: Id<"forms"> | null, params?: { page?: number; limit?: number }) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.forms.queries.submissions,
-    isAuthenticated && formId ? { formId, ...params } : "skip"
-  );
-}
-
-export function useFormAnalytics(formId: Id<"forms"> | null) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.forms.queries.analytics,
-    isAuthenticated && formId ? { formId } : "skip"
-  );
-}
-
-export function useFormFields(formId: Id<"forms"> | null) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.forms.queries.fields,
-    isAuthenticated && formId ? { formId } : "skip"
-  );
-}
+} & Record<string, unknown>;
 
 type CreateFormData = {
   name: string;
@@ -103,10 +202,175 @@ type CreateFormData = {
   googleAnalyticsId?: string;
   googleTagManagerId?: string;
   customTrackingCode?: string;
+} & Record<string, unknown>;
+
+type UpdateFormData = Partial<Omit<CreateFormData, "stageId" | "listId">> & {
+  stageId?: Id<"leadStages">;
+  listId?: Id<"leadLists">;
 };
 
+type CreateFieldData = {
+  formId: Id<"forms">;
+  key: string;
+  label: string;
+  type: FormFieldType;
+  placeholder?: string;
+  helpText?: string;
+  defaultValue?: string;
+  options?: unknown;
+  isRequired?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  minValue?: number;
+  maxValue?: number;
+  pattern?: string;
+  order?: number;
+  width?: number;
+  isHidden?: boolean;
+  conditions?: unknown;
+} & Record<string, unknown>;
+
+type UpdateFieldData = Partial<Omit<CreateFieldData, "formId" | "key">> & {
+  key?: string;
+};
+
+type SubmitFormData = {
+  slug: string;
+  data: Record<string, unknown>;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  referrer?: string;
+  deviceType?: string;
+} & Record<string, unknown>;
+
+interface SubmitFormResult {
+  success: boolean;
+  message: string;
+  redirectUrl?: string;
+  leadId: Id<"leads">;
+}
+
+const listRef = makeFunctionReference<"query", FormListParams, FormListResult>(
+  "forms/queries:list"
+);
+const getByIdRef = makeFunctionReference<"query", { id: Id<"forms"> }, FormDetail>(
+  "forms/queries:getById"
+);
+const getBySlugRef = makeFunctionReference<"query", { slug: string }, PublicForm>(
+  "forms/queries:getBySlug"
+);
+const submissionsRef = makeFunctionReference<
+  "query",
+  { formId: Id<"forms">; page?: number; limit?: number } & Record<string, unknown>,
+  SubmissionListResult
+>("forms/queries:submissions");
+const analyticsRef = makeFunctionReference<
+  "query",
+  { formId: Id<"forms"> },
+  FormAnalyticsResult
+>("forms/queries:analytics");
+const fieldsRef = makeFunctionReference<
+  "query",
+  { formId: Id<"forms"> },
+  FieldsListResult
+>("forms/queries:fields");
+
+const createRef = makeFunctionReference<"mutation", CreateFormData, Id<"forms">>(
+  "forms/mutations:create"
+);
+const updateRef = makeFunctionReference<
+  "mutation",
+  UpdateFormData & { id: Id<"forms"> },
+  Id<"forms">
+>("forms/mutations:update");
+const removeRef = makeFunctionReference<
+  "mutation",
+  { id: Id<"forms"> },
+  { success: boolean }
+>("forms/mutations:remove");
+const duplicateRef = makeFunctionReference<
+  "mutation",
+  { id: Id<"forms"> },
+  Id<"forms">
+>("forms/mutations:duplicate");
+
+const createFieldRef = makeFunctionReference<
+  "mutation",
+  CreateFieldData,
+  Id<"formFields">
+>("forms/mutations:createField");
+const updateFieldRef = makeFunctionReference<
+  "mutation",
+  UpdateFieldData & { formId: Id<"forms">; fieldId: Id<"formFields"> },
+  Id<"formFields">
+>("forms/mutations:updateField");
+const removeFieldRef = makeFunctionReference<
+  "mutation",
+  { formId: Id<"forms">; fieldId: Id<"formFields"> },
+  { success: boolean }
+>("forms/mutations:removeField");
+const reorderFieldsRef = makeFunctionReference<
+  "mutation",
+  { formId: Id<"forms">; fields: { id: Id<"formFields">; order: number }[] } & Record<
+    string,
+    unknown
+  >,
+  { success: boolean }
+>("forms/mutations:reorderFields");
+
+const submitPublicRef = makeFunctionReference<
+  "mutation",
+  SubmitFormData,
+  SubmitFormResult
+>("forms/mutations:submitPublic");
+const incrementViewCountRef = makeFunctionReference<
+  "mutation",
+  { slug: string },
+  { success: boolean }
+>("forms/mutations:incrementViewCount");
+
+export function useForms(params?: FormListParams) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(listRef, isAuthenticated ? { ...params } : "skip");
+}
+
+export function useForm(id: Id<"forms"> | null) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(getByIdRef, isAuthenticated && id ? { id } : "skip");
+}
+
+export function usePublicForm(slug: string | null) {
+  return useQuery(getBySlugRef, slug ? { slug } : "skip");
+}
+
+export function useFormSubmissions(
+  formId: Id<"forms"> | null,
+  params?: { page?: number; limit?: number }
+) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(
+    submissionsRef,
+    isAuthenticated && formId ? { formId, ...params } : "skip"
+  );
+}
+
+export function useFormAnalytics(formId: Id<"forms"> | null) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(analyticsRef, isAuthenticated && formId ? { formId } : "skip");
+}
+
+export function useFormFields(formId: Id<"forms"> | null) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(fieldsRef, isAuthenticated && formId ? { formId } : "skip");
+}
+
 export function useCreateForm() {
-  const createMutation = useMutation(api.forms.mutations.create);
+  const createMutation = useMutation(createRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,13 +396,8 @@ export function useCreateForm() {
   return { createForm, isLoading, error };
 }
 
-type UpdateFormData = Partial<Omit<CreateFormData, "stageId" | "listId">> & {
-  stageId?: Id<"leadStages">;
-  listId?: Id<"leadLists">;
-};
-
 export function useUpdateForm() {
-  const updateMutation = useMutation(api.forms.mutations.update);
+  const updateMutation = useMutation(updateRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,7 +424,7 @@ export function useUpdateForm() {
 }
 
 export function useDeleteForm() {
-  const deleteMutation = useMutation(api.forms.mutations.remove);
+  const deleteMutation = useMutation(removeRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -186,7 +445,7 @@ export function useDeleteForm() {
 }
 
 export function useDuplicateForm() {
-  const duplicateMutation = useMutation(api.forms.mutations.duplicate);
+  const duplicateMutation = useMutation(duplicateRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -206,29 +465,8 @@ export function useDuplicateForm() {
   return { duplicateForm, isLoading };
 }
 
-type CreateFieldData = {
-  formId: Id<"forms">;
-  key: string;
-  label: string;
-  type: FormFieldType;
-  placeholder?: string;
-  helpText?: string;
-  defaultValue?: string;
-  options?: unknown;
-  isRequired?: boolean;
-  minLength?: number;
-  maxLength?: number;
-  minValue?: number;
-  maxValue?: number;
-  pattern?: string;
-  order?: number;
-  width?: number;
-  isHidden?: boolean;
-  conditions?: unknown;
-};
-
 export function useCreateFormField() {
-  const createMutation = useMutation(api.forms.mutations.createField);
+  const createMutation = useMutation(createFieldRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -254,12 +492,8 @@ export function useCreateFormField() {
   return { createField, isLoading, error };
 }
 
-type UpdateFieldData = Partial<Omit<CreateFieldData, "formId" | "key">> & {
-  key?: string;
-};
-
 export function useUpdateFormField() {
-  const updateMutation = useMutation(api.forms.mutations.updateField);
+  const updateMutation = useMutation(updateFieldRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -286,7 +520,7 @@ export function useUpdateFormField() {
 }
 
 export function useDeleteFormField() {
-  const deleteMutation = useMutation(api.forms.mutations.removeField);
+  const deleteMutation = useMutation(removeFieldRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -307,7 +541,7 @@ export function useDeleteFormField() {
 }
 
 export function useReorderFormFields() {
-  const reorderMutation = useMutation(api.forms.mutations.reorderFields);
+  const reorderMutation = useMutation(reorderFieldsRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -327,22 +561,8 @@ export function useReorderFormFields() {
   return { reorderFields, isLoading };
 }
 
-type SubmitFormData = {
-  slug: string;
-  data: Record<string, unknown>;
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  utmContent?: string;
-  utmTerm?: string;
-  ipAddress?: string;
-  userAgent?: string;
-  referrer?: string;
-  deviceType?: string;
-};
-
 export function useSubmitPublicForm() {
-  const submitMutation = useMutation(api.forms.mutations.submitPublic);
+  const submitMutation = useMutation(submitPublicRef);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -367,7 +587,7 @@ export function useSubmitPublicForm() {
 }
 
 export function useIncrementFormViewCount() {
-  const incrementMutation = useMutation(api.forms.mutations.incrementViewCount);
+  const incrementMutation = useMutation(incrementViewCountRef);
   const [isLoading, setIsLoading] = useState(false);
 
   const incrementViewCount = useCallback(

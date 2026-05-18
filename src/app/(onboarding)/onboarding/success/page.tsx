@@ -4,13 +4,21 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import { useMutation } from 'convex/react';
-import { api } from '@/convex/_generated/api';
+import { makeFunctionReference } from 'convex/server';
 
+// `api.auth.*` resolution through Convex's FilterApi triggers TS2589 against
+// our 60-table schema. Use a direct function reference, mirroring the
+// workaround in useAuth.ts.
+const completeOnboardingRef = makeFunctionReference<
+  'mutation',
+  { plan: 'STARTER' | 'PRO' } & Record<string, unknown>,
+  unknown
+>('auth/mutations:completeOnboarding');
 
 export default function OnboardingSuccessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const completeOnboarding = useMutation(api.auth.mutations.completeOnboarding);
+  const completeOnboarding = useMutation(completeOnboardingRef);
   
   const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
   const [error, setError] = useState<string | null>(null);

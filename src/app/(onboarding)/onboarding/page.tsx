@@ -16,7 +16,31 @@ import {
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/convex/useAuth';
 import { useConvexAuth, useMutation, useAction } from 'convex/react';
-import { api } from '@/convex/_generated/api';
+import { makeFunctionReference } from 'convex/server';
+import type { Id } from '@/convex/_generated/dataModel';
+
+// `api.auth.*` and `api.billing.*` resolution through Convex's FilterApi
+// triggers TS2589 against our 60-table schema. Use direct function references,
+// mirroring the workaround in useAuth.ts.
+const completeOnboardingRef = makeFunctionReference<
+  'mutation',
+  { plan: 'STARTER' | 'PRO' } & Record<string, unknown>,
+  unknown
+>('auth/mutations:completeOnboarding');
+
+const createCheckoutRef = makeFunctionReference<
+  'action',
+  {
+    organizationId: Id<'organizations'>;
+    productId: string;
+    seats: number;
+    successUrl: string;
+    cancelUrl?: string;
+    customerEmail?: string;
+    customerName?: string;
+  } & Record<string, unknown>,
+  { checkoutUrl: string; checkoutId: string }
+>('billing/checkout:createCheckoutSession');
 
 // Pro product ID from Creem (test mode)
 const CREEM_PRO_PRODUCT_ID = process.env.NEXT_PUBLIC_CREEM_PRO_PRODUCT_ID || 'prod_lIrIYSINH5z6S2NpxADA8';
@@ -73,8 +97,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { isAuthenticated } = useConvexAuth();
   const currentUser = useCurrentUser();
-  const completeOnboarding = useMutation(api.auth.mutations.completeOnboarding);
-  const createCheckout = useAction(api.billing.checkout.createCheckoutSession);
+  const completeOnboarding = useMutation(completeOnboardingRef);
+  const createCheckout = useAction(createCheckoutRef);
   
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>('PRO');
   const [isLoading, setIsLoading] = useState(false);
@@ -284,7 +308,7 @@ export default function OnboardingPage() {
                 <Mail className="w-5 h-5 text-zinc-500" />
               </div>
               <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">24/7 Support</p>
-              <p className="text-xs text-zinc-500">We're here to help</p>
+              <p className="text-xs text-zinc-500">We&apos;re here to help</p>
             </div>
           </div>
         </div>

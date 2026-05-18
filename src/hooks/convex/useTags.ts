@@ -1,26 +1,53 @@
 "use client";
 
 import { useMutation, useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
 
-export function useTags() {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.tags.queries.list,
-    isAuthenticated ? {} : "skip"
-  );
+// `api.tags.*` resolution through Convex's FilterApi triggers TS2589 against
+// our 60-table schema. Use direct function references with explicit shapes,
+// mirroring the workaround in useAuth.ts.
+
+export interface TagDoc {
+  _id: Id<"tags">;
+  _creationTime: number;
+  organizationId: Id<"organizations">;
+  name: string;
+  color: string;
+  createdAt: number;
 }
 
 type CreateTagData = {
   name: string;
   color: string;
   entityType?: "CONTACT" | "ACCOUNT" | "DEAL" | "LEAD";
-};
+} & Record<string, unknown>;
+
+type UpdateTagData = { name?: string; color?: string } & Record<string, unknown>;
+
+const listRef = makeFunctionReference<"query", Record<string, never>, TagDoc[]>(
+  "tags/queries:list"
+);
+const createRef = makeFunctionReference<"mutation", CreateTagData, Id<"tags">>(
+  "tags/mutations:create"
+);
+const updateRef = makeFunctionReference<
+  "mutation",
+  UpdateTagData & { id: Id<"tags"> },
+  Id<"tags">
+>("tags/mutations:update");
+const removeRef = makeFunctionReference<"mutation", { id: Id<"tags"> }, { success: boolean }>(
+  "tags/mutations:remove"
+);
+
+export function useTags() {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(listRef, isAuthenticated ? {} : "skip");
+}
 
 export function useCreateTag() {
-  const createMutation = useMutation(api.tags.mutations.create);
+  const createMutation = useMutation(createRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +74,7 @@ export function useCreateTag() {
 }
 
 export function useUpdateTag() {
-  const updateMutation = useMutation(api.tags.mutations.update);
+  const updateMutation = useMutation(updateRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -68,7 +95,7 @@ export function useUpdateTag() {
 }
 
 export function useDeleteTag() {
-  const deleteMutation = useMutation(api.tags.mutations.remove);
+  const deleteMutation = useMutation(removeRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 

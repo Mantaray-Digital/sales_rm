@@ -1,40 +1,66 @@
 "use client";
 
 import { useMutation, useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
 
-export function useLeadLists() {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.leadLists.queries.list,
-    isAuthenticated ? {} : "skip"
-  );
+// `api.leadLists.*` resolution through Convex's FilterApi triggers TS2589
+// against our 60-table schema. Use direct function references with explicit
+// shapes, mirroring the workaround in useAuth.ts.
+
+interface CustomFieldDef {
+  key: string;
+  label: string;
+  type: string;
+  required: boolean;
+  options?: string[];
 }
 
-export function useLeadList(id: Id<"leadLists"> | null) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.leadLists.queries.getById,
-    isAuthenticated && id ? { id } : "skip"
-  );
+export interface LeadListDoc {
+  _id: Id<"leadLists">;
+  _creationTime: number;
+  organizationId: Id<"organizations">;
+  name: string;
+  description?: string;
+  color: string;
+  icon?: string;
+  isDefault: boolean;
+  defaultOwnerId?: Id<"users">;
+  defaultTeamId?: Id<"teams">;
+  useCustomStages: boolean;
+  customScoringRules?: unknown;
+  customFields?: CustomFieldDef[];
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number;
 }
 
-export function useLeadListStages(listId?: Id<"leadLists"> | null) {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.leadLists.queries.getStagesForList,
-    isAuthenticated ? { listId: listId ?? undefined } : "skip"
-  );
+export interface LeadListWithCounts extends LeadListDoc {
+  _count: { leads: number; forms: number };
 }
 
-export function useAllLeadsCount() {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.leadLists.queries.getAllLeadsCount,
-    isAuthenticated ? {} : "skip"
-  );
+export interface LeadStageForList {
+  _id: Id<"leadStages">;
+  _creationTime: number;
+  organizationId: Id<"organizations">;
+  listId?: Id<"leadLists">;
+  name: string;
+  description?: string;
+  color: string;
+  order: number;
+  isDefault: boolean;
+  isConvertible: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface LeadListDetail extends LeadListDoc {
+  stages: LeadStageForList[];
+  linkedForms: Array<{ _id: Id<"forms">; name: string; slug: string }>;
+  defaultOwner: { _id: Id<"users">; name: string } | null;
+  defaultTeam: { _id: Id<"teams">; name: string } | null;
 }
 
 type CreateLeadListData = {
@@ -45,10 +71,102 @@ type CreateLeadListData = {
   defaultOwnerId?: Id<"users">;
   defaultTeamId?: Id<"teams">;
   useCustomStages?: boolean;
-};
+} & Record<string, unknown>;
+
+type UpdateLeadListData = {
+  name?: string;
+  description?: string;
+  color?: string;
+  icon?: string;
+  defaultOwnerId?: Id<"users">;
+  defaultTeamId?: Id<"teams">;
+  useCustomStages?: boolean;
+  customScoringRules?: unknown;
+  customFields?: CustomFieldDef[];
+} & Record<string, unknown>;
+
+const listRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  LeadListWithCounts[]
+>("leadLists/queries:list");
+const getByIdRef = makeFunctionReference<
+  "query",
+  { id: Id<"leadLists"> },
+  LeadListDetail
+>("leadLists/queries:getById");
+const getStagesForListRef = makeFunctionReference<
+  "query",
+  { listId?: Id<"leadLists"> } & Record<string, unknown>,
+  LeadStageForList[]
+>("leadLists/queries:getStagesForList");
+const getAllLeadsCountRef = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  number
+>("leadLists/queries:getAllLeadsCount");
+
+const createRef = makeFunctionReference<
+  "mutation",
+  CreateLeadListData,
+  Id<"leadLists">
+>("leadLists/mutations:create");
+const updateRef = makeFunctionReference<
+  "mutation",
+  UpdateLeadListData & { id: Id<"leadLists"> },
+  Id<"leadLists">
+>("leadLists/mutations:update");
+const removeRef = makeFunctionReference<
+  "mutation",
+  { id: Id<"leadLists"> },
+  { success: boolean }
+>("leadLists/mutations:remove");
+const setDefaultRef = makeFunctionReference<
+  "mutation",
+  { id: Id<"leadLists"> },
+  { success: boolean }
+>("leadLists/mutations:setDefault");
+const reorderRef = makeFunctionReference<
+  "mutation",
+  { listIds: Id<"leadLists">[] } & Record<string, unknown>,
+  { success: boolean }
+>("leadLists/mutations:reorder");
+const linkFormRef = makeFunctionReference<
+  "mutation",
+  { listId: Id<"leadLists">; formId: Id<"forms"> },
+  { success: boolean }
+>("leadLists/mutations:linkForm");
+const unlinkFormRef = makeFunctionReference<
+  "mutation",
+  { formId: Id<"forms"> },
+  { success: boolean }
+>("leadLists/mutations:unlinkForm");
+
+export function useLeadLists() {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(listRef, isAuthenticated ? {} : "skip");
+}
+
+export function useLeadList(id: Id<"leadLists"> | null) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(getByIdRef, isAuthenticated && id ? { id } : "skip");
+}
+
+export function useLeadListStages(listId?: Id<"leadLists"> | null) {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(
+    getStagesForListRef,
+    isAuthenticated ? { listId: listId ?? undefined } : "skip"
+  );
+}
+
+export function useAllLeadsCount() {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(getAllLeadsCountRef, isAuthenticated ? {} : "skip");
+}
 
 export function useCreateLeadList() {
-  const createMutation = useMutation(api.leadLists.mutations.create);
+  const createMutation = useMutation(createRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,26 +192,8 @@ export function useCreateLeadList() {
   return { createLeadList, isLoading, error };
 }
 
-type UpdateLeadListData = {
-  name?: string;
-  description?: string;
-  color?: string;
-  icon?: string;
-  defaultOwnerId?: Id<"users">;
-  defaultTeamId?: Id<"teams">;
-  useCustomStages?: boolean;
-  customScoringRules?: unknown;
-  customFields?: Array<{
-    key: string;
-    label: string;
-    type: string;
-    required: boolean;
-    options?: string[];
-  }>;
-};
-
 export function useUpdateLeadList() {
-  const updateMutation = useMutation(api.leadLists.mutations.update);
+  const updateMutation = useMutation(updateRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +220,7 @@ export function useUpdateLeadList() {
 }
 
 export function useDeleteLeadList() {
-  const deleteMutation = useMutation(api.leadLists.mutations.remove);
+  const deleteMutation = useMutation(removeRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -141,7 +241,7 @@ export function useDeleteLeadList() {
 }
 
 export function useSetDefaultLeadList() {
-  const setDefaultMutation = useMutation(api.leadLists.mutations.setDefault);
+  const setDefaultMutation = useMutation(setDefaultRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -162,7 +262,7 @@ export function useSetDefaultLeadList() {
 }
 
 export function useReorderLeadLists() {
-  const reorderMutation = useMutation(api.leadLists.mutations.reorder);
+  const reorderMutation = useMutation(reorderRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -183,7 +283,7 @@ export function useReorderLeadLists() {
 }
 
 export function useLinkFormToList() {
-  const linkMutation = useMutation(api.leadLists.mutations.linkForm);
+  const linkMutation = useMutation(linkFormRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -204,7 +304,7 @@ export function useLinkFormToList() {
 }
 
 export function useUnlinkFormFromList() {
-  const unlinkMutation = useMutation(api.leadLists.mutations.unlinkForm);
+  const unlinkMutation = useMutation(unlinkFormRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
 

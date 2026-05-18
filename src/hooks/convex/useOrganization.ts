@@ -1,11 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useConvexAuth } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { makeFunctionReference } from "convex/server";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useCallback, useState } from "react";
 
+// `api.organization.*` resolution through Convex's FilterApi triggers TS2589
+// against our 60-table schema. Use direct function references with explicit
+// shapes, mirroring the workaround in useAuth.ts.
+
 export type Organization = {
-  _id: string;
+  _id: Id<"organizations">;
   name: string;
   timezone: string;
   currency: string;
@@ -22,14 +27,6 @@ export type Organization = {
   };
 };
 
-export function useOrganization() {
-  const { isAuthenticated } = useConvexAuth();
-  return useQuery(
-    api.organization.queries.get,
-    isAuthenticated ? {} : "skip"
-  );
-}
-
 export type UpdateOrganizationData = {
   name?: string;
   timezone?: string;
@@ -39,8 +36,29 @@ export type UpdateOrganizationData = {
   billingEmail?: string | null;
 };
 
+type UpdateMutationArgs = {
+  name?: string;
+  timezone?: string;
+  currency?: string;
+  dateFormat?: string;
+  logoUrl?: string;
+  billingEmail?: string;
+} & Record<string, unknown>;
+
+const getRef = makeFunctionReference<"query", Record<string, never>, Organization>(
+  "organization/queries:get"
+);
+const updateRef = makeFunctionReference<"mutation", UpdateMutationArgs, { success: boolean }>(
+  "organization/mutations:update"
+);
+
+export function useOrganization() {
+  const { isAuthenticated } = useConvexAuth();
+  return useQuery(getRef, isAuthenticated ? {} : "skip");
+}
+
 export function useUpdateOrganization() {
-  const updateMutation = useMutation(api.organization.mutations.update);
+  const updateMutation = useMutation(updateRef);
   const { isAuthenticated } = useConvexAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
