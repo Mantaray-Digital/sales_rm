@@ -8,20 +8,36 @@ import {
   Trash2,
   X,
   Users,
-  Check,
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
-import {
-  Role,
-  PermissionsConfig,
-  createRole,
-  updateRole,
-  deleteRole,
-} from './actions';
+import { useCreateRole, useUpdateRole, useDeleteRole } from '@/hooks/convex/useRoles';
+import type { Id } from '@/convex/_generated/dataModel';
+
+export interface RolePermissionView {
+  id: string;
+  roleId: string;
+  permission: string;
+  scope: string;
+}
+
+export interface RoleView {
+  id: Id<'roles'>;
+  name: string;
+  description: string | null;
+  isDefault: boolean;
+  permissions: RolePermissionView[];
+  _count: { users: number };
+}
+
+export interface PermissionsConfig {
+  scopedPermissions: string[];
+  adminPermissions: string[];
+  scopes: string[];
+}
 
 interface RolesManagementClientProps {
-  initialRoles: Role[];
+  initialRoles: RoleView[];
   permissionsConfig: PermissionsConfig;
 }
 
@@ -101,33 +117,34 @@ const SCOPE_LABELS: Record<string, { label: string; description: string }> = {
   all: { label: 'All', description: 'All records in the organization' },
 };
 
-type PermissionMap = Record<string, string>; // permission -> scope
+type PermissionMap = Record<string, string>;
 
 export function RolesManagementClient({
   initialRoles,
   permissionsConfig,
 }: RolesManagementClientProps) {
-  const [roles, setRoles] = useState<Role[]>(Array.isArray(initialRoles) ? initialRoles : []);
+  const createRole = useCreateRole();
+  const updateRole = useUpdateRole();
+  const deleteRole = useDeleteRole();
+
   const [isLoading, setIsLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [editingRole, setEditingRole] = useState<RoleView | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Form state
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [isDefault, setIsDefault] = useState(false);
   const [permissions, setPermissions] = useState<PermissionMap>({});
   const [expandedGroups, setExpandedGroups] = useState<string[]>(['contacts', 'admin']);
 
+  const roles = initialRoles;
   const isScopedPermission = (p: string) => permissionsConfig.scopedPermissions.includes(p);
 
-  const openModal = (role?: Role) => {
+  const openModal = (role?: RoleView) => {
     if (role) {
       setEditingRole(role);
       setName(role.name);
       setDescription(role.description || '');
-      setIsDefault(role.isDefault);
       const permMap: PermissionMap = {};
       role.permissions.forEach((p) => {
         permMap[p.permission] = p.scope;
@@ -137,7 +154,6 @@ export function RolesManagementClient({
       setEditingRole(null);
       setName('');
       setDescription('');
-      setIsDefault(false);
       setPermissions({});
     }
     setError(null);
@@ -183,27 +199,17 @@ export function RolesManagementClient({
 
     try {
       if (editingRole) {
-        const result = await updateRole(editingRole.id, {
+        await updateRole(editingRole.id, {
           name,
           description: description || undefined,
-          isDefault,
           permissions: permissionsList,
         });
-        if (!result.success) throw new Error(result.error);
-        if (result.role) {
-          setRoles((prev) => prev.map((r) => (r.id === editingRole.id ? result.role! : r)));
-        }
       } else {
-        const result = await createRole({
+        await createRole({
           name,
           description: description || undefined,
-          isDefault,
           permissions: permissionsList,
         });
-        if (!result.success) throw new Error(result.error);
-        if (result.role) {
-          setRoles((prev) => [...prev, result.role!]);
-        }
       }
       closeModal();
     } catch (err) {
@@ -213,19 +219,19 @@ export function RolesManagementClient({
     }
   };
 
-  const handleDelete = async (role: Role) => {
+  const handleDelete = async (role: RoleView) => {
     const userCount = role._count?.users ?? 0;
     if (userCount > 0) {
-      alert(`Cannot delete role "${role.name}" because it has ${userCount} users assigned. Reassign users first.`);
+      alert(
+        `Cannot delete role "${role.name}" because it has ${userCount} users assigned. Reassign users first.`
+      );
       return;
     }
     if (!confirm(`Are you sure you want to delete "${role.name}"? This cannot be undone.`)) return;
 
     setIsLoading(true);
     try {
-      const result = await deleteRole(role.id);
-      if (!result.success) throw new Error(result.error);
-      setRoles((prev) => prev.filter((r) => r.id !== role.id));
+      await deleteRole(role.id);
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete role');
     } finally {
@@ -235,14 +241,13 @@ export function RolesManagementClient({
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      {/* Header */}
       <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
         <div className="max-w-5xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-3">
                 <Shield className="w-6 h-6 text-orange-500" />
-                Roles & Permissions
+                Roles &amp; Permissions
               </h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                 Configure custom roles with granular permissions
@@ -259,7 +264,6 @@ export function RolesManagementClient({
         </div>
       </div>
 
-      {/* Content */}
       <div className="max-w-5xl mx-auto px-6 py-6">
         {roles.length === 0 ? (
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-12 text-center">
@@ -296,7 +300,8 @@ export function RolesManagementClient({
                           {role._count?.users ?? 0} user{(role._count?.users ?? 0) !== 1 ? 's' : ''}
                         </span>
                         <span>
-                          {role.permissions?.length ?? 0} permission{(role.permissions?.length ?? 0) !== 1 ? 's' : ''}
+                          {role.permissions?.length ?? 0} permission
+                          {(role.permissions?.length ?? 0) !== 1 ? 's' : ''}
                         </span>
                       </div>
                     </div>
@@ -304,22 +309,29 @@ export function RolesManagementClient({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => openModal(role)}
-                      className="p-2 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                      disabled={role.isDefault}
+                      title={role.isDefault ? 'Default roles cannot be edited' : 'Edit role'}
+                      className="p-2 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDelete(role)}
-                      disabled={(role._count?.users ?? 0) > 0}
+                      disabled={role.isDefault || (role._count?.users ?? 0) > 0}
                       className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                      title={(role._count?.users ?? 0) > 0 ? 'Cannot delete role with assigned users' : 'Delete role'}
+                      title={
+                        role.isDefault
+                          ? 'Default roles cannot be deleted'
+                          : (role._count?.users ?? 0) > 0
+                            ? 'Cannot delete role with assigned users'
+                            : 'Delete role'
+                      }
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                {/* Permission badges preview */}
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {role.permissions.slice(0, 8).map((p) => (
                     <span
@@ -344,7 +356,6 @@ export function RolesManagementClient({
         )}
       </div>
 
-      {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
@@ -364,7 +375,6 @@ export function RolesManagementClient({
                 </div>
               )}
 
-              {/* Basic info */}
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
@@ -390,18 +400,8 @@ export function RolesManagementClient({
                     placeholder="Optional description..."
                   />
                 </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={isDefault}
-                    onChange={(e) => setIsDefault(e.target.checked)}
-                    className="rounded border-zinc-300"
-                  />
-                  <span className="text-zinc-700 dark:text-zinc-300">Default role for new users</span>
-                </label>
               </div>
 
-              {/* Permissions */}
               <div>
                 <h4 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
                   Permissions

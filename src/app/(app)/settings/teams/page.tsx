@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/hooks/convex/usePermissions';
-import { useTeams, useOrgUsers, useInvitations, useRoles } from '@/hooks/convex/useTeams';
+import { useTeams, useOrgUsers, useInvitations } from '@/hooks/convex/useTeams';
+import { useRoles } from '@/hooks/convex/useRoles';
 import { TeamsManagementClient } from './TeamsManagementClient';
 import { Settings } from 'lucide-react';
 import { useEffect } from 'react';

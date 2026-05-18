@@ -10,5 +10,6 @@ export * from "./useTags";
 export * from "./useLeads";
 export * from "./useForms";
 export * from "./useTeams";
+export * from "./useRoles";
 export * from "./useLeadLists";
 export * from "./useBilling";

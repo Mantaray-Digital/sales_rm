@@ -5,13 +5,25 @@ import { requireAuth } from "../lib/auth";
 
 export const list = query({
   args: {},
-  handler: async (ctx, args) => {
+  handler: async (ctx, _args) => {
     const user = await requireAuth(ctx);
 
-    const roles = await ctx.db
-      .query("roles")
-      .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
-      .collect();
+    const [roles, orgUsers] = await Promise.all([
+      ctx.db
+        .query("roles")
+        .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+        .collect(),
+      ctx.db
+        .query("users")
+        .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+        .collect(),
+    ]);
+
+    const usersPerRole = new Map<string, number>();
+    for (const u of orgUsers) {
+      if (!u.customRoleId) continue;
+      usersPerRole.set(u.customRoleId, (usersPerRole.get(u.customRoleId) ?? 0) + 1);
+    }
 
     const data = await Promise.all(
       roles.map(async (role) => {
@@ -23,6 +35,7 @@ export const list = query({
         return {
           ...role,
           permissions,
+          _count: { users: usersPerRole.get(role._id) ?? 0 },
         };
       })
     );
@@ -49,14 +62,23 @@ export const getById = query({
       throw new ConvexError("Role not found");
     }
 
-    const permissions = await ctx.db
-      .query("rolePermissions")
-      .withIndex("by_role", (q) => q.eq("roleId", role._id))
-      .collect();
+    const [permissions, orgUsers] = await Promise.all([
+      ctx.db
+        .query("rolePermissions")
+        .withIndex("by_role", (q) => q.eq("roleId", role._id))
+        .collect(),
+      ctx.db
+        .query("users")
+        .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
+        .collect(),
+    ]);
+
+    const userCount = orgUsers.filter((u) => u.customRoleId === role._id).length;
 
     return {
       ...role,
       permissions,
+      _count: { users: userCount },
     };
   },
 });
