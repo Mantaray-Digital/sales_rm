@@ -228,6 +228,31 @@ code, pre {
   }
 }
 
+/* Firefox scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--neutral-300) transparent;
+}
+@media (prefers-color-scheme: dark) {
+  * {
+    scrollbar-color: var(--neutral-700) transparent;
+  }
+}
+
+/* Respect users who request reduced motion: collapse decorative animation
+   to a near-instant fade so layout doesn't break, and stop all infinite
+   loops (float, pulse-glow, spin on decorative bits). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .animate-fade-in-up {
   animation: fade-in-up 0.6s ease-out both;
 }

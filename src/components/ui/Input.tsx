@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, type InputHTMLAttributes } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -22,15 +22,24 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       rightIcon,
       id,
       disabled,
+      'aria-describedby': ariaDescribedBy,
       ...props
     },
     ref
   ) => {
+    const reactId = useId();
+    const inputId = id ?? reactId;
+    const errorId = error ? `${inputId}-error` : undefined;
+    const hintId = !error && hint ? `${inputId}-hint` : undefined;
+    const describedBy = [ariaDescribedBy, errorId, hintId]
+      .filter(Boolean)
+      .join(' ') || undefined;
+
     return (
       <div className="w-full">
         {label && (
           <label
-            htmlFor={id}
+            htmlFor={inputId}
             className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5"
           >
             {label}
@@ -38,14 +47,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <div className="relative">
           {leftIcon && (
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
               {leftIcon}
             </div>
           )}
           <input
             ref={ref}
-            id={id}
+            id={inputId}
             disabled={disabled}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
             className={cn(
               'w-full px-4 py-2.5 rounded-lg border transition-all duration-200',
               'bg-white dark:bg-zinc-800',
@@ -69,10 +80,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && (
-          <p className="mt-1.5 text-sm text-red-500 dark:text-red-400">{error}</p>
+          <p id={errorId} role="alert" className="mt-1.5 text-sm text-red-500 dark:text-red-400">
+            {error}
+          </p>
         )}
         {hint && !error && (
-          <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">{hint}</p>
+          <p id={hintId} className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
+            {hint}
+          </p>
         )}
       </div>
     );
