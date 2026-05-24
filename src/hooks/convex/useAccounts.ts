@@ -92,13 +92,12 @@ type CreateAccountData = {
   employeeCount?: number;
   annualRevenue?: number;
   phone?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  country?: string;
-  postalCode?: string;
+  addressStreet?: string;
+  addressCity?: string;
+  addressState?: string;
+  addressZip?: string;
+  addressCountry?: string;
   notes?: string;
-  linkedinUrl?: string;
   tagIds?: Id<"tags">[];
 } & Record<string, unknown>;
 

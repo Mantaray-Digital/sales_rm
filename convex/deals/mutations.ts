@@ -175,6 +175,8 @@ export const close = mutation({
     status: v.union(v.literal("WON"), v.literal("LOST")),
     reasonId: v.optional(v.id("dealReasons")),
     notes: v.optional(v.string()),
+    value: v.optional(v.number()),
+    actualCloseDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
@@ -194,15 +196,18 @@ export const close = mutation({
     }
 
     const now = Date.now();
+    const finalValue = args.value ?? deal.value;
+    const actualCloseDate = args.actualCloseDate ?? now;
 
     await ctx.db.patch(args.id, {
       status: args.status,
       closedAt: now,
-      actualCloseDate: now,
+      actualCloseDate,
       reasonId: args.reasonId,
+      ...(args.value !== undefined && { value: finalValue }),
       ...(args.notes && { notes: args.notes }),
       probability: args.status === "WON" ? 100 : 0,
-      weightedValue: args.status === "WON" ? deal.value : 0,
+      weightedValue: args.status === "WON" ? finalValue : 0,
       updatedBy: user._id,
       updatedAt: now,
       lastActivityAt: now,

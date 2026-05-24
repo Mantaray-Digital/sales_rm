@@ -135,8 +135,11 @@ type CreateDealData = {
   contactId?: Id<"contacts">;
   accountId?: Id<"accounts">;
   temperature?: Temperature;
+  priority?: Priority;
   expectedCloseDate?: number;
+  description?: string;
   notes?: string;
+  currency?: string;
 } & Record<string, unknown>;
 
 type UpdateDealData = Partial<Omit<CreateDealData, "stageId">> & {
@@ -171,6 +174,8 @@ const closeRef = makeFunctionReference<
     status: "WON" | "LOST";
     reasonId?: Id<"dealReasons">;
     notes?: string;
+    value?: number;
+    actualCloseDate?: number;
   },
   { success: boolean }
 >("deals/mutations:close");
@@ -343,16 +348,18 @@ export function useCloseDeal() {
       id: Id<"deals">,
       status: "WON" | "LOST",
       reasonId?: Id<"dealReasons">,
-      notes?: string
+      notes?: string,
+      value?: number,
+      actualCloseDate?: number,
     ) => {
       if (!isAuthenticated) throw new Error("Not authenticated");
       setIsLoading(true);
       try {
-        const result = await closeMutation({ id, status, reasonId, notes });
+        const result = await closeMutation({ id, status, reasonId, notes, value, actualCloseDate });
         if (status === "WON") {
-          analytics.deals.won(id, 0);
+          analytics.deals.won(id, value ?? 0);
         } else {
-          analytics.deals.lost(id, 0, notes);
+          analytics.deals.lost(id, value ?? 0, notes);
         }
         return result;
       } finally {

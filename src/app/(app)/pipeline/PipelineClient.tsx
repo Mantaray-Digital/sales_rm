@@ -116,8 +116,9 @@ export function PipelineClient(props: PipelineClientProps) {
         contactId: data.contactId as Id<"contacts"> | undefined,
         accountId: data.accountId as Id<"accounts"> | undefined,
         temperature: data.temperature,
+        priority: data.priority,
         expectedCloseDate: data.expectedCloseDate ? new Date(data.expectedCloseDate).getTime() : undefined,
-        notes: data.description,
+        description: data.description,
       });
       setIsCreateModalOpen(false);
       return { success: true };
@@ -259,7 +260,9 @@ export function PipelineClient(props: PipelineClientProps) {
         closingDealId as Id<"deals">,
         data.status,
         data.reasonId as Id<"dealReasons"> | undefined,
-        data.notes
+        data.notes,
+        data.value,
+        data.closeDate ? new Date(data.closeDate).getTime() : undefined,
       );
       setClosingDealId(null);
       setSelectedDealId(null);

@@ -441,6 +441,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
               leadSourceId: data.leadSourceId as Id<"leadSources"> | undefined,
               linkedinUrl: data.linkedinUrl,
               twitterUrl: data.twitterUrl,
+              tagIds: data.tagIds as Id<"tags">[] | undefined,
             });
             props.onDataChange?.();
             return { success: true };
@@ -503,11 +504,14 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
               website: data.website,
               industry: data.industry,
               phone: data.phone,
-              address: data.address,
-              city: data.city,
-              state: data.state,
-              country: data.country,
-              postalCode: data.postalCode,
+              addressStreet: data.addressStreet,
+              addressCity: data.addressCity,
+              addressState: data.addressState,
+              addressZip: data.addressZip,
+              addressCountry: data.addressCountry,
+              employeeCount: data.employeeCount,
+              annualRevenue: data.annualRevenue,
+              tagIds: data.tagIds as Id<"tags">[] | undefined,
             });
             props.onDataChange?.();
             return { success: true };
