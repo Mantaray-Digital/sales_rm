@@ -1,18 +1,31 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
+import { makeFunctionReference } from "convex/server";
 import * as bcrypt from "bcryptjs";
 import { rateLimiter } from "../lib/rateLimiter";
 import { requireAuth } from "../lib/auth";
+import { validatePasswordStrength } from "../lib/utils";
 import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "../lib/permissions";
 
 const BCRYPT_COST = 12;
 
+// Internal email action, referenced by string to avoid the TS2589 "excessively
+// deep" error that resolving `internal.*` triggers against the 59-table schema.
+const sendPasswordResetRef = makeFunctionReference<
+  "action",
+  { email: string; resetUrl: string; userName?: string }
+>("actions/email:sendPasswordReset");
+
+// Cryptographically secure token. Math.random() is NOT a CSPRNG and must never
+// be used to mint password-reset secrets.
 function generateToken(length: number = 64): string {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
   let token = '';
   for (let i = 0; i < length; i++) {
-    token += chars.charAt(Math.floor(Math.random() * chars.length));
+    token += chars.charAt(bytes[i] % chars.length);
   }
   return token;
 }
@@ -254,9 +267,18 @@ export const forgotPassword = mutation({
       updatedAt: now,
     });
 
-    return { 
+    // Deliver the reset link by email server-side. The token must NEVER be
+    // returned to the caller — doing so allows account takeover for any email.
+    const siteUrl = process.env.SITE_URL ?? "https://salesrm.mantaray.digital";
+    const resetUrl = `${siteUrl.replace(/\/$/, "")}/reset-password?token=${token}`;
+    await ctx.scheduler.runAfter(0, sendPasswordResetRef, {
+      email: user.email,
+      resetUrl,
+      userName: user.name,
+    });
+
+    return {
       message: "If an account with that email exists, a password reset link has been sent.",
-      _internal: { token, userId: user._id },
     };
   },
 });
@@ -274,16 +296,9 @@ export const resetPassword = mutation({
       throw new ConvexError("Passwords do not match");
     }
 
-    if (args.password.length < 8) {
-      throw new ConvexError("Password must be at least 8 characters long");
-    }
-
-    const hasUpperCase = /[A-Z]/.test(args.password);
-    const hasLowerCase = /[a-z]/.test(args.password);
-    const hasNumber = /\d/.test(args.password);
-
-    if (!hasUpperCase || !hasLowerCase || !hasNumber) {
-      throw new ConvexError("Password must contain at least one uppercase letter, one lowercase letter, and one number");
+    const passwordError = validatePasswordStrength(args.password);
+    if (passwordError) {
+      throw new ConvexError(passwordError);
     }
 
     const resetRecord = await ctx.db

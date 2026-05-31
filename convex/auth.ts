@@ -4,6 +4,7 @@ import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import bcrypt from "bcryptjs";
 import type { Id } from "./_generated/dataModel";
+import { validatePasswordStrength } from "./lib/utils";
 
 // Use makeFunctionReference to avoid TS2589 "excessively deep" error caused by
 // FilterApi recursively traversing 59 tables when resolving `internal.*` types.
@@ -46,6 +47,13 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         if (flow === "signUp") {
           const name = credentials.name as string;
           const organizationName = credentials.organizationName as string | undefined;
+
+          // Enforce password policy server-side — client checks can be bypassed
+          // by calling the auth endpoint directly.
+          const passwordError = validatePasswordStrength(password);
+          if (passwordError) {
+            throw new ConvexError({ kind: "WEAK_PASSWORD", message: passwordError });
+          }
 
           await ctx.runMutation(checkRegisterRateLimitRef, { email });
 

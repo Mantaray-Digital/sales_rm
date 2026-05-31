@@ -24,8 +24,7 @@ export const viewport: Viewport = {
   ],
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // WCAG 2.1 SC 1.4.4: never block user zoom (no maximumScale/userScalable restriction).
   viewportFit: 'cover',
 };
 

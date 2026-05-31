@@ -1,8 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
-import { ConvexError } from "convex/values";
+import { action, internalAction } from "../_generated/server";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "noreply@email.mantaray.digital";
@@ -45,7 +44,9 @@ async function sendWithResend(params: SendEmailParams): Promise<{ id: string }> 
   return response.json();
 }
 
-export const sendPasswordReset = action({
+// Internal: only triggered server-side from auth/mutations.forgotPassword.
+// Keeping it non-public prevents abuse as a SalesRM-branded phishing relay.
+export const sendPasswordReset = internalAction({
   args: {
     email: v.string(),
     resetUrl: v.string(),

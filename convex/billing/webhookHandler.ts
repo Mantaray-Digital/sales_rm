@@ -50,11 +50,21 @@ const logBillingEventRef = makeFunctionReference<
   { creemEventId: string; eventType: string; payload: unknown; error?: string; organizationId?: string }
 >("billing/webhooks:logBillingEvent");
 
+// Constant-time string comparison to avoid leaking signature bytes via timing.
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
 async function verifyCreemSignature(payload: string, signature: string, secret: string): Promise<boolean> {
   const encoder = new TextEncoder();
   const keyData = encoder.encode(secret);
   const messageData = encoder.encode(payload);
-  
+
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
     keyData,
@@ -62,12 +72,12 @@ async function verifyCreemSignature(payload: string, signature: string, secret: 
     false,
     ["sign"]
   );
-  
+
   const signatureBuffer = await crypto.subtle.sign("HMAC", cryptoKey, messageData);
   const signatureArray = Array.from(new Uint8Array(signatureBuffer));
   const expectedSignature = signatureArray.map(b => b.toString(16).padStart(2, "0")).join("");
-  
-  return signature === expectedSignature;
+
+  return timingSafeEqual(signature, expectedSignature);
 }
 
 export const creemWebhook = httpAction(async (ctx, request) => {
