@@ -1,7 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { useEffect } from "react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
+import { reportError } from "@/lib/reportError";
 
 export default function GlobalError({
   error,
@@ -11,8 +12,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log to error monitoring service
-    console.error('Global error:', error);
+    reportError(error, { boundary: "global", digest: error.digest });
   }, [error]);
 
   return (
@@ -26,9 +26,7 @@ export default function GlobalError({
             </div>
 
             {/* Message */}
-            <h1 className="text-2xl font-bold text-zinc-100 mb-2">
-              Something went wrong
-            </h1>
+            <h1 className="text-2xl font-bold text-zinc-100 mb-2">Something went wrong</h1>
             <p className="text-zinc-400 mb-8">
               A critical error occurred. Please try refreshing the page.
             </p>
@@ -43,11 +41,7 @@ export default function GlobalError({
             </button>
 
             {/* Error digest for support */}
-            {error.digest && (
-              <p className="mt-6 text-xs text-zinc-500">
-                Error ID: {error.digest}
-              </p>
-            )}
+            {error.digest && <p className="mt-6 text-xs text-zinc-500">Error ID: {error.digest}</p>}
           </div>
         </div>
       </body>

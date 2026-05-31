@@ -10,6 +10,7 @@ import {
   type PermissionScope,
 } from "../lib/auth";
 import { checkResourceLimit, checkOrgNotLocked } from "../billing/helpers";
+import { enforceBulkLimit } from "../lib/rateLimiter";
 
 export const create = mutation({
   args: {
@@ -317,7 +318,8 @@ export const bulkDelete = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
-    
+    await enforceBulkLimit(ctx, user._id);
+
     await requirePermission(ctx, user, "bulk.delete");
     const deleteScope = await requirePermission(ctx, user, "deals.delete");
 
@@ -332,7 +334,7 @@ export const bulkDelete = mutation({
 
     for (const id of args.ids) {
       const deal = await ctx.db.get(id);
-      
+
       if (!deal || deal.deletedAt) {
         errors.push({ id: id as string, error: "Deal not found or already deleted" });
         continue;
@@ -357,11 +359,11 @@ export const bulkDelete = mutation({
       deletedCount++;
     }
 
-    return { 
-      success: true, 
-      deletedCount, 
+    return {
+      success: true,
+      deletedCount,
       totalRequested: args.ids.length,
-      errors: errors.length > 0 ? errors : undefined 
+      errors: errors.length > 0 ? errors : undefined,
     };
   },
 });
@@ -373,7 +375,7 @@ export const bulkMoveStage = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
-    
+
     const updateScope = await requirePermission(ctx, user, "deals.update");
 
     const newStage = await ctx.db.get(args.stageId);
@@ -387,7 +389,7 @@ export const bulkMoveStage = mutation({
 
     for (const id of args.ids) {
       const deal = await ctx.db.get(id);
-      
+
       if (!deal || deal.deletedAt) {
         errors.push({ id: id as string, error: "Deal not found or deleted" });
         continue;
@@ -441,12 +443,12 @@ export const bulkMoveStage = mutation({
       movedCount++;
     }
 
-    return { 
-      success: true, 
-      movedCount, 
+    return {
+      success: true,
+      movedCount,
       totalRequested: args.ids.length,
       newStage: { id: newStage._id, name: newStage.name },
-      errors: errors.length > 0 ? errors : undefined 
+      errors: errors.length > 0 ? errors : undefined,
     };
   },
 });
@@ -458,7 +460,7 @@ export const bulkUpdateOwner = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
-    
+
     await requirePermission(ctx, user, "bulk.reassign");
     const updateScope = await requirePermission(ctx, user, "deals.update");
 
@@ -473,7 +475,7 @@ export const bulkUpdateOwner = mutation({
 
     for (const id of args.ids) {
       const deal = await ctx.db.get(id);
-      
+
       if (!deal || deal.deletedAt) {
         errors.push({ id: id as string, error: "Deal not found or deleted" });
         continue;
@@ -519,12 +521,12 @@ export const bulkUpdateOwner = mutation({
       updatedCount++;
     }
 
-    return { 
-      success: true, 
-      updatedCount, 
+    return {
+      success: true,
+      updatedCount,
       totalRequested: args.ids.length,
       newOwner: { id: newOwner._id, name: newOwner.name },
-      errors: errors.length > 0 ? errors : undefined 
+      errors: errors.length > 0 ? errors : undefined,
     };
   },
 });

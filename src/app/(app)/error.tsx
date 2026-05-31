@@ -1,9 +1,10 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { AlertTriangle, RefreshCw, Home, ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useEffect } from "react";
+import { AlertTriangle, RefreshCw, Home, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { reportError } from "@/lib/reportError";
 
 export default function AppError({
   error,
@@ -15,8 +16,7 @@ export default function AppError({
   const router = useRouter();
 
   useEffect(() => {
-    // Log error to monitoring service (Sentry, etc.)
-    console.error('App error:', error);
+    reportError(error, { boundary: "app", digest: error.digest });
   }, [error]);
 
   return (
@@ -66,9 +66,7 @@ export default function AppError({
 
         {/* Error digest for support */}
         {error.digest && (
-          <p className="mt-4 text-center text-xs text-zinc-400">
-            Error ID: {error.digest}
-          </p>
+          <p className="mt-4 text-center text-xs text-zinc-400">Error ID: {error.digest}</p>
         )}
       </div>
     </div>

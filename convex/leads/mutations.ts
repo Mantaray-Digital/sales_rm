@@ -1,8 +1,17 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
-import { leadStatus, temperature, priority, lostReason, activityType, callOutcome, outcome } from "../schema";
+import {
+  leadStatus,
+  temperature,
+  priority,
+  lostReason,
+  activityType,
+  callOutcome,
+  outcome,
+} from "../schema";
 import { requireAuth } from "../lib/auth";
+import { enforceBulkLimit } from "../lib/rateLimiter";
 
 export const create = mutation({
   args: {
@@ -545,6 +554,7 @@ export const bulkDelete = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
+    await enforceBulkLimit(ctx, user._id);
 
     if (user.role === "REP") {
       throw new ConvexError("Permission denied");
@@ -602,7 +612,8 @@ export const markAsLost = mutation({
       type: "LEAD_LOST",
       leadId: args.id,
       subject: `Lead marked as lost`,
-      description: args.reason === "OTHER" ? args.reasonOther : args.reason.replace(/_/g, " ").toLowerCase(),
+      description:
+        args.reason === "OTHER" ? args.reasonOther : args.reason.replace(/_/g, " ").toLowerCase(),
       occurredAt: now,
       createdAt: now,
       updatedAt: now,

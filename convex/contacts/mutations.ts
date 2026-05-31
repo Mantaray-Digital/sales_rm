@@ -5,6 +5,7 @@ import { ConvexError } from "convex/values";
 import { contactStatus } from "../schema";
 import { checkResourceLimit, checkOrgNotLocked } from "../billing/helpers";
 import { requireAuth } from "../lib/auth";
+import { enforceBulkLimit } from "../lib/rateLimiter";
 
 export const create = mutation({
   args: {
@@ -154,6 +155,7 @@ export const bulkDelete = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuth(ctx);
+    await enforceBulkLimit(ctx, user._id);
 
     if (user.role !== "ADMIN" && !user.isOwner) {
       throw new ConvexError("Only admins can perform bulk delete");
@@ -292,14 +294,12 @@ export const importFromCSV = mutation({
     const existingContacts = await ctx.db
       .query("contacts")
       .withIndex("by_organization_deleted", (q) =>
-        q.eq("organizationId", user.organizationId).eq("deletedAt", undefined)
+        q.eq("organizationId", user.organizationId).eq("deletedAt", undefined),
       )
       .collect();
 
     const existingEmails = new Set(
-      existingContacts
-        .filter((c) => c.email)
-        .map((c) => c.email!.toLowerCase())
+      existingContacts.filter((c) => c.email).map((c) => c.email!.toLowerCase()),
     );
 
     for (let i = 0; i < args.rows.length; i++) {
