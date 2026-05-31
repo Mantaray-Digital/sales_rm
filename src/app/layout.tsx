@@ -28,9 +28,44 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://salesrm.mantaray.digital";
+
 export const metadata: Metadata = {
-  title: "SalesRM - Affordable CRM for Sales Teams",
-  description: "Visual pipeline management, client health tracking, and sales analytics",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "SalesRM — Affordable CRM for Sales Teams",
+    template: "%s · SalesRM",
+  },
+  description:
+    "Visual pipeline management, client health tracking, and sales analytics for small and mid-size sales teams.",
+  applicationName: "SalesRM",
+  keywords: ["CRM", "sales pipeline", "deal tracking", "sales analytics", "lead management"],
+  authors: [{ name: "Mantaray" }],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "SalesRM",
+    title: "SalesRM — Affordable CRM for Sales Teams",
+    description:
+      "Visual pipeline management, client health tracking, and sales analytics for small and mid-size sales teams.",
+    url: siteUrl,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SalesRM — Affordable CRM for Sales Teams",
+    description:
+      "Visual pipeline management, client health tracking, and sales analytics.",
+  },
+  // Public marketing surface is indexable by default; authed routes opt out
+  // via their own layout metadata (see (app)/layout.tsx).
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

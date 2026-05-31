@@ -116,6 +116,19 @@ Status legend: 🔴 Open · 🟡 In progress · 🟢 Fixed · ⚪ Deferred (with
 |----|----------|--------|---------|
 | P5-1 | High | 🟢 Fixed | `layout.tsx` viewport set `maximumScale: 1, userScalable: false` — blocks zoom (WCAG 2.1 SC 1.4.4). Removed both restrictions. |
 
+### Phase 6 — SEO ✅ complete
+
+| ID | Severity | Status | Finding & Resolution |
+|----|----------|--------|----------------------|
+| **P6-1** | **High** | 🟢 **Fixed** | **Middleware redirected `/robots.txt`, `/sitemap.xml`, and `/manifest.webmanifest` to `/signin`** for logged-out requests (not in matcher exclusions) — crawlers were bounced and the PWA manifest 302'd. Added them to the matcher negative-lookahead. |
+| P6-2 | High | 🟢 Fixed | No `robots.txt`. Added `app/robots.ts`: allow `/`, disallow all authed/token routes, reference sitemap + host. Verified served. |
+| P6-3 | High | 🟢 Fixed | No `sitemap.xml`. Added `app/sitemap.ts` with public routes (`/`, `/signin`, `/signup`). Verified served. |
+| P6-4 | Medium | 🟢 Fixed | Sparse metadata. Added `metadataBase`, title template, OpenGraph, Twitter card, canonical, keywords, and default `robots` index directives in root `layout.tsx`. |
+| P6-5 | High | 🟢 Fixed | Authed CRM pages had no `noindex` — risk of indexing private data. Added `robots: { index:false, follow:false, nocache:true }` to `(app)/layout.tsx`. |
+| P6-6 | Medium | 🟢 Fixed | No structured data. Added JSON-LD (`Organization` + `SoftwareApplication`) to the marketing layout. |
+| P6-7 | Low | ⚪ Deferred | No OG/Twitter share image (1200×630). Metadata structure is ready; needs a design asset. Recommend `app/opengraph-image.tsx` (next/og) as fast-follow. |
+| P6-8 | Low | ⚪ Deferred | Per-page titles for auth pages — pages are client components; would need server-layout metadata split. Root title template covers them adequately for now. |
+
 ---
 
 ## Deferred / Accepted

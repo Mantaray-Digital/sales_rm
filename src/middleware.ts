@@ -26,6 +26,9 @@ export default convexAuthNextjsMiddleware(
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|favicon.png|sw.js|offline.html|icons/|convex|f/).*)",
+    // Exclude static assets, PWA files, public forms, and crawler/PWA metadata
+    // (robots.txt / sitemap.xml / manifest.webmanifest) so they aren't caught by
+    // the auth redirect — otherwise logged-out crawlers get bounced to /signin.
+    "/((?!_next/static|_next/image|favicon.ico|favicon.png|sw.js|offline.html|icons/|convex|f/|robots.txt|sitemap.xml|manifest.webmanifest).*)",
   ],
 };
