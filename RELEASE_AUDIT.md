@@ -3,7 +3,22 @@
 **Audit start:** 2026-05-31
 **Branch:** `sprint-0-hardening`
 **Auditor:** Claude (automated release-readiness pass)
-**Status:** 🟡 In progress
+**Status:** 🟢 Audit complete — see go/no-go in `RELEASE_NOTES.md`
+
+### Scoreboard
+
+|                                   | Before                           | After                            |
+| --------------------------------- | -------------------------------- | -------------------------------- |
+| Dependency vulnerabilities        | 42 (1 crit, 13 high)             | **0**                            |
+| Critical security holes           | 1 (account takeover) + token RNG | **0**                            |
+| Security headers                  | none                             | CSP/HSTS/XFO/+4 (verified live)  |
+| SEO (robots/sitemap/meta/JSON-LD) | none                             | complete                         |
+| Health endpoint                   | none                             | `/api/health`                    |
+| Tests                             | 22                               | **44** (security-critical added) |
+| CI gates                          | lint + type-check                | + test + build + audit           |
+| CHANGELOG / LICENSE / pre-commit  | none                             | all present                      |
+
+**Phases:** 1 ✅ · 2 ✅(review) · 3 ✅ · 4 ⚠️(needs QA) · 5 ⚠️(1 fix, axe deferred) · 6 ✅ · 7 ⚠️(deferred) · 8 ✅(foundation) · 9 ✅ · 10 ✅
 
 This is a living document. Findings are tracked with a stable ID (`P{phase}-{n}`), severity, and status. Severities: **Critical** (blocks release / exploitable / data loss), **High** (must fix before GA), **Medium** (should fix), **Low** (nice to have / cosmetic).
 
@@ -152,6 +167,45 @@ Status legend: 🔴 Open · 🟡 In progress · 🟢 Fixed · ⚪ Deferred (with
 | P10-5 | Medium   | 🟢 Fixed    | No pre-commit hooks. Added husky + lint-staged (eslint + prettier on staged files) and Prettier config (P1-2).                                                                             |
 | P10-6 | —        | 🟢 OK       | Version already `1.0.0` in `package.json`. Git tag prepared but **not pushed** (awaiting go decision).                                                                                     |
 | P1-3  | Medium   | 🔵 Accepted | `next.config.ts` `ignoreBuildErrors: true` — kept (Convex 50-table schema triggers TS2589 at build). Mitigated: CI runs dedicated `tsc --noEmit`. Comment updated to point at the CI gate. |
+
+### Phase 2 — Code Quality & Bug Hunt ✅ (review complete)
+
+| ID   | Severity | Status      | Finding                                                                                                                                                                                                                                                                                                                                                                       |
+| ---- | -------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P2-1 | —        | 🟢 OK       | Backend correctness review done (auth, RBAC, webhook, rate limiter, email, mutations). Real bugs found surfaced as P3-4/5/6/7. Type-check clean; build green.                                                                                                                                                                                                                 |
+| P2-2 | High     | 🔴 Open     | **~14 UI controls are wired to no-op `console.log` stubs** — non-functional buttons shipping in the UI: contacts CSV import + photo upload; leads bulk delete/move/assign; pipeline bulk tag/assign, complete-task, set-default-stage, won/lost-reason CRUD; global search. Captured as **known limitations** in `RELEASE_NOTES.md`. Recommend hiding or finishing before GA. |
+| P2-3 | Low      | ⚪ Deferred | 280 ESLint warnings (130 `any`, 121 unused-vars, rest react-hooks hints). 0 errors. No logic bugs; the `react-hooks/purity` hits are false positives (plugin lints Convex backend `new Date()`). Cosmetic — ratchet down over time; not a GA blocker.                                                                                                                         |
+| P2-4 | Low      | ⚪ Deferred | `console.*` debug prints in `src/` — mostly the P2-2 stubs. Will clear when those are implemented/removed.                                                                                                                                                                                                                                                                    |
+
+### Phase 4 — UI/UX Polish ⚠️ partial (needs running-app QA)
+
+| ID   | Severity | Status      | Finding                                                                                                                                                                                                                                                                                                                                                       |
+| ---- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P4-1 | Medium   | ⚪ Deferred | Visual consistency, responsive breakpoints, loading/empty/error states, hover/focus/active/disabled, touch targets — require visual inspection in a browser at multiple viewports. **Cannot be verified headlessly here.** Prior sprint commits show responsive/focus-ring work already landed. Recommend a manual QA pass + Playwright visual checks pre-GA. |
+| P4-2 | Low      | 🟢 OK       | `prefers-reduced-motion` respected (per git history `8ca51e8`); error/empty boundary components exist.                                                                                                                                                                                                                                                        |
+
+### Phase 5 — Accessibility (WCAG 2.1 AA) ⚠️ partial
+
+| ID   | Severity | Status      | Finding                                                                                                                                                                                                                                                                                          |
+| ---- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P5-1 | High     | 🟢 Fixed    | Viewport zoom lock removed (SC 1.4.4).                                                                                                                                                                                                                                                           |
+| P5-2 | Medium   | ⚪ Deferred | Full axe-core / Lighthouse a11y audit (contrast, ARIA, heading order, SR smoke test) needs a running app + browser automation — **not runnable headlessly here.** Prior commits added skip-link, focus rings, aria wiring, tablist semantics. Recommend an axe pass on each primary flow pre-GA. |
+
+### Phase 7 — Performance ⚠️ partial
+
+| ID   | Severity | Status      | Finding                                                                                                                                                                                            |
+| ---- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P7-1 | Low      | 🟢 OK       | Fonts via `next/font` (self-hosted, `font-display: swap` automatic). React Compiler on. Routes code-split per App-Router segment.                                                                  |
+| P7-2 | Low      | ⚪ Deferred | 9 `<img>` instead of `next/image` (avatars). Conversion needs `images.remotePatterns` for external avatar hosts; deferred to avoid breaking external images without runtime testing.               |
+| P7-3 | Medium   | ⚪ Deferred | Lighthouse/CWV (LCP/INP/CLS), bundle analysis, N+1 query review — require a running app + real data. **Not runnable headlessly.** Recommend a Lighthouse CI pass + Convex query inspection pre-GA. |
+
+### Phase 8 — Testing ⚠️ foundation laid
+
+| ID   | Severity | Status      | Finding                                                                                                                                                                                                                                                   |
+| ---- | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P8-1 | High     | 🟢 Improved | Added 22 deterministic tests for security-critical logic: password policy, CSPRNG tokens, pagination, RBAC (buildWhereClause/filter/access). Total **44 tests, 4 files**, all passing. Wired into CI.                                                     |
+| P8-2 | High     | ⚪ Deferred | Coverage still far below 80% for ~258 files. Setting a global threshold now would block CI. Recommend a **ratchet**: set thresholds at current %, raise per PR. Integration tests (mutations) need the rate-limiter component set up under `convex-test`. |
+| P8-3 | Medium   | ⚪ Deferred | E2E (`e2e/salesrm.spec.ts`) targets the **production URL** — unsafe for CI. `scripts/e2e-smoke.mjs` targets local; wire it into CI against an ephemeral Convex dev as fast-follow.                                                                        |
 
 ## Deferred / Accepted
 
