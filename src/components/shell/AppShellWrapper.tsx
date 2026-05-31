@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { AppShell, type NavigationItem, type User } from './AppShell';
+import { AppShell, type NavigationItem, type User } from "./AppShell";
 import {
   LayoutDashboard,
   Users,
@@ -13,11 +13,11 @@ import {
   UserPlus,
   FileText,
   CheckSquare,
-} from 'lucide-react';
-import { useLogout } from '@/hooks/convex/useAuth';
-import { usePathname } from 'next/navigation';
-import { useTaskStats } from '@/hooks/convex/useTasks';
-import { TrialBanner, SubscriptionLockOverlay } from '@/components/billing';
+} from "lucide-react";
+import { useLogout } from "@/hooks/convex/useAuth";
+import { usePathname } from "next/navigation";
+import { useTaskStats } from "@/hooks/convex/useTasks";
+import { TrialBanner, SubscriptionLockOverlay } from "@/components/billing";
 
 interface AppShellWrapperProps {
   user: User;
@@ -25,86 +25,89 @@ interface AppShellWrapperProps {
   pendingApprovalsCount?: number;
 }
 
-export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: AppShellWrapperProps) {
+export function AppShellWrapper({
+  user,
+  children,
+  pendingApprovalsCount = 0,
+}: AppShellWrapperProps) {
   const pathname = usePathname();
   const taskStats = useTaskStats();
 
-  const isManagerOrAdmin = user.role === 'Admin' || user.role === 'Manager';
+  const isManagerOrAdmin = user.role === "Admin" || user.role === "Manager";
   const taskBadgeCount = taskStats?.badgeCount || 0;
 
-  const isRouteActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+  const isRouteActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const navigationItems: NavigationItem[] = [
     {
-      label: 'Dashboard',
-      href: '/dashboard',
+      label: "Dashboard",
+      href: "/dashboard",
       icon: <LayoutDashboard className="w-5 h-5" />,
-      isActive: isRouteActive('/dashboard'),
+      isActive: isRouteActive("/dashboard"),
     },
     {
-      label: 'Leads',
-      href: '/leads',
+      label: "Leads",
+      href: "/leads",
       icon: <UserPlus className="w-5 h-5" />,
-      isActive: isRouteActive('/leads'),
+      isActive: isRouteActive("/leads"),
     },
     {
-      label: 'Forms',
-      href: '/forms',
+      label: "Forms",
+      href: "/forms",
       icon: <FileText className="w-5 h-5" />,
-      isActive: isRouteActive('/forms'),
+      isActive: isRouteActive("/forms"),
     },
     {
-      label: 'Contacts',
-      href: '/contacts',
+      label: "Contacts",
+      href: "/contacts",
       icon: <Users className="w-5 h-5" />,
-      isActive: isRouteActive('/contacts'),
+      isActive: isRouteActive("/contacts"),
     },
     {
-      label: 'Pipeline',
-      href: '/pipeline',
+      label: "Pipeline",
+      href: "/pipeline",
       icon: <TrendingUp className="w-5 h-5" />,
-      isActive: isRouteActive('/pipeline'),
+      isActive: isRouteActive("/pipeline"),
     },
     {
-      label: 'Tasks',
-      href: '/tasks',
+      label: "Tasks",
+      href: "/tasks",
       icon: <CheckSquare className="w-5 h-5" />,
       badge: taskBadgeCount,
-      isActive: isRouteActive('/tasks'),
+      isActive: isRouteActive("/tasks"),
     },
     {
-      label: 'Activities',
-      href: '/activities',
+      label: "Activities",
+      href: "/activities",
       icon: <Activity className="w-5 h-5" />,
-      isActive: isRouteActive('/activities'),
+      isActive: isRouteActive("/activities"),
     },
     {
-      label: 'Analytics',
-      href: '/analytics',
+      label: "Analytics",
+      href: "/analytics",
       icon: <BarChart3 className="w-5 h-5" />,
-      isActive: isRouteActive('/analytics'),
+      isActive: isRouteActive("/analytics"),
     },
     ...(isManagerOrAdmin
       ? [
           {
-            label: 'Team Activity',
-            href: '/team-activity',
+            label: "Team Activity",
+            href: "/team-activity",
             icon: <UsersRound className="w-5 h-5" />,
-            isActive: isRouteActive('/team-activity'),
+            isActive: isRouteActive("/team-activity"),
           },
           {
-            label: 'Approvals',
-            href: '/pending-approvals',
+            label: "Approvals",
+            href: "/pending-approvals",
             icon: <ClipboardCheck className="w-5 h-5" />,
             badge: pendingApprovalsCount,
-            isActive: isRouteActive('/pending-approvals'),
+            isActive: isRouteActive("/pending-approvals"),
           },
           {
-            label: 'Settings',
-            href: '/settings',
+            label: "Settings",
+            href: "/settings",
             icon: <Settings className="w-5 h-5" />,
-            isActive: isRouteActive('/settings'),
+            isActive: isRouteActive("/settings"),
           },
         ]
       : []),
@@ -114,23 +117,16 @@ export function AppShellWrapper({ user, children, pendingApprovalsCount = 0 }: A
 
   const handleLogout = async () => {
     await logout();
-    window.location.href = '/signin';
+    window.location.href = "/signin";
   };
 
-  const handleSearch = () => {
-    // Command palette - Coming in later milestone
-    console.log('Search triggered');
-  };
+  // Global search / command palette is not implemented yet — omit the handler so
+  // the search control is hidden (see MainNav) rather than rendering a dead button.
 
   return (
     <SubscriptionLockOverlay>
       <TrialBanner />
-      <AppShell
-        navigationItems={navigationItems}
-        user={user}
-        onLogout={handleLogout}
-        onSearch={handleSearch}
-      >
+      <AppShell navigationItems={navigationItems} user={user} onLogout={handleLogout}>
         {children}
       </AppShell>
     </SubscriptionLockOverlay>

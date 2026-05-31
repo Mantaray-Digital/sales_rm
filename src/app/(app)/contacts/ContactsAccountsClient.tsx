@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { ContactsAccounts } from '@/components/sections/contacts-accounts/ContactsAccounts';
-import { ImportCSVModal } from '@/components/sections/contacts-accounts/ImportCSVModal';
-import { CreateContactModal } from '@/components/sections/contacts-accounts/CreateContactModal';
-import { EditContactModal } from '@/components/sections/contacts-accounts/EditContactModal';
-import { ContactDetailsDrawer } from '@/components/sections/contacts-accounts/ContactDetailsDrawer';
-import { CreateAccountModal } from '@/components/sections/contacts-accounts/CreateAccountModal';
-import { EditAccountModal } from '@/components/sections/contacts-accounts/EditAccountModal';
-import { AccountDetailsDrawer } from '@/components/sections/contacts-accounts/AccountDetailsDrawer';
-import { TagManagementModal } from '@/components/sections/contacts-accounts/TagManagementModal';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { ContactsAccounts } from "@/components/sections/contacts-accounts/ContactsAccounts";
+import { ImportCSVModal } from "@/components/sections/contacts-accounts/ImportCSVModal";
+import { CreateContactModal } from "@/components/sections/contacts-accounts/CreateContactModal";
+import { EditContactModal } from "@/components/sections/contacts-accounts/EditContactModal";
+import { ContactDetailsDrawer } from "@/components/sections/contacts-accounts/ContactDetailsDrawer";
+import { CreateAccountModal } from "@/components/sections/contacts-accounts/CreateAccountModal";
+import { EditAccountModal } from "@/components/sections/contacts-accounts/EditAccountModal";
+import { AccountDetailsDrawer } from "@/components/sections/contacts-accounts/AccountDetailsDrawer";
+import { TagManagementModal } from "@/components/sections/contacts-accounts/TagManagementModal";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import {
   useCreateContact,
   useUpdateContact,
@@ -18,18 +18,10 @@ import {
   useBulkDeleteContacts,
   useBulkUpdateContactTags,
   useBulkUpdateContactOwner,
-} from '@/hooks/convex/useContacts';
-import {
-  useCreateAccount,
-  useUpdateAccount,
-  useDeleteAccount,
-} from '@/hooks/convex/useAccounts';
-import {
-  useCreateTag,
-  useUpdateTag,
-  useDeleteTag,
-} from '@/hooks/convex/useTags';
-import type { Id } from '@/convex/_generated/dataModel';
+} from "@/hooks/convex/useContacts";
+import { useCreateAccount, useUpdateAccount, useDeleteAccount } from "@/hooks/convex/useAccounts";
+import { useCreateTag, useUpdateTag, useDeleteTag } from "@/hooks/convex/useTags";
+import type { Id } from "@/convex/_generated/dataModel";
 
 interface ContactsAccountsClientProps {
   contacts: any[];
@@ -38,8 +30,8 @@ interface ContactsAccountsClientProps {
   leadSources: any[];
   activities: any[];
   deals: any[];
-  activeTab?: 'contacts' | 'accounts';
-  viewMode?: 'table' | 'grid';
+  activeTab?: "contacts" | "accounts";
+  viewMode?: "table" | "grid";
   initialContactId?: string | null;
   onDataChange?: () => void;
 }
@@ -64,7 +56,9 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const { deleteTag } = useDeleteTag();
 
   // Local tab state for instant switching
-  const [localActiveTab, setLocalActiveTab] = useState<'contacts' | 'accounts'>(props.activeTab || 'contacts');
+  const [localActiveTab, setLocalActiveTab] = useState<"contacts" | "accounts">(
+    props.activeTab || "contacts",
+  );
 
   // Modal states
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -123,7 +117,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleDeleteContact = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this contact?')) {
+    if (!confirm("Are you sure you want to delete this contact?")) {
       return;
     }
 
@@ -132,7 +126,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       await deleteContact(id as Id<"contacts">);
       props.onDataChange?.();
     } catch (error: any) {
-      console.error('Failed to delete contact:', error.message);
+      console.error("Failed to delete contact:", error.message);
     } finally {
       setIsLoading(false);
     }
@@ -145,9 +139,9 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const handleSearch = (query: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (query) {
-      params.set('search', query);
+      params.set("search", query);
     } else {
-      params.delete('search');
+      params.delete("search");
     }
     router.push(`/contacts?${params.toString()}`);
   };
@@ -166,9 +160,9 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     router.push(`/contacts?${params.toString()}`);
   };
 
-  const handleViewModeChange = (mode: 'table' | 'grid') => {
+  const handleViewModeChange = (mode: "table" | "grid") => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set('view', mode);
+    params.set("view", mode);
     router.push(`/contacts?${params.toString()}`);
   };
 
@@ -187,7 +181,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleDeleteAccount = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this account?')) {
+    if (!confirm("Are you sure you want to delete this account?")) {
       return;
     }
 
@@ -195,20 +189,20 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     try {
       await deleteAccount(id as Id<"accounts">);
     } catch (error: any) {
-      console.error('Failed to delete account:', error.message);
+      console.error("Failed to delete account:", error.message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleBulkDelete = async (ids: string[], type: 'contacts' | 'accounts') => {
+  const handleBulkDelete = async (ids: string[], type: "contacts" | "accounts") => {
     if (!confirm(`Are you sure you want to delete ${ids.length} ${type}?`)) {
       return;
     }
 
     setIsLoading(true);
     try {
-      if (type === 'contacts') {
+      if (type === "contacts") {
         await bulkDeleteContacts(ids as Id<"contacts">[]);
       } else {
         // For accounts, delete one by one since bulk isn't implemented
@@ -223,14 +217,10 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     }
   };
 
-  const handleBulkTag = async (
-    ids: string[],
-    tagId: string,
-    type: 'contacts' | 'accounts',
-  ) => {
+  const handleBulkTag = async (ids: string[], tagId: string, type: "contacts" | "accounts") => {
     setIsLoading(true);
     try {
-      if (type === 'contacts') {
+      if (type === "contacts") {
         await bulkUpdateContactTags(ids as Id<"contacts">[], [tagId as Id<"tags">]);
       } else {
         // For accounts, update one by one since bulk isn't implemented
@@ -248,11 +238,11 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   const handleBulkAssignOwner = async (
     ids: string[],
     ownerId: string,
-    type: 'contacts' | 'accounts',
+    type: "contacts" | "accounts",
   ) => {
     setIsLoading(true);
     try {
-      if (type === 'contacts') {
+      if (type === "contacts") {
         await bulkUpdateContactOwner(ids as Id<"contacts">[], ownerId as Id<"users">);
       } else {
         // For accounts, update one by one
@@ -267,11 +257,11 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
     }
   };
 
-  const handleTabChange = (tab: 'contacts' | 'accounts') => {
+  const handleTabChange = (tab: "contacts" | "accounts") => {
     setLocalActiveTab(tab);
     const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', tab);
-    window.history.replaceState(null, '', `/contacts?${params.toString()}`);
+    params.set("tab", tab);
+    window.history.replaceState(null, "", `/contacts?${params.toString()}`);
   };
 
   const handleViewContact = (id: string) => {
@@ -303,7 +293,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleDeleteContactFromDrawer = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this contact?')) {
+    if (!confirm("Are you sure you want to delete this contact?")) {
       return;
     }
     setIsContactDrawerOpen(false);
@@ -311,7 +301,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
   };
 
   const handleDeleteAccountFromDrawer = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this account?')) {
+    if (!confirm("Are you sure you want to delete this account?")) {
       return;
     }
     setIsAccountDrawerOpen(false);
@@ -336,19 +326,17 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       }
       return { success: true };
     } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to create tag' };
+      return { success: false, error: error.message || "Failed to create tag" };
     }
   };
 
   const handleUpdateTag = async (id: string, data: { name: string; color: string }) => {
     try {
       await updateTag(id as Id<"tags">, data);
-      setLocalTags((prev) =>
-        prev.map((tag) => (tag.id === id ? { ...tag, ...data } : tag))
-      );
+      setLocalTags((prev) => prev.map((tag) => (tag.id === id ? { ...tag, ...data } : tag)));
       return { success: true };
     } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to update tag' };
+      return { success: false, error: error.message || "Failed to update tag" };
     }
   };
 
@@ -358,7 +346,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       setLocalTags((prev) => prev.filter((tag) => tag.id !== id));
       return { success: true };
     } catch (error: any) {
-      return { success: false, error: error.message || 'Failed to delete tag' };
+      return { success: false, error: error.message || "Failed to delete tag" };
     }
   };
 
@@ -403,15 +391,6 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         onImportCSV={handleImportCSV}
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
-        onUploadPhoto={(contactId: string, file: File) => {
-          console.log('Upload photo:', contactId, file);
-        }}
-        onLinkContactToAccount={(contactId: string, accountId: string) => {
-          console.log('Link contact to account:', contactId, accountId);
-        }}
-        onSetPrimaryContact={(contactId: string, accountId: string) => {
-          console.log('Set primary contact:', contactId, accountId);
-        }}
         onManageTags={() => setIsTagManagementModalOpen(true)}
       />
 
@@ -420,8 +399,8 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         onImport={async (data) => {
-          console.log('Import CSV:', data);
-          return { success: false, error: 'CSV import not yet implemented in Convex' };
+          console.log("Import CSV:", data);
+          return { success: false, error: "CSV import not yet implemented in Convex" };
         }}
       />
 
@@ -473,7 +452,7 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
         isOpen={isContactDrawerOpen}
         contact={selectedContactForView}
         activities={props.activities.filter((a: any) => a.contactId === selectedContactForView?.id)}
-        deals={getDealsForContact(selectedContactForView?.id || '')}
+        deals={getDealsForContact(selectedContactForView?.id || "")}
         onClose={() => {
           setIsContactDrawerOpen(false);
           setSelectedContactForView(null);
@@ -538,8 +517,8 @@ export function ContactsAccountsClient(props: ContactsAccountsClientProps) {
       <AccountDetailsDrawer
         isOpen={isAccountDrawerOpen}
         account={selectedAccountForView}
-        contacts={getContactsForAccount(selectedAccountForView?.id || '')}
-        deals={getDealsForAccount(selectedAccountForView?.id || '')}
+        contacts={getContactsForAccount(selectedAccountForView?.id || "")}
+        deals={getDealsForAccount(selectedAccountForView?.id || "")}
         onClose={() => {
           setIsAccountDrawerOpen(false);
           setSelectedAccountForView(null);
