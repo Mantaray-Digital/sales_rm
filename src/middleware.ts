@@ -4,8 +4,20 @@ import {
   nextjsMiddlewareRedirect,
 } from "@convex-dev/auth/nextjs/server";
 
-const isAuthPage = createRouteMatcher(["/signin", "/signup", "/forgot-password", "/reset-password"]);
-const isPublicPage = createRouteMatcher(["/", "/pricing", "/features", "/about", "/api/auth"]);
+const isAuthPage = createRouteMatcher([
+  "/signin",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+]);
+const isPublicPage = createRouteMatcher([
+  "/",
+  "/pricing",
+  "/features",
+  "/about",
+  "/api/auth",
+  "/api/health",
+]);
 
 export default convexAuthNextjsMiddleware(
   async (request, { convexAuth }) => {

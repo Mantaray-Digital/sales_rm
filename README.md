@@ -13,23 +13,54 @@ CRM for small to mid-size sales teams. Visual pipeline management, client health
 ## Getting Started
 
 ```bash
-npm install
-npm run dev          # Next.js with Turbopack
-npx convex dev       # Convex dev server (separate terminal)
+pnpm install                 # package manager is pnpm (see packageManager field)
+cp .env.example .env.local   # then fill in NEXT_PUBLIC_CONVEX_URL
+pnpm dev                     # runs Next.js (Turbopack) + Convex in parallel
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
+> First run: `pnpm dev:backend` (or `npx convex dev`) provisions the local
+> Convex deployment and prints the `NEXT_PUBLIC_CONVEX_URL` to put in `.env.local`.
+
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Next.js dev server (Turbopack) |
-| `npm run dev:convex` | Convex dev server |
-| `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm run type-check` | TypeScript check |
-| `npm run test` | Vitest |
+| Command               | Description                              |
+| --------------------- | ---------------------------------------- |
+| `pnpm dev`            | Next.js + Convex in parallel (Turbopack) |
+| `pnpm dev:frontend`   | Next.js dev server only                  |
+| `pnpm dev:backend`    | Convex dev server only                   |
+| `pnpm build`          | Production build (`next build`)          |
+| `pnpm start`          | Serve the production build               |
+| `pnpm lint`           | ESLint                                   |
+| `pnpm type-check`     | TypeScript check (`tsc --noEmit`)        |
+| `pnpm test`           | Vitest (single run)                      |
+| `pnpm test:coverage`  | Vitest with coverage                     |
+| `pnpm deploy:backend` | Deploy Convex functions to production    |
+
+## Environment Variables
+
+Copy `.env.example` → `.env.local`. Frontend vars live in `.env.local`; backend
+secrets are set in the **Convex dashboard** under Environment Variables.
+
+| Variable                                 | Where                 | Required  | Description                                                   |
+| ---------------------------------------- | --------------------- | --------- | ------------------------------------------------------------- |
+| `NEXT_PUBLIC_CONVEX_URL`                 | `.env.local`          | ✅        | Convex deployment URL                                         |
+| `SITE_URL`                               | Convex                | ✅ (prod) | App base URL for password-reset email links                   |
+| `NEXT_PUBLIC_SITE_URL`                   | `.env.local` / Vercel | ⬜        | Canonical site URL for SEO/metadata (defaults to prod domain) |
+| `RESEND_API_KEY`                         | Convex                | ⬜        | Transactional email (password reset, invites)                 |
+| `RESEND_FROM_EMAIL`                      | Convex                | ⬜        | From address for emails                                       |
+| `CREEM_API_KEY` / `CREEM_WEBHOOK_SECRET` | Convex                | ⬜        | Billing (subscriptions)                                       |
+| `NEXT_PUBLIC_CREEM_PRO_PRODUCT_ID`       | `.env.local` / Vercel | ⬜        | Creem product id for the Pro plan                             |
+
+## Deployment
+
+- **Frontend** → Vercel (`vercel.json`: framework `nextjs`, install `pnpm install`).
+- **Backend** → Convex Cloud via `pnpm deploy:backend` (`convex deploy`).
+- A clean production build runs `pnpm install && pnpm build`. CI
+  (`.github/workflows/ci.yml`) runs install → type-check → lint → test → build →
+  security audit on PRs to `main`.
+- Health check: `GET /api/health` (liveness/readiness).
 
 ## Project Structure
 
@@ -49,7 +80,7 @@ salesrm/
 
 ## Deployments
 
-| Environment | Frontend | Convex |
-|-------------|----------|--------|
-| Local | localhost:3000 | convex dev |
-| Production | salesrm.mantaray.digital | chatty-panther-379 |
+| Environment | Frontend                 | Convex             |
+| ----------- | ------------------------ | ------------------ |
+| Local       | localhost:3000           | convex dev         |
+| Production  | salesrm.mantaray.digital | chatty-panther-379 |
