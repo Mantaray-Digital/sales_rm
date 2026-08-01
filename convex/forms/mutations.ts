@@ -1,8 +1,10 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
 import { ConvexError } from "convex/values";
 import { formFieldType } from "../schema";
 import { requireAuth } from "../lib/auth";
+import { queueOperatingLayerLead } from "../integrations/operatingLayer";
 
 function generateSlug(name: string): string {
   const baseSlug = name
@@ -471,6 +473,11 @@ export const submitPublic = mutation({
     if (!form || !form.isActive || !form.isPublic) {
       throw new ConvexError("Form not found");
     }
+    if (!form.stageId) {
+      throw new ConvexError("Form does not have a lead stage configured");
+    }
+
+    const submittedData = args.data as Record<string, unknown>;
 
     const fields = await ctx.db
       .query("formFields")
@@ -479,7 +486,7 @@ export const submitPublic = mutation({
 
     const requiredFields = fields.filter((f) => f.isRequired && !f.isHidden);
     for (const field of requiredFields) {
-      if (!args.data[field.key]) {
+      if (!submittedData[field.key]) {
         throw new ConvexError(`${field.label} is required`);
       }
     }
@@ -488,7 +495,7 @@ export const submitPublic = mutation({
 
     const submissionId = await ctx.db.insert("formSubmissions", {
       formId: form._id,
-      data: args.data,
+      data: submittedData,
       utmSource: args.utmSource,
       utmMedium: args.utmMedium,
       utmCampaign: args.utmCampaign,
@@ -501,12 +508,13 @@ export const submitPublic = mutation({
       submittedAt: now,
     });
 
-    const leadData: Record<string, unknown> = {
+    const leadData: Omit<Doc<"leads">, "_id" | "_creationTime"> = {
       organizationId: form.organizationId,
       stageId: form.stageId,
+      listId: form.listId,
       formId: form._id,
       ownerId: form.defaultOwnerId,
-      customFields: args.data,
+      customFields: submittedData,
       utmSource: args.utmSource,
       utmMedium: args.utmMedium,
       utmCampaign: args.utmCampaign,
@@ -515,17 +523,17 @@ export const submitPublic = mutation({
       ipAddress: args.ipAddress,
       userAgent: args.userAgent,
       referrer: args.referrer,
-      status: "ACTIVE" as const,
+      status: "ACTIVE",
       score: 0,
-      temperature: "WARM" as const,
-      priority: "MEDIUM" as const,
+      temperature: "WARM",
+      priority: "MEDIUM",
       createdAt: now,
       updatedAt: now,
     };
 
     for (const field of fields) {
-      const value = args.data[field.key];
-      if (!value) continue;
+      const value = submittedData[field.key];
+      if (typeof value !== "string" || !value.trim()) continue;
 
       const keyLower = field.key.toLowerCase();
       if (keyLower === "firstname" || keyLower === "first_name") {
@@ -545,7 +553,8 @@ export const submitPublic = mutation({
       }
     }
 
-    const leadId = await ctx.db.insert("leads", leadData as any);
+    const leadId = await ctx.db.insert("leads", leadData);
+    await queueOperatingLayerLead(ctx, leadId);
 
     await ctx.db.patch(submissionId, { leadId });
 

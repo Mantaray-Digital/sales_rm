@@ -3,6 +3,11 @@ import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { leadStatus, temperature, priority, lostReason, activityType, callOutcome, outcome } from "../schema";
 import { requireAuth } from "../lib/auth";
+import {
+  queueOperatingLayerAccount,
+  queueOperatingLayerDeal,
+  queueOperatingLayerLead,
+} from "../integrations/operatingLayer";
 
 export const create = mutation({
   args: {
@@ -54,6 +59,8 @@ export const create = mutation({
         });
       }
     }
+
+    await queueOperatingLayerLead(ctx, leadId);
 
     return leadId;
   },
@@ -137,6 +144,8 @@ export const update = mutation({
       }
     }
 
+    await queueOperatingLayerLead(ctx, id);
+
     return id;
   },
 });
@@ -182,6 +191,7 @@ export const moveStage = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     return { success: true };
   },
@@ -212,6 +222,7 @@ export const updateScore = mutation({
       score: args.score,
       updatedAt: Date.now(),
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     return { success: true };
   },
@@ -243,6 +254,7 @@ export const updateOwner = mutation({
       ownerId: args.ownerId,
       updatedAt: Date.now(),
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     return { success: true };
   },
@@ -284,6 +296,7 @@ export const convertToContact = mutation({
         createdAt: now,
         updatedAt: now,
       });
+      await queueOperatingLayerAccount(ctx, accountId);
     }
 
     const contactName = [lead.firstName, lead.lastName].filter(Boolean).join(" ") || "Unknown";
@@ -308,6 +321,7 @@ export const convertToContact = mutation({
       convertedToContactId: contactId,
       updatedAt: now,
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     await ctx.db.insert("activities", {
       organizationId: user.organizationId,
@@ -371,6 +385,7 @@ export const convertToDeal = mutation({
         createdAt: now,
         updatedAt: now,
       });
+      await queueOperatingLayerAccount(ctx, accountId);
     }
 
     if (!accountId) {
@@ -417,6 +432,7 @@ export const convertToDeal = mutation({
       updatedAt: now,
       lastActivityAt: now,
     });
+    await queueOperatingLayerDeal(ctx, dealId);
 
     await ctx.db.patch(args.id, {
       status: "CONVERTED",
@@ -425,6 +441,7 @@ export const convertToDeal = mutation({
       convertedToDealId: dealId,
       updatedAt: now,
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     await ctx.db.insert("activities", {
       organizationId: user.organizationId,
@@ -460,10 +477,12 @@ export const remove = mutation({
       throw new ConvexError("Permission denied");
     }
 
+    const now = Date.now();
     await ctx.db.patch(args.id, {
-      deletedAt: Date.now(),
-      updatedAt: Date.now(),
+      deletedAt: now,
+      updatedAt: now,
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     return { success: true };
   },
@@ -496,6 +515,7 @@ export const bulkMoveStage = mutation({
           stageId: args.stageId,
           updatedAt: now,
         });
+        await queueOperatingLayerLead(ctx, leadId);
         updated++;
       }
     }
@@ -531,6 +551,7 @@ export const bulkUpdateOwner = mutation({
           ownerId: args.ownerId,
           updatedAt: now,
         });
+        await queueOperatingLayerLead(ctx, leadId);
         updated++;
       }
     }
@@ -560,6 +581,7 @@ export const bulkDelete = mutation({
           deletedAt: now,
           updatedAt: now,
         });
+        await queueOperatingLayerLead(ctx, leadId);
         deleted++;
       }
     }
@@ -607,6 +629,7 @@ export const markAsLost = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueOperatingLayerLead(ctx, args.id);
 
     return { success: true };
   },
@@ -669,6 +692,8 @@ export const snoozeLead = mutation({
         updatedAt: now,
       });
     }
+
+    await queueOperatingLayerLead(ctx, args.id);
 
     return { success: true };
   },

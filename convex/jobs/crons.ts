@@ -8,6 +8,9 @@ const processOverdueRef = makeFunctionReference<"mutation">("jobs/tasks:processO
 const processScheduledEmailsRef = makeFunctionReference<"mutation">("jobs/sequences:processScheduledEmails");
 const expiredSessionsRef = makeFunctionReference<"mutation">("jobs/cleanup:expiredSessions");
 const expiredInvitationsRef = makeFunctionReference<"mutation">("jobs/cleanup:expiredInvitations");
+const sweepOperatingLayerDeliveriesRef = makeFunctionReference<"mutation">(
+  "integrations/operatingLayer:sweepDueDeliveries",
+);
 const crons = cronJobs();
 
 crons.interval(
@@ -44,6 +47,12 @@ crons.interval(
   "cleanup expired invitations",
   { hours: 24 },
   expiredInvitationsRef
+);
+
+crons.interval(
+  "deliver Operating Layer outbox",
+  { minutes: 1 },
+  sweepOperatingLayerDeliveriesRef,
 );
 
 export default crons;

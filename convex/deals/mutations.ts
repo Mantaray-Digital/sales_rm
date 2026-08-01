@@ -10,6 +10,7 @@ import {
   type PermissionScope,
 } from "../lib/auth";
 import { checkResourceLimit, checkOrgNotLocked } from "../billing/helpers";
+import { queueOperatingLayerDeal } from "../integrations/operatingLayer";
 
 export const create = mutation({
   args: {
@@ -67,6 +68,7 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueOperatingLayerDeal(ctx, dealId);
 
     return dealId;
   },
@@ -150,6 +152,7 @@ export const update = mutation({
       updatedAt: now,
       lastActivityAt: now,
     });
+    await queueOperatingLayerDeal(ctx, id);
 
     return id;
   },
@@ -204,6 +207,7 @@ export const close = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueOperatingLayerDeal(ctx, args.id);
 
     return { success: true };
   },
@@ -254,6 +258,7 @@ export const reopen = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueOperatingLayerDeal(ctx, args.id);
 
     return { success: true };
   },
@@ -275,11 +280,13 @@ export const remove = mutation({
       throw new ConvexError("Permission denied");
     }
 
+    const now = Date.now();
     await ctx.db.patch(args.id, {
-      deletedAt: Date.now(),
+      deletedAt: now,
       updatedBy: user._id,
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+    await queueOperatingLayerDeal(ctx, args.id);
 
     return { success: true };
   },
@@ -332,6 +339,7 @@ export const bulkDelete = mutation({
         updatedBy: user._id,
         updatedAt: now,
       });
+      await queueOperatingLayerDeal(ctx, id);
       deletedCount++;
     }
 
@@ -415,6 +423,7 @@ export const bulkMoveStage = mutation({
         createdAt: now,
         updatedAt: now,
       });
+      await queueOperatingLayerDeal(ctx, id);
 
       movedCount++;
     }
@@ -491,6 +500,7 @@ export const bulkUpdateOwner = mutation({
         createdAt: now,
         updatedAt: now,
       });
+      await queueOperatingLayerDeal(ctx, id);
 
       updatedCount++;
     }
