@@ -457,10 +457,7 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_updated", {
-      fields: ["organizationId", "updatedAt"],
-      staged: true,
-    })
+    .index("by_organization_updated", ["organizationId", "updatedAt"])
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_health", ["organizationId", "healthScore"])
@@ -529,10 +526,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_updated", {
-      fields: ["organizationId", "updatedAt"],
-      staged: true,
-    })
+    .index("by_organization_updated", ["organizationId", "updatedAt"])
     .index("by_organization_order", ["organizationId", "order"]),
 
   deals: defineTable({
@@ -565,10 +559,7 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_updated", {
-      fields: ["organizationId", "updatedAt"],
-      staged: true,
-    })
+    .index("by_organization_updated", ["organizationId", "updatedAt"])
     .index("by_organization_status", ["organizationId", "status"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_stage", ["organizationId", "stageId"])
@@ -1102,10 +1093,7 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_updated", {
-      fields: ["organizationId", "updatedAt"],
-      staged: true,
-    })
+    .index("by_organization_updated", ["organizationId", "updatedAt"])
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_stage", ["organizationId", "stageId"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
@@ -1262,6 +1250,49 @@ export default defineSchema({
   })
     .index("by_enrollment", ["enrollmentId"])
     .index("by_scheduled", ["scheduledAt", "status"]),
+
+  // Transactional source outbox for Operating Layer. Domain mutations insert
+  // a redacted envelope here in the same transaction; an action signs and
+  // delivers it after commit so network failures never roll back CRM writes.
+  operatingLayerOutbox: defineTable({
+    eventId: v.string(),
+    organizationId: v.id("organizations"),
+    eventType: v.union(
+      v.literal("deal.upserted"),
+      v.literal("deal.deleted"),
+      v.literal("pipeline.stage.updated"),
+      v.literal("lead.upserted"),
+      v.literal("lead.converted"),
+      v.literal("account.updated"),
+    ),
+    objectType: v.union(
+      v.literal("deals"),
+      v.literal("dealStages"),
+      v.literal("leads"),
+      v.literal("accounts"),
+    ),
+    objectId: v.string(),
+    objectUpdatedAt: v.number(),
+    sourceRevision: v.string(),
+    payload: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("delivering"),
+      v.literal("delivered"),
+      v.literal("failed"),
+      v.literal("dead"),
+    ),
+    attempts: v.number(),
+    nextAttemptAt: v.number(),
+    lastError: v.optional(v.string()),
+    responseStatus: v.optional(v.number()),
+    deliveredAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_eventId", ["eventId"])
+    .index("by_status_nextAttempt", ["status", "nextAttemptAt"])
+    .index("by_organization_created", ["organizationId", "createdAt"]),
 
   // ============================================
   // BILLING & SUBSCRIPTIONS

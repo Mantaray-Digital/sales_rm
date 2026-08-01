@@ -4,6 +4,7 @@ import { ConvexError } from "convex/values";
 import * as bcrypt from "bcryptjs";
 import { rateLimiter } from "../lib/rateLimiter";
 import { requireAuth } from "../lib/auth";
+import { queueOperatingLayerDealStage } from "../integrations/operatingLayer";
 import { DEFAULT_ROLES, DEFAULT_DEAL_STAGES, DEFAULT_LEAD_STAGES } from "../lib/permissions";
 
 const BCRYPT_COST = 12;
@@ -82,7 +83,7 @@ export const createUserWithOrg = internalMutation({
 
     // Create default deal stages
     for (const stage of DEFAULT_DEAL_STAGES) {
-      await ctx.db.insert("dealStages", {
+      const stageId = await ctx.db.insert("dealStages", {
         organizationId,
         name: stage.name,
         probability: stage.probability,
@@ -92,6 +93,7 @@ export const createUserWithOrg = internalMutation({
         createdAt: now,
         updatedAt: now,
       });
+      await queueOperatingLayerDealStage(ctx, stageId);
     }
 
     // Create default lead stages

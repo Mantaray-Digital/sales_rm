@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { requireAuth } from "../lib/auth";
+import { queueOperatingLayerAccount } from "../integrations/operatingLayer";
 
 export const create = mutation({
   args: {
@@ -40,6 +41,8 @@ export const create = mutation({
         await ctx.db.insert("accountTags", { accountId, tagId });
       }
     }
+
+    await queueOperatingLayerAccount(ctx, accountId);
 
     return accountId;
   },
@@ -98,6 +101,8 @@ export const update = mutation({
       }
     }
 
+    await queueOperatingLayerAccount(ctx, id);
+
     return id;
   },
 });
@@ -118,11 +123,13 @@ export const remove = mutation({
       throw new ConvexError("Permission denied");
     }
 
+    const now = Date.now();
     await ctx.db.patch(args.id, {
-      deletedAt: Date.now(),
+      deletedAt: now,
       updatedBy: user._id,
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+    await queueOperatingLayerAccount(ctx, args.id);
 
     return { success: true };
   },
@@ -146,6 +153,7 @@ export const bulkDelete = mutation({
       const account = await ctx.db.get(id);
       if (account && !account.deletedAt && account.organizationId === user.organizationId) {
         await ctx.db.patch(id, { deletedAt: now, updatedBy: user._id, updatedAt: now });
+        await queueOperatingLayerAccount(ctx, id);
         deleted++;
       }
     }
@@ -178,6 +186,7 @@ export const bulkUpdateOwner = mutation({
       const account = await ctx.db.get(id);
       if (account && !account.deletedAt && account.organizationId === user.organizationId) {
         await ctx.db.patch(id, { ownerId: args.ownerId, updatedBy: user._id, updatedAt: now });
+        await queueOperatingLayerAccount(ctx, id);
         updated++;
       }
     }

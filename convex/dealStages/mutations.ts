@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { requireAuth } from "../lib/auth";
+import { queueOperatingLayerDealStage } from "../integrations/operatingLayer";
 
 export const create = mutation({
   args: {
@@ -35,6 +36,7 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueOperatingLayerDealStage(ctx, stageId);
 
     return stageId;
   },
@@ -61,6 +63,7 @@ export const update = mutation({
     }
 
     const { id, isDefault, ...updateData } = args;
+    const now = Date.now();
 
     if (isDefault === true) {
       const allStages = await ctx.db
@@ -68,8 +71,9 @@ export const update = mutation({
         .withIndex("by_organization", (q) => q.eq("organizationId", user.organizationId))
         .collect();
       for (const s of allStages) {
-        if (s.isDefault) {
-          await ctx.db.patch(s._id, { isDefault: false });
+        if (s.isDefault && s._id !== id) {
+          await ctx.db.patch(s._id, { isDefault: false, updatedAt: now });
+          await queueOperatingLayerDealStage(ctx, s._id);
         }
       }
     }
@@ -77,8 +81,9 @@ export const update = mutation({
     await ctx.db.patch(id, {
       ...updateData,
       ...(isDefault !== undefined && { isDefault }),
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+    await queueOperatingLayerDealStage(ctx, id);
 
     return id;
   },
@@ -131,6 +136,7 @@ export const reorder = mutation({
       const stage = await ctx.db.get(id);
       if (stage && stage.organizationId === user.organizationId) {
         await ctx.db.patch(id, { order, updatedAt: Date.now() });
+        await queueOperatingLayerDealStage(ctx, id);
       }
     }
 
