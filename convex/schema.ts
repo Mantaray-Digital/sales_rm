@@ -457,6 +457,10 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_organization_updated", {
+      fields: ["organizationId", "updatedAt"],
+      staged: true,
+    })
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_health", ["organizationId", "healthScore"])
@@ -525,6 +529,10 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_organization_updated", {
+      fields: ["organizationId", "updatedAt"],
+      staged: true,
+    })
     .index("by_organization_order", ["organizationId", "order"]),
 
   deals: defineTable({
@@ -557,6 +565,10 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_organization_updated", {
+      fields: ["organizationId", "updatedAt"],
+      staged: true,
+    })
     .index("by_organization_status", ["organizationId", "status"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
     .index("by_organization_stage", ["organizationId", "stageId"])
@@ -1090,6 +1102,10 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_organization_updated", {
+      fields: ["organizationId", "updatedAt"],
+      staged: true,
+    })
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_stage", ["organizationId", "stageId"])
     .index("by_organization_owner", ["organizationId", "ownerId"])
