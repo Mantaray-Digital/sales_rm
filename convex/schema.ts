@@ -348,6 +348,22 @@ export default defineSchema({
     .index("by_organization_deleted", ["organizationId", "deletedAt"])
     .index("by_organization_team", ["organizationId", "teamId"]),
 
+  /**
+   * One-time email codes for the Plato quotation builder, which has no user
+   * list of its own and verifies identity here. Rows are short-lived and
+   * single-use; see convex/integrations/quotesAuth.ts.
+   */
+  quoteAuthCodes: defineTable({
+    email: v.string(),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+    attempts: v.number(),
+    consumedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_email_created", ["email", "createdAt"])
+    .index("by_expires", ["expiresAt"]),
+
   sessions: defineTable({
     userId: v.id("users"),
     refreshToken: v.string(),

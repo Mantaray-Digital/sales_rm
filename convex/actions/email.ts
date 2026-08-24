@@ -314,3 +314,49 @@ Congratulations to the team!
     return { success: true, emailId: result.id };
   },
 });
+
+/**
+ * One-time sign-in code for the Plato quotation builder.
+ *
+ * Called only by the quotes-auth HTTP endpoints, which have already confirmed
+ * the address belongs to an active account. The code is plain text here
+ * because an email is the delivery channel; only its hash is ever stored.
+ */
+export const sendQuotesLoginCode = action({
+  args: {
+    to: v.string(),
+    name: v.string(),
+    code: v.string(),
+    minutes: v.number(),
+  },
+  handler: async (_ctx, args) => {
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+      <body style="margin:0;padding:24px;background:#f6f6f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#171915;">
+        <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #d5dbd3;border-radius:16px;padding:32px;">
+          <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#c9481c;">Plato Quotations</p>
+          <h1 style="margin:0 0 12px;font-size:20px;">Your sign-in code</h1>
+          <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#525d54;">
+            Hi ${args.name}, use this code to sign in to the quotation builder.
+          </p>
+          <p style="margin:0 0 20px;font-size:34px;font-weight:700;letter-spacing:0.18em;font-variant-numeric:tabular-nums;">${args.code}</p>
+          <p style="margin:0;font-size:12px;line-height:1.6;color:#6d776f;">
+            It expires in ${args.minutes} minutes and can be used once.
+            If you didn't ask for it, you can ignore this email — nobody can sign in without it.
+          </p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    await sendWithResend({
+      to: args.to,
+      subject: `${args.code} is your Plato Quotations sign-in code`,
+      html,
+    });
+
+    return null;
+  },
+});
